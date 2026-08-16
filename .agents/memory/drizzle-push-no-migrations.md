@@ -11,6 +11,14 @@ rows created *after* the push. Every existing row keeps its old value.
 schema but never emits data migrations. A default change that is meant to be felt by
 current users is therefore a two-step operation.
 
+**Publishing does not carry the backfill to production.** Replit's Publish flow diffs and
+applies the *schema* to the production database, but never data. So a changed default
+reaches production (new rows get the new value) while every pre-existing production row
+keeps the old one — and the agent cannot fix it, because production is read-only to
+`executeSql`. Whenever a default change is meant to be felt by current users, say so
+explicitly and route the production side through the app's own settings UI or an
+agreed-upon backfill; do not assume the dev UPDATE replicated.
+
 **How to apply:** after pushing a changed default, run an explicit
 `UPDATE <table> SET <col> = <new> WHERE <col> = <old-default>` so users who never
 customized the value pick up the new one, and leave genuinely customized rows alone.
