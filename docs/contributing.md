@@ -55,8 +55,9 @@ A typical feature touches 3–5 layers. Here's the canonical sequence — skip a
    ```
 4. **Update the database schema** if needed (`lib/db/src/schema/*.ts`), then push:
    ```bash
-   pnpm --filter db push
+   pnpm --filter @workspace/db run push
    ```
+   Publishing applies schema changes to production, but it does not copy development data. Treat required production backfills as a separate, reviewed operation.
 5. **Implement the server route** under `artifacts/api-server/src/routes/`.
    - Validate inputs with the new Zod schemas.
    - Always filter Drizzle queries by `req.userId`.
@@ -102,6 +103,9 @@ These are real footguns we've hit:
 - **`path="/:rest*"` in wouter.** Use `path="*"`. The other form silently fails on multi-segment routes (we have a regression test in `scripts/`).
 - **Long-running mutations without a transaction.** Concurrent writes to the same row will produce stale state. Wrap multi-step writes in `db.transaction(...)` and `SELECT ... FOR UPDATE` the row you'll modify.
 - **Pushing schema to dev but not prod.** A deploy that depends on a new column will crash with `relation does not exist`. Push prod schema *before* deploying the dependent code.
+- **Assuming production gets development data.** Publishing syncs schema, not rows. A changed default only affects newly created settings rows; existing production values need a separate, reviewed backfill.
+- **Adding a user-scoped table in only one ownership path.** New tables must be included in backup export/import/wipe and in guest-to-account migration/orphan claiming.
+- **Changing a reward metric key.** Keep stable ledger keys such as `recitation` unchanged; change the translated label instead so existing idempotency keys and history remain valid.
 
 ## Asking for help
 

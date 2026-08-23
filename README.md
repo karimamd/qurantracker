@@ -13,6 +13,7 @@ A personal Quran memorization companion — track revision across Juz, Rub', Sur
 - **Three artifacts:** `artifacts/quran-tracker` (SPA), `artifacts/api-server` (REST API), `artifacts/mockup-sandbox` (component prototyping, dev-only).
 - **Four shared libs:** `lib/api-spec` (OpenAPI source of truth), `lib/api-zod` (generated Zod schemas), `lib/api-client-react` (generated React Query hooks), `lib/db` (Drizzle schema + client).
 - **Offline-first Quran text:** all 604 pages of Uthmani text ship as a bundled JSON dump; the Reader serves from IndexedDB → bundled dump → `api.alquran.cloud` (last-resort backfill). A self-hosted fork works with **zero external API dependency**.
+- **Rewards:** activity points, user-managed prizes, redemptions, and a points ledger with idempotent activity events. The `recitation` ledger key means recall from memory; Telawa reading is tracked separately.
 
 ## Documentation
 
@@ -49,6 +50,8 @@ For local (non-Replit) setup, env vars, codegen, and DB push, follow [`docs/deve
 4. **Don't run `pnpm dev` at the repo root.** Each artifact runs via its own workflow with the `PORT`/`BASE_PATH` env vars wired up.
 5. **Path-based routing through a single proxy.** `/api/*` → API server, `/*` → SPA. Never call service ports directly.
 6. **i18n.** Every user-facing string goes in both `artifacts/quran-tracker/src/i18n/en.json` and `ar.json`. Arabic uses pluralized keys (`_zero`/`_one`/`_two`/`_few`/`_many`/`_other`).
+7. **User-scoped tables have two integration points.** Add new tables to backup export/import/wipe and to guest → Clerk account migration/orphan claiming. Missing either path silently loses or strands data.
+8. **Schema and data are separate.** Publishing applies database schema changes to production, but development data updates and backfills do not follow it. Document and run any required production backfill through an approved application or operations path.
 
 ## Contributing
 
