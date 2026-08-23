@@ -117,19 +117,39 @@ export default function Reader() {
   }, [search]);
   const hideOnJumpAppliedRef = useRef(false);
   const LAST_PAGE_KEY = "qt_reader_last_page";
+  const PRACTICE_STATE_PREFIX = "qt_reader_practice_state:";
   const initialPage = clampPage(
     params.page
       ? parseInt(params.page, 10)
       : parseInt(localStorage.getItem(LAST_PAGE_KEY) ?? "1", 10),
   );
 
+  const initialPracticeState = (() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = window.sessionStorage.getItem(`${PRACTICE_STATE_PREFIX}${initialPage}`);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { hideMode?: unknown; revealedCount?: unknown };
+      if (typeof parsed.hideMode !== "boolean" || typeof parsed.revealedCount !== "number") {
+        return null;
+      }
+      return {
+        hideMode: parsed.hideMode,
+        revealedCount: Math.max(0, Math.floor(parsed.revealedCount)),
+      };
+    } catch {
+      return null;
+    }
+  })();
+
   const [pageNumber, setPageNumber] = useState<number>(initialPage);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [surahSearch, setSurahSearch] = useState("");
 
-  // Hide-and-reveal practice mode state (resets on every page change)
-  const [hideMode, setHideMode] = useState(false);
-  const [revealedCount, setRevealedCount] = useState(0);
+  // Hide-and-reveal practice mode state persists through a refresh for the
+  // current page, but is reset when the user navigates to another page.
+  const [hideMode, setHideMode] = useState(initialPracticeState?.hideMode ?? false);
+  const [revealedCount, setRevealedCount] = useState(initialPracticeState?.revealedCount ?? 0);
   const [mistakeAyahs, setMistakeAyahs] = useState<Set<number>>(new Set());
   const [clearedAyahs, setClearedAyahs] = useState<Set<number>>(new Set());
   const [linkAyahs, setLinkAyahs] = useState<Set<number>>(new Set());
@@ -236,11 +256,28 @@ export default function Reader() {
   // ALL server-persisted now and re-seeded by the effect below whenever
   // the active-mistakes query result changes; resetting them here would
   // briefly clear the marks before the seed effect re-applies them.
+  const previousPageRef = useRef(pageNumber);
   useEffect(() => {
+    if (previousPageRef.current === pageNumber) return;
+    previousPageRef.current = pageNumber;
     setRevealedCount(0);
     setSelectedAyahShowAll(null);
     setShowPrevPageAyah(false);
   }, [pageNumber]);
+
+  // Keep the current page's practice state across a browser refresh. Session
+  // storage avoids carrying a user's reveal state into a different account
+  // while still surviving reloads in the same tab.
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(
+        `${PRACTICE_STATE_PREFIX}${pageNumber}`,
+        JSON.stringify({ hideMode, revealedCount }),
+      );
+    } catch {
+      // Storage can be unavailable in private browsing; practice still works.
+    }
+  }, [pageNumber, hideMode, revealedCount]);
 
   // Clear show-all selection when entering hide mode (where buttons are
   // always visible per-ayah and selection has no meaning).
