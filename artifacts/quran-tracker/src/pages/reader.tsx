@@ -99,6 +99,7 @@ function arabicNumeral(n: number): string {
 
 export default function Reader() {
   const { t } = useTranslation();
+  const { userId: clerkUserId } = useAuth();
   const params = useParams<{ page?: string }>();
   const [, setLocation] = useLocation();
   const search = useSearch();
@@ -118,6 +119,7 @@ export default function Reader() {
   const hideOnJumpAppliedRef = useRef(false);
   const LAST_PAGE_KEY = "qt_reader_last_page";
   const PRACTICE_STATE_PREFIX = "qt_reader_practice_state:";
+  const practiceIdentity = resolveIdentity(clerkUserId);
   const initialPage = clampPage(
     params.page
       ? parseInt(params.page, 10)
@@ -127,7 +129,9 @@ export default function Reader() {
   const initialPracticeState = (() => {
     if (typeof window === "undefined") return null;
     try {
-      const raw = window.sessionStorage.getItem(`${PRACTICE_STATE_PREFIX}${initialPage}`);
+      const raw = window.sessionStorage.getItem(
+        `${PRACTICE_STATE_PREFIX}${practiceIdentity}:${initialPage}`,
+      );
       if (!raw) return null;
       const parsed = JSON.parse(raw) as { hideMode?: unknown; revealedCount?: unknown };
       if (typeof parsed.hideMode !== "boolean" || typeof parsed.revealedCount !== "number") {
@@ -266,18 +270,18 @@ export default function Reader() {
   }, [pageNumber]);
 
   // Keep the current page's practice state across a browser refresh. Session
-  // storage avoids carrying a user's reveal state into a different account
-  // while still surviving reloads in the same tab.
+  // storage is identity-scoped, so a reveal state cannot carry into another
+  // account while still surviving reloads in the same tab.
   useEffect(() => {
     try {
       window.sessionStorage.setItem(
-        `${PRACTICE_STATE_PREFIX}${pageNumber}`,
+        `${PRACTICE_STATE_PREFIX}${practiceIdentity}:${pageNumber}`,
         JSON.stringify({ hideMode, revealedCount }),
       );
     } catch {
       // Storage can be unavailable in private browsing; practice still works.
     }
-  }, [pageNumber, hideMode, revealedCount]);
+  }, [pageNumber, practiceIdentity, hideMode, revealedCount]);
 
   // Clear show-all selection when entering hide mode (where buttons are
   // always visible per-ayah and selection has no meaning).
@@ -320,15 +324,17 @@ export default function Reader() {
   // No-op if ?practice=<n> is also present (that effect owns hide-mode then).
   useEffect(() => {
     if (!hideOnJumpParam || practiceTargetGlobal != null) return;
+    if (initialPracticeState?.hideMode) return;
     if (hideOnJumpAppliedRef.current) return;
     hideOnJumpAppliedRef.current = true;
     setHideMode(true);
     setRevealedCount(1);
-  }, [hideOnJumpParam, practiceTargetGlobal]);
+  }, [hideOnJumpParam, initialPracticeState?.hideMode, practiceTargetGlobal]);
 
   // Apply ?practice=<globalAyahNumber> — auto-enter hide-mode at the target ayah and scroll to it.
   useEffect(() => {
     if (practiceTargetGlobal == null || !ayahs || ayahs.length === 0) return;
+    if (initialPracticeState?.hideMode) return;
     const key = `${pageNumber}|${practiceTargetGlobal}`;
     if (practiceAppliedRef.current === key) return;
     const idx = ayahs.findIndex(a => a.number === practiceTargetGlobal);
@@ -346,7 +352,7 @@ export default function Reader() {
         (el as HTMLElement).scrollIntoView({ behavior: "smooth", block: "center" });
       }
     }, 50);
-  }, [practiceTargetGlobal, ayahs, pageNumber]);
+  }, [initialPracticeState?.hideMode, practiceTargetGlobal, ayahs, pageNumber]);
 
   useEffect(() => {
     localStorage.setItem(LAST_PAGE_KEY, String(pageNumber));
@@ -814,7 +820,6 @@ export default function Reader() {
   // Reads are identity-scoped, so another account's size can never be
   // picked up here. Safe to read userId during render: ProtectedApp holds
   // this page behind an isLoaded gate, so Clerk has already settled.
-  const { userId: clerkUserId } = useAuth();
   const [readerFontSize, setReaderFontSize] = useState<number>(
     () =>
       clampFontSize(
