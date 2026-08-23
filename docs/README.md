@@ -11,7 +11,7 @@ Start here, then jump into the area you care about.
 | Doc | Read this if you want to… |
 | --- | --- |
 | [Architecture](./architecture.md) | Understand the monorepo layout, the runtime topology, and how the pieces fit together. |
-| [Business Logic & Domain](./business-logic.md) | Understand the *what* — Juz/Surah/Page/Ayah grains, the spaced-repetition formula, scope/streak/homework rules, and the path to ayah-level tracking. |
+| [Business Logic & Domain](./business-logic.md) | Understand the *what* — Juz/Surah/Page/Ayah grains, spaced repetition, scope/streak/homework rules, Telawa, and rewards. |
 | [Data Flow](./data-flow.md) | Trace a request end-to-end (UI → React Query hook → Express route → Drizzle → Postgres) and see how spaced repetition is computed. |
 | [Database](./database.md) | Browse the tables, columns, indexes, and how multi-tenant isolation works. |
 | [API Reference](./api.md) | Look up an endpoint, its request/response schema, and how to call it from the generated client. |
@@ -28,6 +28,7 @@ Start here, then jump into the area you care about.
 - **Three artifacts:** `artifacts/quran-tracker` (web app), `artifacts/api-server` (REST API), `artifacts/mockup-sandbox` (component preview tool, dev-only).
 - **Four shared libraries:** `lib/api-spec` (OpenAPI source of truth), `lib/api-zod` (generated Zod schemas), `lib/api-client-react` (generated React Query hooks), `lib/db` (Drizzle schema + db client).
 - **Contract-first:** the OpenAPI spec at `lib/api-spec/openapi.yaml` is the single source of truth. Backend uses generated Zod schemas to validate; frontend uses generated React Query hooks to call.
+- **Rewards:** activity points, configurable user prizes, redemptions, and an idempotent ledger. The `recitation` metric means recall from memory; Telawa reading is separate.
 
 ## Code organization at a glance
 
@@ -56,6 +57,7 @@ Start here, then jump into the area you care about.
 3. **Every API route is auth-scoped.** All queries must filter by `req.userId`. The `requireAuth` middleware enforces 401 and attaches `req.userId`.
 4. **Don't run `pnpm dev` at the repo root.** Each artifact has its own dev script wired up to a workflow with the correct `PORT`/`BASE_PATH` env vars.
 5. **Path-based routing through a shared proxy.** Both artifacts are reachable at `localhost:80` (the proxy) — `/api/...` hits the API, everything else hits the SPA. Never call service ports directly.
+6. **New user-scoped tables need two ownership paths.** Include them in backup export/import/wipe and guest → Clerk migration/orphan claiming.
 
 ## License
 

@@ -24,7 +24,7 @@ Every domain table has a nullable `user_id text` column. Every query in the API 
 
 ### `settings`
 
-Per-user configuration: spaced-repetition intervals, UI language, default Telawa daily goal.
+Per-user configuration: spaced-repetition intervals, UI language, default Telawa daily goal, and reward point values.
 
 | Column | Type | Default | Notes |
 | --- | --- | --- | --- |
@@ -36,6 +36,10 @@ Per-user configuration: spaced-repetition intervals, UI language, default Telawa
 | `relearn_days` | integer | `3` | Days when rated Relearn. |
 | `language` | text | `"en"` | UI language: `"en"` or `"ar"`. The frontend mirrors this to `localStorage` under `qurantracker.language` so the choice survives sign-out. |
 | `telawa_pages_per_day` | integer | `5` | **Default** Telawa daily page goal. A `telawa_khatmah` row may override it via its own `pages_per_day` column. |
+| `points_recitation` | integer | `2` | Points for one page recalled from memory per day. `0` disables the reward. |
+| `points_status_upgrade` | integer | `1` | Points per quality-ladder level climbed. `0` disables the reward. |
+| `points_telawa_read` | integer | `1` | Points for one Telawa page read. `0` disables the reward. |
+| `points_telawa_goal` | integer | `2` | Points for meeting the Telawa daily goal. `0` disables the reward. |
 
 ### `page_progress`
 
@@ -196,14 +200,14 @@ Foreign keys are not declared at the SQL level; integrity is enforced in applica
 The repo uses **Drizzle's `push` strategy** rather than versioned migrations:
 
 ```bash
-pnpm --filter db push
+pnpm --filter @workspace/db run push
 ```
 
 This compares the live DB schema against `lib/db/src/schema/*.ts` and applies a diff. There is no `migrations/` folder.
 
-After every task-agent merge, the post-merge script runs `pnpm install --frozen-lockfile` followed by `pnpm --filter db push` (see `scripts/post-merge.sh`), so schema changes land automatically on the development database.
+After every task-agent merge, the post-merge script runs `pnpm install --frozen-lockfile` followed by `pnpm --filter @workspace/db run push` (see `scripts/post-merge.sh`), so schema changes land automatically on the development database.
 
-**Production database changes** require running `pnpm --filter db push` against the production `DATABASE_URL`. There is no automated production migration step in the deployment pipeline yet — see `.local/skills/database/SKILL.md` for the recommended approach.
+**Production schema changes** are applied by the Replit Publish flow when it compares development and production. Publishing does not copy development rows. Required production backfills are a separate, reviewed application or operations change.
 
 ## Schema change checklist
 
@@ -211,12 +215,16 @@ When you add or change a column:
 
 1. Edit the relevant file in `lib/db/src/schema/*.ts`.
 2. Re-export from `lib/db/src/schema/index.ts` and `lib/db/src/index.ts` if it's a new table.
-3. Run `pnpm --filter db push` to apply the change to your local DB.
+3. Run `pnpm --filter @workspace/db run push` to apply the change to your local DB.
 4. Run `pnpm run typecheck:libs` to refresh the lib's declaration files.
 5. Update OpenAPI (`lib/api-spec/openapi.yaml`) to expose the new field.
 6. Run `pnpm --filter @workspace/api-spec run codegen` to regenerate hooks/schemas.
 7. Update the affected route handler(s) and frontend.
 8. Document the change in [`database.md`](./database.md) and `replit.md`.
+
+### Rewards ledger
+
+`reward_events` is idempotent on `(user_id, metric, source_ref)`. Keep the database metric keys stable; change translated labels instead. A user's balance is earned events minus redemption costs. Reward helpers are non-fatal so a reward failure must not break the primary study action.
 
 ## Inspecting the database
 

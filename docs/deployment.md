@@ -129,16 +129,16 @@ Production reads the same set of env vars as development; the values differ.
 
 ## Database in production
 
-Production uses a **separate Postgres instance** from development. Schema changes are not auto-applied to production — you must explicitly push:
+Production uses a **separate Postgres instance** from development. The Replit Publish flow compares the development and production schemas and applies the approved schema diff:
 
 ```bash
 # in the production Replit shell (or via the database skill)
-DATABASE_URL=<production_url> pnpm --filter db push
+DATABASE_URL=<production_url> pnpm --filter @workspace/db run push
 ```
 
 Alternatively use the database skill to run a read-only query against the prod DB without exposing the connection string.
 
-If you deploy a code change that depends on a new column and forget to push the schema, the API server will crash with `relation does not exist` or `column ... does not exist`. Always push the schema **before** rolling out code that depends on it.
+If you deploy a code change that depends on a new column and the publish schema step is not completed, the API server will crash with `relation does not exist` or `column ... does not exist`. Confirm the schema diff is applied before rolling out code that depends on it. Publishing does not copy development data, so required backfills need a separate reviewed operation.
 
 ## Rollback
 

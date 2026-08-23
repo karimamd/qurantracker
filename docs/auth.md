@@ -80,7 +80,7 @@ Guests are issued an httpOnly cookie named `guest_id` (1-year lifetime, `SameSit
 - a Clerk session (`getAuth(req).userId === "user_xxx"`), and
 - the still-present `guest_id` cookie.
 
-`requireAuth` then runs `migrateGuestData(guestUserId, clerkUserId)` which reassigns every row across the user-scoped tables (`page_progress`, `recitation_log`, `homework_sessions`, `homework_items`, `settings`, `ayah_mistakes`) in a `Promise.all`, then clears the cookie. From then on the user has one consistent identity and all guest-mode practice carries over. This is the contract behind the "Try it now — your data carries over automatically" CTA on the landing page.
+`requireAuth` then runs `migrateGuestData(guestUserId, clerkUserId)` which reassigns every row across the user-scoped tables (`page_progress`, `recitation_log`, `homework_sessions`, `homework_items`, `settings`, `ayah_mistakes`, reward events, prizes, and redemptions) in a `Promise.all`, then clears the cookie. From then on the user has one consistent identity and all guest-mode practice carries over. This is the contract behind the "Try it now — your data carries over automatically" CTA on the landing page.
 
 **Per-device.** A guest cookie is local to a single browser. Two devices with no shared sign-up = two separate guest accounts. Signing up is the only way to merge them.
 

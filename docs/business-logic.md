@@ -9,7 +9,7 @@ The app supports two kinds of identities, which are treated identically by the d
 1. **Clerk users** — `userId` looks like `user_xxx`. Created when someone signs up or signs in via Clerk.
 2. **Guests** — `userId` looks like `guest_<32hex>`. Auto-issued as an httpOnly cookie by `requireAuth.ts` on the first API request from any unauthenticated visitor. No friction, no sign-up.
 
-Every row in the user-scoped tables (`page_progress`, `recitation_log`, `homework_sessions`, `homework_items`, `settings`) has a `user_id` that is one of these two id shapes. Queries filter by `req.userId` regardless of which kind it is — the spaced-repetition logic, scope rules, homework rules, and streak rules all apply identically.
+Every row in the user-scoped tables (`page_progress`, `recitation_log`, `homework_sessions`, `homework_items`, `settings`, and rewards tables) has a `user_id` that is one of these two id shapes. Queries filter by `req.userId` regardless of which kind it is — the spaced-repetition logic, scope rules, homework rules, streak rules, and rewards all apply identically.
 
 ### "Try, then sign up" migration
 
@@ -17,7 +17,7 @@ When a guest signs up via Clerk, the FIRST signed-in request will see both:
 - a Clerk session (`auth.userId = user_xxx`), and
 - the still-present `guest_id` cookie.
 
-`requireAuth.ts` then reassigns every row from the guest id to the Clerk id (5 tables, single Promise.all) and clears the cookie. From that point on the user has one consistent identity and all their guest-mode practice carries over. This is the design promise behind the Landing page copy "your guest data carries over automatically".
+`requireAuth.ts` then reassigns every row from the guest id to the Clerk id across all user-scoped domains (including rewards) and clears the cookie. From that point on the user has one consistent identity and all their guest-mode practice carries over. This is the design promise behind the Landing page copy "your guest data carries over automatically".
 
 Guest cookies are per-device (httpOnly, 1-year). Two devices with no shared sign-up = two separate guest accounts. Signing up is the only way to merge them.
 

@@ -22,6 +22,18 @@ The HTTP contract is defined in `lib/api-spec/openapi.yaml`. **That file is the 
 | `GET` | `/settings` | Yes | Get the current user's SR intervals. Auto-creates with defaults on first call. |
 | `PATCH` | `/settings` | Yes | Partial update — any subset of `excellentDays`, `goodDays`, `hardDays`, `relearnDays`. |
 
+### Rewards
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/rewards/summary` | Yes | Current balance, earned/spent totals, today's points, daily history, and metric breakdown. |
+| `GET` | `/rewards/prizes` | Yes | List the current user's prizes. |
+| `POST` | `/rewards/prizes` | Yes | Create a prize with a name and point cost. |
+| `PATCH` | `/rewards/prizes/{id}` | Yes | Update a user's prize. |
+| `DELETE` | `/rewards/prizes/{id}` | Yes | Delete a prize; redemption history is retained. |
+| `POST` | `/rewards/prizes/{id}/redeem` | Yes | Redeem a prize if the user's available balance covers its cost. |
+| `GET` | `/rewards/redemptions` | Yes | List the user's redemption history. |
+
 ### Progress — overview & lists
 
 | Method | Path | Auth | Description |

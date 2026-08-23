@@ -30,7 +30,7 @@ export DATABASE_URL="postgres://user:pass@localhost:5432/qurantracker"
 ### 3. Push the schema
 
 ```bash
-pnpm --filter db push
+pnpm --filter @workspace/db run push
 ```
 
 This applies `lib/db/src/schema/*.ts` to the live database (no migration files involved; Drizzle diffs and applies).
@@ -116,7 +116,7 @@ pnpm run build
 pnpm --filter @workspace/api-spec run codegen
 
 # Apply schema changes to the dev DB
-pnpm --filter db push
+  pnpm --filter @workspace/db run push
 
 # Restart a workflow after a server-side change
 #  (on Replit: use the agent or the workflows panel)
