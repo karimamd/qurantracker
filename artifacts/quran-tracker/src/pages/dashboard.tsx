@@ -191,19 +191,19 @@ function ActiveHomeworkSection() {
         <CardContent className="py-4 px-5">
           <div className="flex items-center justify-between mb-2">
             <div className="min-w-0">
-              <p className="text-xs font-medium text-primary uppercase tracking-wide mb-0.5">{t("dashboard.activeHomework")}</p>
-              <p className="font-semibold text-sm truncate">{active.title}</p>
+              <p className="text-sm font-semibold text-primary uppercase tracking-wide mb-1">{t("dashboard.activeHomework")}</p>
+              <p className="font-semibold text-base truncate">{active.title}</p>
             </div>
             <div className="flex items-center gap-2 shrink-0 ms-3">
               <div className="text-end">
-                <p className="text-xs text-muted-foreground">{t("dashboard.due", { date: new Date(active.dueDate).toLocaleDateString() })}</p>
-                <p className="text-xs font-medium">{remaining > 0 ? t("dashboard.remaining", { count: remaining }) : t("dashboard.allDone")}</p>
+                <p className="text-sm text-muted-foreground">{t("dashboard.due", { date: new Date(active.dueDate).toLocaleDateString() })}</p>
+                <p className="text-sm font-medium">{remaining > 0 ? t("dashboard.remaining", { count: remaining }) : t("dashboard.allDone")}</p>
               </div>
               <ChevronRight className="w-5 h-5 text-muted-foreground rtl:rotate-180" />
             </div>
           </div>
           <Progress value={pct} className="h-2" />
-          <p className="text-xs text-muted-foreground mt-1.5">{t("dashboard.pagesCompleted", { done: active.completedItems, total: active.totalItems })}</p>
+          <p className="text-sm text-muted-foreground mt-1.5">{t("dashboard.pagesCompleted", { done: active.completedItems, total: active.totalItems })}</p>
         </CardContent>
       </Card>
     </Link>
@@ -322,23 +322,23 @@ function TelawaCard() {
       <div className="py-4 px-5">
         <div className="flex items-center justify-between mb-2">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-primary uppercase tracking-wide mb-0.5 flex items-center gap-1.5">
+            <p className="text-sm font-semibold text-primary uppercase tracking-wide mb-1 flex items-center gap-1.5">
               <Repeat className="w-3.5 h-3.5" />
               {t("telawa.dashboard.title")}
             </p>
-            <p className="font-semibold text-sm truncate">
+            <p className="font-semibold text-base truncate">
               {t("telawa.dashboard.subtitle", { next: data.nextPage, cycle: data.cycleNumber })}
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0 ms-3">
             <div className="text-end">
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {t("telawa.dashboard.todayProgress", {
                   done: data.readToday,
                   total: data.pagesPerDay,
                 })}
               </p>
-              <p className="text-xs font-medium">
+              <p className="text-sm font-medium">
                 {remaining > 0
                   ? t("telawa.dashboard.remaining", { count: remaining })
                   : t("telawa.dashboard.allDone")}
@@ -349,7 +349,7 @@ function TelawaCard() {
         </div>
         <Progress value={pct} className="h-2" />
         <div className="flex items-center justify-between mt-1.5">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {t("telawa.dashboard.totalRead", { count: data.totalRead })}
           </p>
           <Link
@@ -359,7 +359,7 @@ function TelawaCard() {
             <Button
               size="sm"
               variant="outline"
-              className="h-6 text-xs gap-1 px-2 py-0"
+              className="h-8 text-sm gap-1 px-3 py-0"
               onClick={e => e.stopPropagation()}
             >
               <BookOpen className="w-3 h-3" />
@@ -398,11 +398,11 @@ function TelawaScopeCard() {
       <div className="py-4 px-5">
         <div className="flex items-center justify-between mb-2">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-teal-600 dark:text-teal-400 uppercase tracking-wide mb-0.5 flex items-center gap-1.5">
+            <p className="text-sm font-semibold text-teal-600 dark:text-teal-400 uppercase tracking-wide mb-1 flex items-center gap-1.5">
               <BookOpenCheck className="w-3.5 h-3.5" />
               {t("telawa.scope.dashboard.title")}
             </p>
-            <p className="font-semibold text-sm">
+            <p className="font-semibold text-base">
               {t("telawa.scope.dashboard.cycleProgress", {
                 done: data.readInCycle,
                 total: data.totalInScope,
@@ -412,13 +412,13 @@ function TelawaScopeCard() {
           </div>
           <div className="flex items-center gap-2 shrink-0 ms-3">
             <div className="text-end">
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {t("telawa.scope.dashboard.todayProgress", {
                   done: data.readToday,
                   total: data.pagesPerDay,
                 })}
               </p>
-              <p className="text-xs font-medium">
+              <p className="text-sm font-medium">
                 {remaining > 0
                   ? t("telawa.scope.dashboard.remaining", { count: remaining })
                   : t("telawa.scope.dashboard.allDone")}
@@ -429,7 +429,7 @@ function TelawaScopeCard() {
         </div>
         <Progress value={cyclePct} className="h-2" />
         <div className="flex items-center justify-between mt-1.5">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {t("telawa.scope.dashboard.cyclePct", { pct: cyclePct, cycle: data.cycleNumber })}
           </p>
           {nextPage != null && (
@@ -440,7 +440,7 @@ function TelawaScopeCard() {
               <Button
                 size="sm"
                 variant="outline"
-                className="h-6 text-xs gap-1 px-2 py-0"
+                className="h-8 text-sm gap-1 px-3 py-0"
                 onClick={e => e.stopPropagation()}
               >
                 <BookOpen className="w-3 h-3" />
@@ -520,11 +520,11 @@ function HomeworkReadingCard() {
       <div className="py-4 px-5">
         <div className="flex items-center justify-between mb-2">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-violet-600 dark:text-violet-400 uppercase tracking-wide mb-0.5 flex items-center gap-1.5">
+            <p className="text-sm font-semibold text-violet-600 dark:text-violet-400 uppercase tracking-wide mb-1 flex items-center gap-1.5">
               <BookOpen className="w-3.5 h-3.5" />
               {t("telawa.homeworkReading.dashboard.title")}
             </p>
-            <p className="font-semibold text-sm">
+            <p className="font-semibold text-base">
               {t("telawa.homeworkReading.dashboard.progress", {
                 done: totalDone,
                 total: totalNeeded,
@@ -534,13 +534,13 @@ function HomeworkReadingCard() {
           </div>
           <div className="flex items-center gap-2 shrink-0 ms-3">
             <div className="text-end">
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {t("telawa.homeworkReading.dashboard.pagesMet", {
                   met: pagesMet,
                   total: pages.length,
                 })}
               </p>
-              <p className="text-xs font-medium">
+              <p className="text-sm font-medium">
                 {allDone
                   ? t("telawa.homeworkReading.dashboard.allDone")
                   : t("telawa.homeworkReading.dashboard.remaining", {
@@ -553,14 +553,14 @@ function HomeworkReadingCard() {
         </div>
         <Progress value={pct} className="h-2" />
         <div className="flex items-center justify-between mt-1.5">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {t("telawa.homeworkReading.dashboard.pct", { pct })}
           </p>
           {allDone ? (
             <Button
               size="sm"
               variant="outline"
-              className="h-6 text-xs gap-1 px-2 py-0 border-violet-300 text-violet-700 hover:bg-violet-50 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-950"
+              className="h-8 text-sm gap-1 px-3 py-0 border-violet-300 text-violet-700 hover:bg-violet-50 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-950"
               onClick={handleIncreaseGoal}
               disabled={updateSettings.isPending}
             >
@@ -575,7 +575,7 @@ function HomeworkReadingCard() {
               <Button
                 size="sm"
                 variant="outline"
-                className="h-6 text-xs gap-1 px-2 py-0"
+                className="h-8 text-sm gap-1 px-3 py-0"
                 onClick={e => e.stopPropagation()}
               >
                 <BookOpen className="w-3 h-3" />
@@ -623,23 +623,23 @@ function HomeworkAyahCorrectnessCard() {
       <div className="py-4 px-5">
         <div className="flex items-center justify-between mb-2">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wide mb-0.5 flex items-center gap-1.5">
+            <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wide mb-1 flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5" />
               {t("telawa.homeworkAyahCorrectness.dashboard.title")}
             </p>
-            <p className="font-semibold text-sm truncate" title={homeworkTitle}>
+            <p className="font-semibold text-base truncate" title={homeworkTitle}>
               {homeworkTitle}
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0 ms-3">
             <div className="text-end">
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {t("telawa.homeworkAyahCorrectness.dashboard.progress", {
                   correct: correctAyahs,
                   total: totalAyahs,
                 })}
               </p>
-              <p className={`text-xs font-medium ${isOverdue ? "text-destructive" : "text-muted-foreground"}`}>
+              <p className={`text-sm font-medium ${isOverdue ? "text-destructive" : "text-muted-foreground"}`}>
                 {dueDateLabel}
               </p>
             </div>
@@ -648,11 +648,11 @@ function HomeworkAyahCorrectnessCard() {
         </div>
         <Progress value={pct} className="h-2" />
         <div className="flex items-center justify-between mt-1.5">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {t("telawa.homeworkAyahCorrectness.dashboard.pct", { pct })}
           </p>
           {allCorrect ? (
-            <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+               <span className="text-sm font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3" />
               {t("telawa.homeworkAyahCorrectness.dashboard.doneLabel")}
             </span>
@@ -664,7 +664,7 @@ function HomeworkAyahCorrectnessCard() {
               <Button
                 size="sm"
                 variant="outline"
-                className="h-6 text-xs gap-1 px-2 py-0 border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-300 dark:hover:bg-emerald-950"
+                 className="h-8 text-sm gap-1 px-3 py-0 border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-300 dark:hover:bg-emerald-950"
                 onClick={e => e.stopPropagation()}
               >
                 <BookOpenCheck className="w-3 h-3" />
