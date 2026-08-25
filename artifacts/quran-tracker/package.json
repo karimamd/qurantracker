@@ -81,10 +81,10 @@
     "zod": "catalog:"
   },
   "dependencies": {
-    "@clerk/react": "^6.4.7",
+    "@clerk/react": "^6.14.5",
     "@clerk/themes": "^2.4.57",
-    "idb-keyval": "^6.2.2",
+    "@tanstack/query-sync-storage-persister": "catalog:",
     "@tanstack/react-query-persist-client": "catalog:",
-    "@tanstack/query-sync-storage-persister": "catalog:"
+    "idb-keyval": "^6.2.2"
   }
 }
