@@ -230,14 +230,34 @@ function AyahByAyahSection({ homeworkId }: { homeworkId: number }) {
     );
   }
 
+  const resumeAyah =
+    (lastVisited != null
+      ? data.ayahs.find(a => a.globalAyahNumber === lastVisited)
+      : undefined) ?? data.ayahs[0];
+
   const isDone = (statuses: string[]) =>
     statuses.includes("cleared") && !statuses.includes("memorization") && !statuses.includes("link");
 
   return (
     <Card className="border shadow-sm" data-testid="hw-ayah-by-ayah">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">{t("homework.ayahByAyah.title")}</CardTitle>
-        <p className="text-sm text-muted-foreground">{t("homework.ayahByAyah.subtitle")}</p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <CardTitle className="text-base">{t("homework.ayahByAyah.title")}</CardTitle>
+            <p className="text-sm text-muted-foreground">{t("homework.ayahByAyah.subtitle")}</p>
+          </div>
+          <Link href={`/reader/${resumeAyah.pageNumber}?practice=${resumeAyah.globalAyahNumber}`}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              data-testid="hw-open-latest-ayah"
+            >
+              <Play className="w-3.5 h-3.5 me-1" />
+              {t("homework.ayahByAyah.resumePractice")}
+            </Button>
+          </Link>
+        </div>
       </CardHeader>
       <CardContent className="p-0">
         {loadError && (

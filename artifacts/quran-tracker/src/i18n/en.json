@@ -677,6 +677,7 @@
       "weekAttemptsTitle": "Times this ayah was marked in the last 7 days",
       "openAyah": "Ayah",
       "practice": "Practice",
+      "resumePractice": "Continue practice",
       "loading": "Loading ayahs…",
       "loadError": "Couldn't load ayah text. Open a page in the Reader first, then try again.",
       "empty": "No ayahs on this homework's pages yet."
