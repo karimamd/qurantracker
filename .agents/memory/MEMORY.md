@@ -13,3 +13,4 @@
 - [Schema default changes need a backfill](drizzle-push-no-migrations.md) — drizzle-kit push, no migrations dir; a new column default never reaches existing rows without an explicit UPDATE.
 - [Rewards metric naming](rewards-metric-naming.md) — DB key stays `recitation`; English label is "Recall from memory", Arabic تسميع. Don't sync key and label.
 - [User-scoped table hook sites](user-scoped-table-hook-sites.md) — new user-scoped tables/settings must be wired into backup export/import/wipe AND guest→account migration, or data is silently lost.
+- [Reminder digests are current-day only](reminder-current-day-only.md) — do not add historical backfill without immutable snapshots of goals, homework, and reading cycles.

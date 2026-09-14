@@ -66,6 +66,7 @@ export const GetSettingsResponse = zod.object({
         "recite",
         "welcome",
         "settings",
+        "rewards",
       ]),
     )
     .max(getSettingsResponseBottomNavKeysMax)
@@ -112,6 +113,11 @@ export const GetSettingsResponse = zod.object({
     .boolean()
     .describe(
       "When true (default), opening the Reader from the Dashboard due-pages section or from the Homework screen automatically enters hide\/practice mode.",
+    ),
+  emailProgressRemindersEnabled: zod
+    .boolean()
+    .describe(
+      "Opt in to a useful daily email digest about streak risk, Telawa goals, in-scope reading, homework, and seven-day activity. Default false.",
     ),
   pointsRecitation: zod
     .number()
@@ -203,6 +209,7 @@ export const UpdateSettingsBody = zod.object({
         "recite",
         "welcome",
         "settings",
+        "rewards",
       ]),
     )
     .max(updateSettingsBodyBottomNavKeysMax)
@@ -226,6 +233,7 @@ export const UpdateSettingsBody = zod.object({
     .optional(),
   duePagesSectionCollapsed: zod.boolean().optional(),
   hideReaderOnJump: zod.boolean().optional(),
+  emailProgressRemindersEnabled: zod.boolean().optional(),
   pointsRecitation: zod
     .number()
     .min(updateSettingsBodyPointsRecitationMin)
@@ -296,6 +304,7 @@ export const UpdateSettingsResponse = zod.object({
         "recite",
         "welcome",
         "settings",
+        "rewards",
       ]),
     )
     .max(updateSettingsResponseBottomNavKeysMax)
@@ -342,6 +351,11 @@ export const UpdateSettingsResponse = zod.object({
     .boolean()
     .describe(
       "When true (default), opening the Reader from the Dashboard due-pages section or from the Homework screen automatically enters hide\/practice mode.",
+    ),
+  emailProgressRemindersEnabled: zod
+    .boolean()
+    .describe(
+      "Opt in to a useful daily email digest about streak risk, Telawa goals, in-scope reading, homework, and seven-day activity. Default false.",
     ),
   pointsRecitation: zod
     .number()

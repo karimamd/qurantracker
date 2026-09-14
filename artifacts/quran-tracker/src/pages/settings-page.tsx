@@ -67,6 +67,7 @@ export default function SettingsPage() {
   // When true, the Reader auto-enters hide mode when opened from Dashboard
   // due-pages or Homework. Toggled instantly — no Save button needed.
   const [hideReaderOnJump, setHideReaderOnJump] = useState(true);
+  const [emailProgressRemindersEnabled, setEmailProgressRemindersEnabled] = useState(false);
 
   useEffect(() => {
     if (settings) {
@@ -85,6 +86,7 @@ export default function SettingsPage() {
       setAutoExpireAyahMarks(settings.autoExpireAyahMarks);
       setDuePagesSectionCollapsed(settings.duePagesSectionCollapsed);
       setHideReaderOnJump(settings.hideReaderOnJump);
+      setEmailProgressRemindersEnabled(settings.emailProgressRemindersEnabled);
       const lang = settings.language === "ar" ? "ar" : "en";
       setLanguageState(lang);
     }
@@ -144,6 +146,19 @@ export default function SettingsPage() {
       {
         onError: () => {
           setHideReaderOnJump(!next);
+        },
+      }
+    );
+  };
+
+  const handleToggleEmailProgressReminders = (next: boolean) => {
+    setEmailProgressRemindersEnabled(next);
+    updateSettings.mutate(
+      { data: { emailProgressRemindersEnabled: next } },
+      {
+        onError: () => {
+          setEmailProgressRemindersEnabled(!next);
+          toast({ title: t("settings.saveFailed"), variant: "destructive" });
         },
       }
     );
@@ -449,6 +464,24 @@ export default function SettingsPage() {
               onCheckedChange={handleToggleHideReaderOnJump}
               data-testid="switch-hide-reader-on-jump"
               aria-label={t("settings.hideReaderOnJump.label")}
+            />
+          </div>
+
+          <div className="space-y-1">
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("settings.emailReminders.title")}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {t("settings.emailReminders.description")}
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-3 p-3 rounded-lg border-s-4 border-l-emerald-500 bg-muted/30" data-testid="setting-email-progress-reminders">
+            <div className="text-sm font-medium">{t("settings.emailReminders.label")}</div>
+            <Switch
+              checked={emailProgressRemindersEnabled}
+              onCheckedChange={handleToggleEmailProgressReminders}
+              data-testid="switch-email-progress-reminders"
+              aria-label={t("settings.emailReminders.label")}
             />
           </div>
 

@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction, RequestHandler } from "express";
 import { randomUUID } from "node:crypto";
 import { getAuth, clerkClient } from "@clerk/express";
-import { db, pageProgressTable, recitationLogTable, homeworkSessionsTable, homeworkItemsTable, settingsTable, ayahMistakesTable, telawaLogTable, rewardEventsTable, rewardPrizesTable, rewardRedemptionsTable } from "@workspace/db";
+import { db, pageProgressTable, recitationLogTable, homeworkSessionsTable, homeworkItemsTable, settingsTable, ayahMistakesTable, telawaLogTable, rewardEventsTable, rewardPrizesTable, rewardRedemptionsTable, emailProgressReminderSendsTable } from "@workspace/db";
 import { and, eq, exists, isNull, notExists, sql } from "drizzle-orm";
 
 declare global {
@@ -160,6 +160,27 @@ async function migrateGuestData(guestUserId: string, newUserId: string, log: Req
         .set({ userId: newUserId })
         .where(eq(rewardRedemptionsTable.userId, guestUserId));
 
+      // Delivery bookkeeping is user-owned too.  Preserve it on sign-up,
+      // dropping the rare same-day collision in favour of the Clerk user's
+      // existing ledger row.
+      const droppedReminderSends = await tx
+        .delete(emailProgressReminderSendsTable)
+        .where(
+          and(
+            eq(emailProgressReminderSendsTable.userId, guestUserId),
+            exists(
+              tx
+                .select({ one: sql`1` })
+                .from(sql`${emailProgressReminderSendsTable} AS existing`)
+                .where(sql`existing.user_id = ${newUserId} AND existing.digest_date = ${emailProgressReminderSendsTable.digestDate}`),
+            ),
+          ),
+        );
+      const reminderSends = await tx
+        .update(emailProgressReminderSendsTable)
+        .set({ userId: newUserId })
+        .where(eq(emailProgressReminderSendsTable.userId, guestUserId));
+
       return {
         settingsDropped: droppedSettings.rowCount ?? 0,
         settingsMoved: updatedSettings.rowCount ?? 0,
@@ -174,6 +195,8 @@ async function migrateGuestData(guestUserId: string, newUserId: string, log: Req
         rewardEventsMoved: rewardEvents.rowCount ?? 0,
         rewardPrizesMoved: rewardPrizes.rowCount ?? 0,
         rewardRedemptionsMoved: rewardRedemptions.rowCount ?? 0,
+        reminderSendsDropped: droppedReminderSends.rowCount ?? 0,
+        reminderSendsMoved: reminderSends.rowCount ?? 0,
       };
     });
     log?.info({ guestUserId, newUserId, ...counts }, "Migrated guest data to signed-in user");
@@ -224,6 +247,22 @@ async function maybeClaimOrphansForUser(userId: string, log: Request["log"]): Pr
 
   orphansClaimed = true;
   try {
+    // An old unauthenticated database may contain duplicate NULL-owner
+    // ledger rows for the same date. Keep the owner's existing row when
+    // claiming those rows so the unique (user_id, digest_date) key cannot
+    // make the whole orphan claim fail. This must commit before the UPDATE
+    // below; the remaining table updates are independent.
+    await db.delete(emailProgressReminderSendsTable).where(
+      and(
+        isNull(emailProgressReminderSendsTable.userId),
+        exists(
+          db
+            .select({ one: sql`1` })
+            .from(sql`${emailProgressReminderSendsTable} AS existing`)
+            .where(sql`existing.user_id = ${userId} AND existing.digest_date = ${emailProgressReminderSendsTable.digestDate}`),
+        ),
+      ),
+    );
     const results = await Promise.all([
       db.update(pageProgressTable).set({ userId }).where(isNull(pageProgressTable.userId)),
       db.update(recitationLogTable).set({ userId }).where(isNull(recitationLogTable.userId)),
@@ -235,6 +274,7 @@ async function maybeClaimOrphansForUser(userId: string, log: Request["log"]): Pr
       db.update(rewardEventsTable).set({ userId }).where(isNull(rewardEventsTable.userId)),
       db.update(rewardPrizesTable).set({ userId }).where(isNull(rewardPrizesTable.userId)),
       db.update(rewardRedemptionsTable).set({ userId }).where(isNull(rewardRedemptionsTable.userId)),
+      db.update(emailProgressReminderSendsTable).set({ userId }).where(isNull(emailProgressReminderSendsTable.userId)),
     ]);
     log?.info(
       {

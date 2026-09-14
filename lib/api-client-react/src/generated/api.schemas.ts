@@ -81,6 +81,8 @@ export interface Settings {
   duePagesSectionCollapsed: boolean;
   /** When true (default), opening the Reader from the Dashboard due-pages section or from the Homework screen automatically enters hide/practice mode. */
   hideReaderOnJump: boolean;
+  /** Opt in to a useful daily email digest about streak risk, Telawa goals, in-scope reading, homework, and seven-day activity. Default false. */
+  emailProgressRemindersEnabled: boolean;
   /** Reward points for one unique page recall-from-memory recitation per day. 0 disables. Default 2. */
   pointsRecitation: number;
   /** Reward points per quality-ladder level climbed (relearn→hard→good→excellent). 0 disables. Default 1. */
@@ -161,6 +163,7 @@ export interface UpdateSettingsBody {
   homeworkWeeklyReadGoal?: number;
   duePagesSectionCollapsed?: boolean;
   hideReaderOnJump?: boolean;
+  emailProgressRemindersEnabled?: boolean;
   /**
    * @minimum 0
    * @maximum 1000
@@ -949,7 +952,7 @@ export type TelawaHomeworkAyahCorrectness = {
   correctAyahs: number;
   /** Global ayah number of the first ayah that is not correct, or null if all are correct. */
   firstIncorrectAyahNumber: number | null;
-} | null;
+} | null
 
 /**
  * Homework reading-goal progress across active homework pages.

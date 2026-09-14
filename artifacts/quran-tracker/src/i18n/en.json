@@ -373,6 +373,11 @@
       "description": "When opening the Reader from Homework or Pages Requiring Attention, ayahs are hidden by default — reveal them one at a time as you recite.",
       "label": "Hide ayahs when jumping to Reader"
     },
+    "emailReminders": {
+      "title": "Email progress reminders",
+      "description": "Receive one useful daily digest when your streak, Telawa goals, in-scope reading, or homework needs attention. Includes a seven-day activity summary and direct links back to the app. You can disable it at any time.",
+      "label": "Send me progress reminder emails"
+    },
     "homeworkReadGoal": {
       "label": "Homework weekly read goal",
       "description": "How many times to read or recite each active homework page per week. Either reading or reciting counts.",

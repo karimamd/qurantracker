@@ -50,6 +50,7 @@ export interface UpdateSettingsBody {
   homeworkWeeklyReadGoal?: number;
   duePagesSectionCollapsed?: boolean;
   hideReaderOnJump?: boolean;
+  emailProgressRemindersEnabled?: boolean;
   /**
    * @minimum 0
    * @maximum 1000

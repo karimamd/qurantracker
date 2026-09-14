@@ -1,6 +1,8 @@
 /**
- * /api/backup — lightweight self-serve import / export of every user-owned
- * row across all 8 tables. Acts as a zero-config alternative to the deferred
+ * /api/backup — lightweight self-serve import / export of every portable
+ * user-owned row across the app's data tables. Delivery bookkeeping (such as
+ * the email reminder send ledger) is deliberately excluded. Acts as a
+ * zero-config alternative to the deferred
  * Google Drive integration: the user clicks Export → gets a JSON file → can
  * later Import to restore on this device, another device, or a brand-new
  * account (signed-in or guest).
@@ -111,6 +113,9 @@ const SettingsImport = z.object({
   // Optional for backward compatibility — older backups omit this field
   // and restore with the schema default (true).
   duePagesSectionCollapsed: z.boolean().optional(),
+  // Optional for backward compatibility. Restoring a backup preserves the
+  // user's explicit opt-in; old backups remain opted out by default.
+  emailProgressRemindersEnabled: z.boolean().optional(),
   // Optional for backward compatibility — older backups predate the
   // reward system and restore with the schema defaults (2/1/1/2).
   pointsRecitation: z.number().int().min(0).max(1000).optional(),
@@ -283,6 +288,7 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       autoExpireAyahMarks: settings.autoExpireAyahMarks,
       homeworkWeeklyReadGoal: settings.homeworkWeeklyReadGoal,
       duePagesSectionCollapsed: settings.duePagesSectionCollapsed,
+      emailProgressRemindersEnabled: settings.emailProgressRemindersEnabled,
       pointsRecitation: settings.pointsRecitation,
       pointsStatusUpgrade: settings.pointsStatusUpgrade,
       pointsTelawaRead: settings.pointsTelawaRead,
