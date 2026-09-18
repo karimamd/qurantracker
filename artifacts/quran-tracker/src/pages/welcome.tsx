@@ -439,7 +439,13 @@ export default function Welcome({ withAuthChrome }: WelcomeProps) {
           </div>
           <div className="flex items-center gap-2">
             <LanguageToggle />
-            <Button asChild variant="ghost" size="sm" data-testid="link-sign-in">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              data-testid="link-sign-in"
+              className="border-primary text-primary hover:bg-primary/10"
+            >
               <Link href="/sign-in">{t("auth.signIn")}</Link>
             </Button>
             <Button

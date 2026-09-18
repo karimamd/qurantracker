@@ -15,7 +15,7 @@
  * here for guest exit) so the next user's data starts cold.
  */
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, BookOpen, BookMarked, Layers, Grid3x3, FileText, PenLine, ClipboardList, Settings, LogOut, UserPlus, Info, AlertTriangle, Repeat, Sparkles, Compass, WifiOff, Trophy } from "lucide-react";
+import { LayoutDashboard, BookOpen, BookMarked, Layers, Grid3x3, FileText, PenLine, ClipboardList, Settings, LogOut, LogIn, UserPlus, Info, AlertTriangle, Repeat, Sparkles, Compass, WifiOff, Trophy } from "lucide-react";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { UserButton, useUser, useClerk, useAuth } from "@clerk/react";
@@ -129,6 +129,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <UserPlus className="w-4 h-4" />
                 {t("auth.signUpToSave")}
               </Link>
+              <Link
+                href="/sign-in"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium border border-primary text-primary hover:bg-sidebar-accent transition-colors"
+                data-testid="button-guest-sign-in"
+              >
+                <LogIn className="w-4 h-4" />
+                {t("auth.signIn")}
+              </Link>
               <button
                 onClick={handleExitGuest}
                 className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
@@ -164,13 +172,22 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-2">
             {guestMode ? (
-              <Link
-                href="/sign-up"
-                className="text-xs font-medium px-2.5 py-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
-                data-testid="mobile-guest-sign-up"
-              >
-                {t("auth.signUp")}
-              </Link>
+              <div className="flex items-center gap-1.5">
+                <Link
+                  href="/sign-up"
+                  className="text-xs font-medium px-2.5 py-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
+                  data-testid="mobile-guest-sign-up"
+                >
+                  {t("auth.signUp")}
+                </Link>
+                <Link
+                  href="/sign-in"
+                  className="text-xs font-medium px-2.5 py-1.5 rounded-md border border-primary text-primary hover:bg-primary/10"
+                  data-testid="mobile-guest-sign-in"
+                >
+                  {t("auth.signIn")}
+                </Link>
+              </div>
             ) : (
               <UserButton />
             )}
@@ -235,6 +252,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                       <UserPlus className="w-4 h-4" />
                       {t("auth.signUpToSave")}
                     </Link>
+                    <Link
+                      href="/sign-in"
+                      onClick={() => setDrawerOpen(false)}
+                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium border border-primary text-primary hover:bg-sidebar-accent transition-colors"
+                      data-testid="mobile-button-guest-sign-in"
+                    >
+                      <LogIn className="w-4 h-4" />
+                      {t("auth.signIn")}
+                    </Link>
                     <button
                       onClick={() => { setDrawerOpen(false); handleExitGuest(); }}
                       className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
@@ -281,14 +307,23 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 {t("auth.guestBanner")}
                 <span className="hidden sm:inline"> {t("auth.guestBannerExtra")}</span>
               </p>
-              <Link
-                href="/sign-up"
-                className="shrink-0 inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-md transition-colors"
-                data-testid="banner-sign-up-button"
-              >
-                <UserPlus className="w-3.5 h-3.5" />
-                {t("auth.saveMyProgress")}
-              </Link>
+              <div className="shrink-0 flex items-center gap-2">
+                <Link
+                  href="/sign-up"
+                  className="inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-md transition-colors"
+                  data-testid="banner-sign-up-button"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  {t("auth.saveMyProgress")}
+                </Link>
+                <Link
+                  href="/sign-in"
+                  className="inline-flex items-center border border-amber-700 text-amber-800 hover:bg-amber-100 text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-md transition-colors"
+                  data-testid="banner-sign-in-button"
+                >
+                  {t("auth.signIn")}
+                </Link>
+              </div>
             </div>
           )}
           <div className="max-w-6xl mx-auto p-4 md:p-6">
