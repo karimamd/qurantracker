@@ -494,7 +494,13 @@ export default function Welcome({ withAuthChrome }: WelcomeProps) {
                 >
                   <Link href="/sign-up">{t("landing.createAccount")}</Link>
                 </Button>
-                <Button asChild size="lg" variant="ghost" data-testid="cta-sign-in">
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  data-testid="cta-sign-in"
+                  className="border-primary text-primary hover:bg-primary/10 w-full sm:w-auto"
+                >
                   <Link href="/sign-in">{t("auth.signIn")}</Link>
                 </Button>
               </div>
@@ -632,6 +638,15 @@ export default function Welcome({ withAuthChrome }: WelcomeProps) {
                 data-testid="cta-sign-up-bottom"
               >
                 <Link href="/sign-up">{t("landing.createAccount")}</Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                data-testid="cta-sign-in-bottom"
+                className="border-primary text-primary hover:bg-primary/10 w-full sm:w-auto"
+              >
+                <Link href="/sign-in">{t("auth.signIn")}</Link>
               </Button>
             </div>
           </section>
