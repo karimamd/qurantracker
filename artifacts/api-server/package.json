@@ -8,7 +8,8 @@
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "email-progress-reminders": "tsx ./src/email-progress-reminders-cli.ts"
+    "email-progress-reminders": "tsx ./src/email-progress-reminders-cli.ts",
+    "email-progress-reminders:prod": "node --enable-source-maps ./dist/email-progress-reminders-cli.mjs"
   },
   "dependencies": {
     "@clerk/express": "^2.1.61",

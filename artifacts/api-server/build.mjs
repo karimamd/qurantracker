@@ -15,7 +15,12 @@ async function buildAll() {
   await rm(distDir, { recursive: true, force: true });
 
   await esbuild({
-    entryPoints: [path.resolve(artifactDir, "src/index.ts")],
+    // The reminder CLI is bundled alongside the server so a Scheduled
+    // Deployment can run it with plain `node` after the same build.
+    entryPoints: [
+      path.resolve(artifactDir, "src/index.ts"),
+      path.resolve(artifactDir, "src/email-progress-reminders-cli.ts"),
+    ],
     platform: "node",
     bundle: true,
     format: "esm",
