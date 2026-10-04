@@ -975,21 +975,8 @@ export default function Reader() {
         <CardContent className="px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
             {/* Keep physical navigation positions consistent in both languages:
-                Previous on the left, Next on the right. */}
+                Left arrow advances, right arrow goes back. */}
             <div dir="ltr" className="flex items-center gap-0.5 shrink-0" data-testid="reader-top-nav">
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                onClick={() => goToPage(pageNumber - 1)}
-                disabled={pageNumber <= 1}
-                className="h-7 w-7"
-                aria-label={t("reader.previous")}
-                title={t("reader.previous")}
-                data-testid="btn-top-prev-page"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </Button>
               <Button
                 type="button"
                 size="icon"
@@ -1000,6 +987,19 @@ export default function Reader() {
                 aria-label={t("reader.next")}
                 title={t("reader.next")}
                 data-testid="btn-top-next-page"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                onClick={() => goToPage(pageNumber - 1)}
+                disabled={pageNumber <= 1}
+                className="h-7 w-7"
+                aria-label={t("reader.previous")}
+                title={t("reader.previous")}
+                data-testid="btn-top-prev-page"
               >
                 <ChevronRight className="w-4 h-4" />
               </Button>

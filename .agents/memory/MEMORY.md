@@ -16,4 +16,4 @@
 - [Reminder email scheduling](reminder-scheduling.md) — job runs only via a user-created Scheduled Deployment; check prod send ledger first when emails don't arrive.
 - [Reminder digests are current-day only](reminder-current-day-only.md) — do not add historical backfill without immutable snapshots of goals, homework, and reading cycles.
 - [Auto-expire must key on recitedAt](auto-expire-uses-recitedat.md) — re-taps reuse old rows; a createdAt expiry filter hid fresh checks. Check prod settings before blaming client races.
-- [Reader navigation](reader-navigation.md) — bottom controls: Previous right, Next left; leave the top navigation unchanged.
+- [Reader navigation](reader-navigation.md) — Next left, Previous right; preserve top icon directions and map their actions accordingly.
