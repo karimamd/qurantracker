@@ -974,24 +974,9 @@ export default function Reader() {
       <Card className="border shadow-sm">
         <CardContent className="px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
-            {/* Compact prev/next pair so the user can change pages from the
-                top of the reader without scrolling down to the bottom nav.
-                Mirrors the bottom buttons: in RTL Quran flow, Next sits on
-                the left (lower-numbered chevron) and Previous on the right. */}
-            <div className="flex items-center gap-0.5 shrink-0" data-testid="reader-top-nav">
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                onClick={() => goToPage(pageNumber + 1)}
-                disabled={pageNumber >= TOTAL_PAGES}
-                className="h-7 w-7"
-                aria-label={t("reader.next")}
-                title={t("reader.next")}
-                data-testid="btn-top-next-page"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </Button>
+            {/* Keep physical navigation positions consistent in both languages:
+                Previous on the left, Next on the right. */}
+            <div dir="ltr" className="flex items-center gap-0.5 shrink-0" data-testid="reader-top-nav">
               <Button
                 type="button"
                 size="icon"
@@ -1002,6 +987,19 @@ export default function Reader() {
                 aria-label={t("reader.previous")}
                 title={t("reader.previous")}
                 data-testid="btn-top-prev-page"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                onClick={() => goToPage(pageNumber + 1)}
+                disabled={pageNumber >= TOTAL_PAGES}
+                className="h-7 w-7"
+                aria-label={t("reader.next")}
+                title={t("reader.next")}
+                data-testid="btn-top-next-page"
               >
                 <ChevronRight className="w-4 h-4" />
               </Button>
@@ -1468,19 +1466,8 @@ export default function Reader() {
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-2">
-            {/* Arabic reads right-to-left, so Next is on the left and Previous is on the right. */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => goToPage(pageNumber + 1)}
-              disabled={pageNumber >= TOTAL_PAGES}
-              data-testid="btn-next-page"
-            >
-              <ChevronLeft className="w-4 h-4 me-1" />
-              {t("reader.next")}
-            </Button>
-
+          <div dir="ltr" className="flex items-center justify-between gap-2">
+            {/* Previous stays on the left and Next on the right, regardless of UI language. */}
             <Button
               variant="outline"
               size="sm"
@@ -1488,7 +1475,18 @@ export default function Reader() {
               disabled={pageNumber <= 1}
               data-testid="btn-prev-page"
             >
+              <ChevronLeft className="w-4 h-4 me-1" />
               {t("reader.previous")}
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => goToPage(pageNumber + 1)}
+              disabled={pageNumber >= TOTAL_PAGES}
+              data-testid="btn-next-page"
+            >
+              {t("reader.next")}
               <ChevronRight className="w-4 h-4 ms-1" />
             </Button>
           </div>
