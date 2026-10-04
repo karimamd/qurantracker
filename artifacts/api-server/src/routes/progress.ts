@@ -563,10 +563,11 @@ async function listActiveMistakesForPage(
         eq(ayahMistakesTable.userId, userId),
         eq(ayahMistakesTable.pageNumber, pageNumber),
         sql`${ayahMistakesTable.resolvedAt} is null`,
-        // When auto-expire is on, filter out marks created more than 14 days
-        // ago so they are no longer shown as "active" in the Reader / Ayah
-        // detail screens. The rows stay in the DB for analytics.
-        autoExpire ? gte(ayahMistakesTable.createdAt, sql`now() - interval '14 days'`) : undefined,
+        // When auto-expire is on, hide marks not re-affirmed in the last 14
+        // days. Use recitedAt (refreshed on every re-tap), not createdAt:
+        // re-tapping an old mark keeps the same row, so a createdAt filter
+        // would hide the mark the user just placed. Rows stay for analytics.
+        autoExpire ? gte(ayahMistakesTable.recitedAt, sql`now() - interval '14 days'`) : undefined,
       ),
     );
 
