@@ -1466,8 +1466,8 @@ export default function Reader() {
             </div>
           )}
 
-          <div dir="ltr" className="flex items-center justify-between gap-2">
-            {/* Previous stays on the left and Next on the right, regardless of UI language. */}
+          <div dir="rtl" className="flex items-center justify-between gap-2">
+            {/* Previous stays on the right and Next on the left, regardless of UI language. */}
             <Button
               variant="outline"
               size="sm"
@@ -1475,7 +1475,7 @@ export default function Reader() {
               disabled={pageNumber <= 1}
               data-testid="btn-prev-page"
             >
-              <ChevronLeft className="w-4 h-4 me-1" />
+              <ChevronRight className="w-4 h-4 me-1" />
               {t("reader.previous")}
             </Button>
 
@@ -1487,7 +1487,7 @@ export default function Reader() {
               data-testid="btn-next-page"
             >
               {t("reader.next")}
-              <ChevronRight className="w-4 h-4 ms-1" />
+              <ChevronLeft className="w-4 h-4 ms-1" />
             </Button>
           </div>
 
