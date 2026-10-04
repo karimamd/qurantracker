@@ -9,10 +9,8 @@
  *   - Page state (quality, dueDate, customName, scope) comes from
  *     useListPageProgress in batches; we update via useUpdatePageProgress
  *     which optimistically refreshes the dashboard cache.
- *   - Active per-ayah mistakes (memorization vs link) are managed by the
- *     useListActivePageMistakes / useAddActivePageMistake /
- *     useRemoveActivePageMistake trio. The server advisory-locks each
- *     mutation so rapid double-taps can't double-insert.
+ *   - Active per-ayah statuses are saved in tap order. Re-applying a status
+ *     records another attempt; only explicit clearing removes marks.
  *
  * URL params:
  *   - :page (1..604) — selected page
@@ -24,7 +22,6 @@ import {
   useUpdatePageProgress,
   useListActivePageMistakes,
   useAddActivePageMistake,
-  useRemoveActivePageMistake,
   useClearAllActivePageMistakes,
   useRecordTelawaRead,
   useStartKhatmah,
@@ -51,6 +48,7 @@ import {
   getGetRewardsSummaryQueryKey,
 } from "@workspace/api-client-react";
 import type { PageProgress, ActiveAyahMistake } from "@workspace/api-client-react";
+import { ReaderAyahStatus } from "@/components/reader-ayah-status";
 import { isOfflineQueued } from "@workspace/api-client-react";
 import { useParams, useLocation, useSearch } from "wouter";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -169,15 +167,19 @@ export default function Reader() {
   const { data: allPages, isLoading: pagesLoading } = useListPageProgress({});
   const updatePage = useUpdatePageProgress();
   const { data: activeMistakes } = useListActivePageMistakes(pageNumber);
-  const addActiveMistake = useAddActivePageMistake();
-  const removeActiveMistake = useRemoveActivePageMistake();
-  const clearAllMistakes = useClearAllActivePageMistakes();
+  // One queue for marks and explicit clears: server writes follow tap order.
+  const markScope = { id: `reader-ayah-marks:${practiceIdentity}` };
+  const addActiveMistake = useAddActivePageMistake({ mutation: { scope: markScope } });
+  const clearAllMistakes = useClearAllActivePageMistakes({ mutation: { scope: markScope } });
   // Tracks the number of mark mutations currently in-flight. The seed
-  // effect must not overwrite optimistic local state while this is > 0 —
+  // effect must not overwrite a page's optimistic state while its count is > 0 —
   // doing so causes marks to visually flash off when two ayahs are tapped
   // in quick succession (mutation A's onSuccess rewrites cache with A-only
   // data, the effect fires and wipes B's optimistic state before B settles).
-  const pendingMarkCount = useRef(0);
+  const pendingMarkCount = useRef(new Map<string, number>());
+  const pendingMarkSnapshots = useRef(new Map<string, ActiveAyahMistake[]>());
+  const markIdentityRef = useRef(practiceIdentity);
+  markIdentityRef.current = practiceIdentity;
   const recordTelawaRead = useRecordTelawaRead();
   const startKhatmah = useStartKhatmah();
   const queryClient = useQueryClient();
@@ -295,22 +297,20 @@ export default function Reader() {
   // "cleared" and "memorization" are mutually exclusive; "link" is independent
   // and can coexist with either, so clearedAyahs and linkAyahs may overlap.
   //
-  // IMPORTANT: skip the seed while any mark mutation is in-flight. Each
-  // persistAdd/persistRemove writes the server's authoritative response to
-  // the React Query cache via setQueryData (onSuccess), which triggers this
-  // effect. If a second mutation is still pending with an optimistic local
-  // update, letting the seed fire would overwrite that optimistic update with
-  // the first mutation's server data — making the second mark visually
-  // disappear until its own response arrives. The pendingMarkCount ref guards
-  // against this: the seed only runs when all mutations have settled, at
-  // which point the cache already holds the fully-reconciled server state.
+  // While saves are pending, keep the latest local statuses instead of
+  // replacing them with an earlier server snapshot. On page navigation use
+  // that page's optimistic snapshot, not marks from the page we just left.
+  const seededMarkPage = useRef<string | null>(null);
   useEffect(() => {
-    if (!activeMistakes) return;
-    if (pendingMarkCount.current > 0) return;
+    const pageIdentity = `${practiceIdentity}:${pageNumber}`;
+    const pageChanged = seededMarkPage.current !== pageIdentity;
+    if (!pageChanged && (pendingMarkCount.current.get(pageIdentity) ?? 0) > 0) return;
+    seededMarkPage.current = pageIdentity;
     const m = new Set<number>();
     const l = new Set<number>();
     const c = new Set<number>();
-    for (const am of activeMistakes as ActiveAyahMistake[]) {
+    const marks = pendingMarkSnapshots.current.get(pageIdentity) ?? activeMistakes ?? [];
+    for (const am of marks) {
       if (am.mistakeType === "memorization") m.add(am.globalAyahNumber);
       else if (am.mistakeType === "link") l.add(am.globalAyahNumber);
       else if (am.mistakeType === "cleared") c.add(am.globalAyahNumber);
@@ -318,7 +318,7 @@ export default function Reader() {
     setMistakeAyahs(m);
     setLinkAyahs(l);
     setClearedAyahs(c);
-  }, [activeMistakes]);
+  }, [activeMistakes, pageNumber, practiceIdentity]);
 
   // Apply ?hide=1 — auto-enter hide-mode, revealing only the first ayah.
   // No-op if ?practice=<n> is also present (that effect owns hide-mode then).
@@ -533,14 +533,32 @@ export default function Reader() {
     const meta = ayahMeta(globalAyahNumber);
     if (!meta) return;
     const targetPage = pageNumber;
+    const targetMarkKey = `${practiceIdentity}:${targetPage}`;
     // Cancel any in-flight active-mistakes GET for this page so a slow
     // pre-mutation fetch can't resolve later and overwrite our optimistic
     // (and soon-to-be-authoritative) cache write with stale data. The
     // setQueryData in onSuccess will then be the next thing the seed
     // effect sees.
     queryClient.cancelQueries({ queryKey: getListActivePageMistakesQueryKey(targetPage) });
-    pendingMarkCount.current++;
-    addActiveMistake.mutate(
+    pendingMarkCount.current.set(targetMarkKey, (pendingMarkCount.current.get(targetMarkKey) ?? 0) + 1);
+    // Preserve pending marks across navigation as well as in local state.
+    queryClient.setQueryData<ActiveAyahMistake[]>(
+      getListActivePageMistakesQueryKey(targetPage),
+      (previous = []) => {
+        const next = [
+        ...(pendingMarkSnapshots.current.get(targetMarkKey) ?? previous).filter(am =>
+          am.globalAyahNumber !== globalAyahNumber ||
+          (mistakeType === "link" ? am.mistakeType !== "link" : am.mistakeType === "link"),
+        ),
+        { ...meta, globalAyahNumber, mistakeType },
+        ];
+        pendingMarkSnapshots.current.set(targetMarkKey, next);
+        return next;
+      },
+    );
+    // Promise callbacks settle for every tap, unlike per-call mutate callbacks
+    // which only run for the most recent observer when saves overlap.
+    void addActiveMistake.mutateAsync(
       {
         pageNumber: targetPage,
         data: {
@@ -550,12 +568,18 @@ export default function Reader() {
           mistakeType,
         },
       },
-      {
-        onSuccess: (data) => {
-          pendingMarkCount.current = Math.max(0, pendingMarkCount.current - 1);
-          // Authoritative server response — write directly to cache so the
-          // seeding effect never clobbers optimistic state with stale data.
-          queryClient.setQueryData(getListActivePageMistakesQueryKey(targetPage), data);
+    ).then((data) => {
+          const remaining = Math.max(0, (pendingMarkCount.current.get(targetMarkKey) ?? 1) - 1);
+          pendingMarkCount.current.set(targetMarkKey, remaining);
+          if (markIdentityRef.current !== practiceIdentity) return;
+          // The shared mutation scope preserves tap order. Only the final
+          // response contains all saves; older snapshots must not erase
+          // optimistic marks belonging to later taps.
+          if (remaining === 0) {
+            queryClient.cancelQueries({ queryKey: getListActivePageMistakesQueryKey(targetPage) });
+            pendingMarkSnapshots.current.delete(targetMarkKey);
+            queryClient.setQueryData(getListActivePageMistakesQueryKey(targetPage), data);
+          }
           // Also refresh the global mistakes feed so /mistakes and the
           // badges on /ayahs reflect this mark without a hard refresh.
           // ("cleared" rows are excluded server-side from that feed, but
@@ -575,185 +599,58 @@ export default function Reader() {
           // refetch later. refetchQueries cancels the in-flight attempt and
           // starts a new one right now, guaranteeing the auto-assign result
           // reaches the client on the very next render cycle.
-          if (pendingMarkCount.current === 0) {
+          if (remaining === 0) {
             queryClient.refetchQueries({ queryKey: getListPageProgressQueryKey() });
           }
-        },
-        onError: (err) => {
-          pendingMarkCount.current = Math.max(0, pendingMarkCount.current - 1);
+        }).catch((err) => {
+          const remaining = Math.max(0, (pendingMarkCount.current.get(targetMarkKey) ?? 1) - 1);
+          pendingMarkCount.current.set(targetMarkKey, remaining);
+          if (markIdentityRef.current !== practiceIdentity) return;
           // When offline the request is queued — keep local state as-is
-          if (isOfflineQueued(err)) { toast({ title: t("offline.savedLocally") }); return; }
-          // Roll back optimistic state on a real failure
-          if (mistakeType === "memorization") {
-            setMistakeAyahs(prev => {
-              const n = new Set(prev);
-              n.delete(globalAyahNumber);
-              return n;
-            });
-          } else if (mistakeType === "link") {
-            setLinkAyahs(prev => {
-              const n = new Set(prev);
-              n.delete(globalAyahNumber);
-              return n;
-            });
-          } else {
-            // mistakeType === "cleared"
-            setClearedAyahs(prev => {
-              const n = new Set(prev);
-              n.delete(globalAyahNumber);
-              return n;
-            });
+          if (isOfflineQueued(err)) {
+            // Keep the optimistic cache, but allow reconnect refetches to
+            // reconcile the marks once the offline queue has replayed.
+            if (remaining === 0) pendingMarkSnapshots.current.delete(targetMarkKey);
+            toast({ title: t("offline.savedLocally") });
+            return;
+          }
+          // Reconcile only after the batch settles. An older failed tap
+          // must never undo a later successful tap or affect another page.
+          if (remaining === 0) {
+            pendingMarkSnapshots.current.delete(targetMarkKey);
+            queryClient.invalidateQueries({ queryKey: getListActivePageMistakesQueryKey(targetPage) });
           }
           toast({ title: t("reader.markFailed"), variant: "destructive" });
-        },
-      },
-    );
-  };
-
-  const persistRemove = (
-    globalAyahNumber: number,
-    mistakeType: "memorization" | "link" | "cleared",
-    rollback: () => void,
-  ) => {
-    const targetPage = pageNumber;
-    // Same rationale as persistAdd: cancel pre-mutation in-flight GETs so
-    // they can't overwrite the authoritative onSuccess cache write.
-    queryClient.cancelQueries({ queryKey: getListActivePageMistakesQueryKey(targetPage) });
-    pendingMarkCount.current++;
-    removeActiveMistake.mutate(
-      {
-        pageNumber: targetPage,
-        data: { globalAyahNumber, mistakeType },
-      },
-      {
-        onSuccess: (data) => {
-          pendingMarkCount.current = Math.max(0, pendingMarkCount.current - 1);
-          queryClient.setQueryData(getListActivePageMistakesQueryKey(targetPage), data);
-          // Mirror persistAdd: keep /mistakes and the /ayahs badges in
-          // sync after a per-ayah toggle.
-          queryClient.invalidateQueries({ queryKey: getGetMistakesQueryKey() });
-          // Removing a mistake can also flip the auto-assigned bucket
-          // server-side (e.g. relearn → hard). Refresh the same set of
-          // progress-derived queries persistAdd does.
-          invalidateProgressData();
-          // Same forced-refetch as persistAdd: ensure the page status
-          // reflects any quality change once all pending marks settle.
-          if (pendingMarkCount.current === 0) {
-            queryClient.refetchQueries({ queryKey: getListPageProgressQueryKey() });
-          }
-        },
-        onError: (err) => {
-          pendingMarkCount.current = Math.max(0, pendingMarkCount.current - 1);
-          if (isOfflineQueued(err)) { toast({ title: t("offline.savedLocally") }); return; }
-          rollback();
-          toast({ title: t("reader.markFailed"), variant: "destructive" });
-        },
-      },
-    );
+        });
   };
 
   const handleAyahLink = (ayahNumber: number) => {
-    // Toggle: tapping a link mark that is already set removes it; tapping
-    // an unmarked ayah adds the link mark. Link is independent of
-    // cleared/memorization — do NOT touch either of those sets here.
-    const hasLink = linkAyahs.has(ayahNumber);
-    if (hasLink) {
-      setLinkAyahs(prev => {
-        const n = new Set(prev);
-        n.delete(ayahNumber);
-        return n;
-      });
-      persistRemove(ayahNumber, "link", () => {
-        setLinkAyahs(prev => {
-          const n = new Set(prev);
-          n.add(ayahNumber);
-          return n;
-        });
-      });
-    } else {
-      setLinkAyahs(prev => {
-        const n = new Set(prev);
-        n.add(ayahNumber);
-        return n;
-      });
-      persistAdd(ayahNumber, "link");
-    }
+    // Record again rather than implicitly erasing the latest status.
+    // Linking stays independent of text correctness.
+    setLinkAyahs(prev => new Set(prev).add(ayahNumber));
+    persistAdd(ayahNumber, "link");
   };
 
   const handleAyahMark = (ayahNumber: number, mark: "clear" | "mistake", isLatest: boolean) => {
     if (mark === "clear") {
-      const hasCleared = clearedAyahs.has(ayahNumber);
-      if (hasCleared) {
-        // Toggle off: remove the cleared mark.
-        setClearedAyahs(prev => {
-          const next = new Set(prev);
-          next.delete(ayahNumber);
-          return next;
-        });
-        persistRemove(ayahNumber, "cleared", () => {
-          setClearedAyahs(prev => {
-            const next = new Set(prev);
-            next.add(ayahNumber);
-            return next;
-          });
-        });
-      } else {
-        // Add: persist a "cleared" mark. The server atomically resolves any
-        // active memorization mistake for the same ayah in the same
-        // transaction, so mirror that locally too.
-        setClearedAyahs(prev => {
-          const next = new Set(prev);
-          next.add(ayahNumber);
-          return next;
-        });
-        setMistakeAyahs(prev => {
-          if (!prev.has(ayahNumber)) return prev;
-          const next = new Set(prev);
-          next.delete(ayahNumber);
-          return next;
-        });
-        persistAdd(ayahNumber, "cleared");
-        // Only advance reveal when adding a mark (not when removing).
-        if (hideMode && isLatest && revealedCount < totalAyahs) {
-          setRevealedCount(c => c + 1);
-        }
-      }
+      setClearedAyahs(prev => new Set(prev).add(ayahNumber));
+      setMistakeAyahs(prev => {
+        const next = new Set(prev);
+        next.delete(ayahNumber);
+        return next;
+      });
+      persistAdd(ayahNumber, "cleared");
     } else {
-      const hasMistake = mistakeAyahs.has(ayahNumber);
-      if (hasMistake) {
-        // Toggle off: remove the memorization mistake mark.
-        setMistakeAyahs(prev => {
-          const next = new Set(prev);
-          next.delete(ayahNumber);
-          return next;
-        });
-        persistRemove(ayahNumber, "memorization", () => {
-          setMistakeAyahs(prev => {
-            const next = new Set(prev);
-            next.add(ayahNumber);
-            return next;
-          });
-        });
-      } else {
-        // Add: adding a memorization mistake supersedes any prior "cleared"
-        // tick — mirror the server's auto-resolve locally.
-        setMistakeAyahs(prev => {
-          const next = new Set(prev);
-          next.add(ayahNumber);
-          return next;
-        });
-        setClearedAyahs(prev => {
-          if (!prev.has(ayahNumber)) return prev;
-          const next = new Set(prev);
-          next.delete(ayahNumber);
-          return next;
-        });
-        persistAdd(ayahNumber, "memorization");
-        // Only advance reveal when adding a mark (not when removing).
-        if (hideMode && isLatest && revealedCount < totalAyahs) {
-          setRevealedCount(c => c + 1);
-        }
-      }
+      setMistakeAyahs(prev => new Set(prev).add(ayahNumber));
+      setClearedAyahs(prev => {
+        const next = new Set(prev);
+        next.delete(ayahNumber);
+        return next;
+      });
+      persistAdd(ayahNumber, "memorization");
+    }
+    if (hideMode && isLatest && revealedCount < totalAyahs) {
+      setRevealedCount(c => c + 1);
     }
   };
 
@@ -762,6 +659,7 @@ export default function Reader() {
   // UI returns to a blank slate without waiting for the seed effect.
   const handleClearAllMarks = () => {
     const targetPage = pageNumber;
+    const targetMarkKey = `${practiceIdentity}:${targetPage}`;
     const prevMistakes = mistakeAyahs;
     const prevLinks = linkAyahs;
     const prevCleared = clearedAyahs;
@@ -770,23 +668,37 @@ export default function Reader() {
     setLinkAyahs(new Set());
     setClearedAyahs(new Set());
     queryClient.cancelQueries({ queryKey: getListActivePageMistakesQueryKey(targetPage) });
-    clearAllMistakes.mutate(
+    pendingMarkCount.current.set(targetMarkKey, (pendingMarkCount.current.get(targetMarkKey) ?? 0) + 1);
+    pendingMarkSnapshots.current.set(targetMarkKey, []);
+    queryClient.setQueryData(getListActivePageMistakesQueryKey(targetPage), []);
+    void clearAllMistakes.mutateAsync(
       { pageNumber: targetPage },
-      {
-        onSuccess: (data) => {
-          queryClient.setQueryData(getListActivePageMistakesQueryKey(targetPage), data);
+    ).then((data) => {
+          const remaining = Math.max(0, (pendingMarkCount.current.get(targetMarkKey) ?? 1) - 1);
+          pendingMarkCount.current.set(targetMarkKey, remaining);
+          if (markIdentityRef.current !== practiceIdentity) return;
+          if (remaining === 0) {
+            queryClient.cancelQueries({ queryKey: getListActivePageMistakesQueryKey(targetPage) });
+            pendingMarkSnapshots.current.delete(targetMarkKey);
+            queryClient.setQueryData(getListActivePageMistakesQueryKey(targetPage), data);
+          }
           queryClient.invalidateQueries({ queryKey: getGetMistakesQueryKey() });
           toast({ title: t("reader.clearAllMarksDone", { page: targetPage }) });
-        },
-        onError: (err) => {
-          if (isOfflineQueued(err)) { toast({ title: t("offline.savedLocally") }); return; }
-          setMistakeAyahs(prevMistakes);
-          setLinkAyahs(prevLinks);
-          setClearedAyahs(prevCleared);
+        }).catch((err) => {
+          const remaining = Math.max(0, (pendingMarkCount.current.get(targetMarkKey) ?? 1) - 1);
+          pendingMarkCount.current.set(targetMarkKey, remaining);
+          if (markIdentityRef.current !== practiceIdentity) return;
+          if (isOfflineQueued(err)) {
+            if (remaining === 0) pendingMarkSnapshots.current.delete(targetMarkKey);
+            toast({ title: t("offline.savedLocally") });
+            return;
+          }
+          if (remaining === 0) {
+            pendingMarkSnapshots.current.delete(targetMarkKey);
+            queryClient.invalidateQueries({ queryKey: getListActivePageMistakesQueryKey(targetPage) });
+          }
           toast({ title: t("reader.clearAllMarksFailed"), variant: "destructive" });
-        },
-      },
-    );
+        });
   };
 
   const closeSheetAndGo = (page: number) => {
@@ -1346,6 +1258,13 @@ export default function Reader() {
                               {arabicNumeral(a.numberInSurah)}
                             </span>
                             <span className="inline-block h-1.5 w-8 bg-stone-300/70 dark:bg-stone-700/70 rounded-full" />
+                            <ReaderAyahStatus
+                              globalAyahNumber={a.number}
+                              ayahNumber={a.numberInSurah}
+                              correct={isClear}
+                              mistake={isMistake}
+                              linking={isLink}
+                            />
                             {trailingSpace}
                           </span>
                         );
@@ -1434,6 +1353,15 @@ export default function Reader() {
                               {arabicNumeral(a.numberInSurah)}
                             </span>
                           </span>
+                          {!showMarkButtons && (
+                            <ReaderAyahStatus
+                              globalAyahNumber={a.number}
+                              ayahNumber={a.numberInSurah}
+                              correct={isClear}
+                              mistake={isMistake}
+                              linking={isLink}
+                            />
+                          )}
                           {showMarkButtons && (
                             <span className="inline-flex items-center gap-0.5 mx-1 align-middle" dir="ltr">
                               <button

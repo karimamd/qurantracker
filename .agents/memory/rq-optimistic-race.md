@@ -17,7 +17,7 @@ The seed `useEffect` watches `activeMistakes` (the React Query cache entry) and 
 - The seed effect runs, replaces local state with A-only data — wiping B's optimistic update.
 - B's mark visually disappears until B's own `onSuccess` arrives.
 
-## Fix: `pendingMarkCount` ref
+## Guard: pending-operation counter
 
 ```tsx
 const pendingMarkCount = useRef(0);
@@ -27,7 +27,21 @@ const pendingMarkCount = useRef(0);
 - Decrement in **both** `onSuccess` and `onError` (use `Math.max(0, prev - 1)` to prevent going negative on edge cases).
 - In the seed effect: `if (pendingMarkCount.current > 0) return;`
 
-**Why:** The seed only fires when all mutations have settled. By that point, the cache holds the fully-reconciled server state, and the seed is safe to apply.
+**Why:** Seeding while a save is pending can erase newer optimistic marks. A counter is necessary but not sufficient: concurrent whole-page responses can arrive out of order, so the last response does not necessarily contain the latest statuses.
+
+## Completion and ordering rules
+
+Use `mutateAsync` promises or hook-level mutation callbacks for per-operation bookkeeping. Do not increment a counter for every tap but decrement it in per-call `mutate` callbacks.
+
+**Why:** TanStack MutationObserver per-call callbacks only fire for the latest observed call when mutations overlap. Earlier calls may succeed without running their callbacks, leaving counters stuck and caches unreconciled.
+
+**How to apply:** Serialize marks and explicit clears in the same mutation scope so the server follows tap order. Ignore intermediate whole-page response snapshots while newer taps are pending. Apply the final response only after all saves for that page settle; retain optimistic page snapshots when navigating during a save.
+
+Reader statuses should remain visible until explicitly cleared or replaced with a different correctness status on that same Ayah. Linking is independent of text correctness.
+
+**Why:** The user explicitly requested that marking one mistake must not remove other Ayahs' green checks and that each Ayah's latest status remains visible unless cleared.
+
+**How to apply:** Re-tapping a status records it again, rather than implicitly removing it. A correctness change affects only that Ayah; clearing a page must share the mark queue so older pending saves cannot restore cleared statuses.
 
 **Why not `isPending` on the mutation hook?** `useMutation`'s `isPending` reflects only the most-recent call on that hook instance. With rapid calls, it drops to `false` when the first call resolves, even if subsequent calls are still in-flight. A ref counter is reliable across all concurrent calls.
 
@@ -39,5 +53,5 @@ const pendingMarkCount = useRef(0);
 
 ## Where this applies in the codebase
 
-- `artifacts/quran-tracker/src/pages/reader.tsx` — `persistAdd`, `persistRemove`, and the seed `useEffect` (watches `activeMistakes`).
+- `artifacts/quran-tracker/src/pages/reader.tsx` — reader marking and page-state reconciliation.
 - `artifacts/quran-tracker/src/pages/ayah-detail.tsx` — `setMark`, `localMarksRef`, seed effect keyed by `globalAyahNumber`.
