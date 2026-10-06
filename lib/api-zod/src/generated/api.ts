@@ -2241,6 +2241,12 @@ export const GetRewardsSummaryResponse = zod.object({
     .array(
       zod.object({
         metric: zod.string(),
+        label: zod
+          .string()
+          .optional()
+          .describe(
+            "Display label snapshot for custom-rule metrics (rule:<id>).",
+          ),
         points: zod.number(),
       }),
     )
@@ -2331,3 +2337,218 @@ export const ListRewardRedemptionsResponseItem = zod.object({
 export const ListRewardRedemptionsResponse = zod.array(
   ListRewardRedemptionsResponseItem,
 );
+
+/**
+ * Evaluates the rules first (awarding/revoking today's points), so the
+returned pointsToday and the summary balance are always current.
+
+ * @summary Earning rules with live progress, plus current values of every reward metric
+ */
+export const ListRewardRulesResponse = zod.object({
+  rules: zod.array(
+    zod
+      .object({
+        id: zod.number(),
+        name: zod
+          .string()
+          .optional()
+          .describe(
+            "Optional custom label; omitted when the rule uses its auto-generated description.",
+          ),
+        kind: zod.enum(["perUnit", "threshold"]),
+        metric: zod.enum([
+          "telawaPagesToday",
+          "telawaGoalReached",
+          "scopePagesToday",
+          "scopeGoalReached",
+          "recitedPagesToday",
+          "recitedGoodPlusToday",
+          "recitedExcellentToday",
+          "levelsClimbedToday",
+          "onTrackPercent",
+          "delayedPages",
+          "dueSoonPages",
+          "pagesInScope",
+          "excellentPages",
+          "goodPlusPages",
+          "streakDays",
+        ]),
+        comparator: zod.enum(["gte", "lte"]),
+        target: zod.number(),
+        points: zod.number(),
+        frequency: zod.enum(["daily", "once"]),
+        enabled: zod.boolean(),
+      })
+      .and(
+        zod.object({
+          currentValue: zod.number(),
+          met: zod
+            .boolean()
+            .describe(
+              "Threshold rules only — whether the condition holds right now.",
+            ),
+          pointsToday: zod
+            .number()
+            .describe("Points this rule has earned today."),
+          pointsTotal: zod
+            .number()
+            .describe("Points this rule has earned in total."),
+          achieved: zod
+            .boolean()
+            .describe("One-time goals only — already awarded."),
+        }),
+      ),
+  ),
+  metrics: zod.array(
+    zod.object({
+      key: zod.enum([
+        "telawaPagesToday",
+        "telawaGoalReached",
+        "scopePagesToday",
+        "scopeGoalReached",
+        "recitedPagesToday",
+        "recitedGoodPlusToday",
+        "recitedExcellentToday",
+        "levelsClimbedToday",
+        "onTrackPercent",
+        "delayedPages",
+        "dueSoonPages",
+        "pagesInScope",
+        "excellentPages",
+        "goodPlusPages",
+        "streakDays",
+      ]),
+      scope: zod.enum(["daily", "overall"]),
+      valueType: zod.enum(["count", "percent", "boolean"]),
+      value: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary Create an earning rule
+ */
+export const createRewardRuleBodyNameMax = 120;
+
+export const createRewardRuleBodyTargetMin = 0;
+export const createRewardRuleBodyTargetMax = 100000;
+
+export const createRewardRuleBodyPointsMax = 10000;
+
+export const CreateRewardRuleBody = zod.object({
+  name: zod.string().max(createRewardRuleBodyNameMax).optional(),
+  kind: zod.enum(["perUnit", "threshold"]),
+  metric: zod.enum([
+    "telawaPagesToday",
+    "telawaGoalReached",
+    "scopePagesToday",
+    "scopeGoalReached",
+    "recitedPagesToday",
+    "recitedGoodPlusToday",
+    "recitedExcellentToday",
+    "levelsClimbedToday",
+    "onTrackPercent",
+    "delayedPages",
+    "dueSoonPages",
+    "pagesInScope",
+    "excellentPages",
+    "goodPlusPages",
+    "streakDays",
+  ]),
+  comparator: zod.enum(["gte", "lte"]).optional(),
+  target: zod
+    .number()
+    .min(createRewardRuleBodyTargetMin)
+    .max(createRewardRuleBodyTargetMax)
+    .optional(),
+  points: zod.number().min(1).max(createRewardRuleBodyPointsMax),
+  frequency: zod.enum(["daily", "once"]).optional(),
+  enabled: zod.boolean().optional(),
+});
+
+/**
+ * @summary Update an earning rule (today's points are recomputed; past days stay as earned)
+ */
+export const UpdateRewardRuleParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const updateRewardRuleBodyNameMax = 120;
+
+export const updateRewardRuleBodyTargetMin = 0;
+export const updateRewardRuleBodyTargetMax = 100000;
+
+export const updateRewardRuleBodyPointsMax = 10000;
+
+export const UpdateRewardRuleBody = zod.object({
+  name: zod.string().max(updateRewardRuleBodyNameMax).optional(),
+  kind: zod.enum(["perUnit", "threshold"]).optional(),
+  metric: zod
+    .enum([
+      "telawaPagesToday",
+      "telawaGoalReached",
+      "scopePagesToday",
+      "scopeGoalReached",
+      "recitedPagesToday",
+      "recitedGoodPlusToday",
+      "recitedExcellentToday",
+      "levelsClimbedToday",
+      "onTrackPercent",
+      "delayedPages",
+      "dueSoonPages",
+      "pagesInScope",
+      "excellentPages",
+      "goodPlusPages",
+      "streakDays",
+    ])
+    .optional(),
+  comparator: zod.enum(["gte", "lte"]).optional(),
+  target: zod
+    .number()
+    .min(updateRewardRuleBodyTargetMin)
+    .max(updateRewardRuleBodyTargetMax)
+    .optional(),
+  points: zod.number().min(1).max(updateRewardRuleBodyPointsMax).optional(),
+  frequency: zod.enum(["daily", "once"]).optional(),
+  enabled: zod.boolean().optional(),
+});
+
+export const UpdateRewardRuleResponse = zod.object({
+  id: zod.number(),
+  name: zod
+    .string()
+    .optional()
+    .describe(
+      "Optional custom label; omitted when the rule uses its auto-generated description.",
+    ),
+  kind: zod.enum(["perUnit", "threshold"]),
+  metric: zod.enum([
+    "telawaPagesToday",
+    "telawaGoalReached",
+    "scopePagesToday",
+    "scopeGoalReached",
+    "recitedPagesToday",
+    "recitedGoodPlusToday",
+    "recitedExcellentToday",
+    "levelsClimbedToday",
+    "onTrackPercent",
+    "delayedPages",
+    "dueSoonPages",
+    "pagesInScope",
+    "excellentPages",
+    "goodPlusPages",
+    "streakDays",
+  ]),
+  comparator: zod.enum(["gte", "lte"]),
+  target: zod.number(),
+  points: zod.number(),
+  frequency: zod.enum(["daily", "once"]),
+  enabled: zod.boolean(),
+});
+
+/**
+ * @summary Delete an earning rule (points already earned are kept)
+ */
+export const DeleteRewardRuleParams = zod.object({
+  id: zod.coerce.number(),
+});

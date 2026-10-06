@@ -1,0 +1,13 @@
+---
+name: Rewards rules ledger semantics
+description: How user-defined reward rules write points to the ledger; read before changing rule evaluation, backups, or reward history.
+---
+Points come from user-editable rules evaluated server-side against live metrics, not from per-action hooks.
+
+- Daily rules upsert one ledger row per rule per day (today only); the row is deleted when today's points fall to 0, so undo rolls back. Past days are frozen — editing a rule affects today onward.
+- One-time goals insert once and are never revoked. Deleting a rule keeps earned points; pausing a daily rule removes today's points.
+- Legacy point settings are converted to rules exactly once per user (settings flag), and the legacy ledger metric keys stay as history.
+- Ledger metric for a rule embeds the rule id, so backup import must remap ids; events of deleted rules get a non-numeric key so they can never attach to a future rule.
+
+**Why:** the user wanted rewards "customizable, manageable (add or delete easily)", including goals on overall dashboard metrics (on-track %, overdue pages) that drift with time — so evaluation also runs on rewards-page reads, not just on actions.
+**How to apply:** any new action that changes a metric must call the rules sync and invalidate both the rewards summary and rules queries on the client.

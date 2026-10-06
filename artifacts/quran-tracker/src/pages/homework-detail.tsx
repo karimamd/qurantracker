@@ -14,6 +14,7 @@ import {
   isOfflineQueued,
   type ActiveAyahMistake,
   getGetRewardsSummaryQueryKey,
+  getListRewardRulesQueryKey,
 } from "@workspace/api-client-react";
 import { useParams, Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -463,6 +464,7 @@ export default function HomeworkDetail() {
           queryClient.invalidateQueries({ queryKey: getGetHomeworkAyahsQueryKey(homeworkId) });
           queryClient.invalidateQueries({ queryKey: getListHomeworkQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListPageProgressQueryKey() });
         },
         onError: () => toast({ title: t("homework.updateFailed"), variant: "destructive" }),
@@ -474,6 +476,7 @@ export default function HomeworkDetail() {
     queryClient.invalidateQueries({ queryKey: getGetHomeworkQueryKey(homeworkId) });
     queryClient.invalidateQueries({ queryKey: getListHomeworkQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetProgressOverviewQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListPageProgressQueryKey() });
   };

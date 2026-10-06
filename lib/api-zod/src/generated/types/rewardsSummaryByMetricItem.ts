@@ -8,5 +8,7 @@
 
 export type RewardsSummaryByMetricItem = {
   metric: string;
+  /** Display label snapshot for custom-rule metrics (rule:<id>). */
+  label?: string;
   points: number;
 };

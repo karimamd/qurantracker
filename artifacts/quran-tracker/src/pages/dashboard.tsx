@@ -44,6 +44,7 @@ import {
   getGetProgressChartQueryKey,
   getListHomeworkQueryKey,
   getGetRewardsSummaryQueryKey,
+  getListRewardRulesQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -750,6 +751,7 @@ function DuePagesSection() {
           queryClient.invalidateQueries({ queryKey: getListSurahProgressQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetRecentActivityQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetDailyChartQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetProgressChartQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListHomeworkQueryKey() });
@@ -1384,6 +1386,7 @@ function RecentActivitySection() {
           toast({ title: t("dashboard.undoSuccess"), description: t("dashboard.undoSuccessDesc", { page: pageNumber }) });
           queryClient.invalidateQueries({ queryKey: getGetRecentActivityQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetProgressOverviewQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListPageProgressQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListJuzProgressQueryKey() });

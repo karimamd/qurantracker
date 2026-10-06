@@ -1,12 +1,12 @@
 /**
  * Rewards page (/rewards) — points balance, earning history, prizes, and
- * redemption history.
+ * redemption history, plus the user's live metrics and editable earning
+ * rules (components/rewards/reward-rules.tsx).
  *
- * Points are earned automatically on the server as the user recites pages,
- * upgrades page status, and reads Telawa (see api-server lib/rewards.ts).
- * This page is the spend side: parents/users define prizes with a point
- * cost and collect them when the balance allows. Point values per metric
- * are configurable here via the shared settings PATCH.
+ * Points are earned on the server by evaluating the user's rules against
+ * live metrics (see api-server lib/rewards.ts). Prizes are the spend side:
+ * users define prizes with a point cost and collect them when the balance
+ * allows.
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,10 +23,8 @@ import {
   useRedeemRewardPrize,
   useListRewardRedemptions,
   getListRewardRedemptionsQueryKey,
-  useGetSettings,
-  useUpdateSettings,
-  getGetSettingsQueryKey,
 } from "@workspace/api-client-react";
+import { RewardRulesSection, useBreakdownLabel } from "@/components/rewards/reward-rules";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,19 +51,10 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Toolti
 import { Trophy, Gift, Star, Plus, Pencil, Trash2, History, Settings2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-const METRICS = ["recitation", "statusUpgrade", "telawaRead", "telawaGoal"] as const;
-type Metric = (typeof METRICS)[number];
-
-const SETTINGS_KEY_BY_METRIC: Record<Metric, "pointsRecitation" | "pointsStatusUpgrade" | "pointsTelawaRead" | "pointsTelawaGoal"> = {
-  recitation: "pointsRecitation",
-  statusUpgrade: "pointsStatusUpgrade",
-  telawaRead: "pointsTelawaRead",
-  telawaGoal: "pointsTelawaGoal",
-};
-
 function SummarySection() {
   const { t } = useTranslation();
   const { data, isLoading } = useGetRewardsSummary();
+  const breakdownLabel = useBreakdownLabel();
 
   if (isLoading) {
     return (
@@ -170,8 +159,8 @@ function SummarySection() {
             <div className="divide-y">
               {data.byMetric.map(row => (
                 <div key={row.metric} className="flex items-center justify-between py-2">
-                  <span className="text-sm">{t(`rewards.metric.${row.metric}`, { defaultValue: row.metric })}</span>
-                  <span className="text-sm font-semibold">{t("rewards.pointsCount", { count: row.points })}</span>
+                  <span className="text-sm min-w-0 me-3">{breakdownLabel(row.metric, row.label)}</span>
+                  <span className="text-sm font-semibold shrink-0">{t("rewards.pointsCount", { count: row.points })}</span>
                 </div>
               ))}
             </div>
@@ -417,62 +406,6 @@ function RedemptionsSection() {
   );
 }
 
-function PointConfigSection() {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const { data: settings } = useGetSettings();
-  const updateSettings = useUpdateSettings();
-
-  if (!settings) return null;
-
-  const onChange = (metric: Metric, raw: string) => {
-    const value = parseInt(raw, 10);
-    if (!Number.isFinite(value) || value < 0 || value > 1000) return;
-    const key = SETTINGS_KEY_BY_METRIC[metric];
-    if (settings[key] === value) return;
-    updateSettings.mutate(
-      { data: { [key]: value } },
-      {
-        onSettled: () => {
-          queryClient.invalidateQueries({ queryKey: getGetSettingsQueryKey() });
-        },
-      },
-    );
-  };
-
-  return (
-    <Card className="border shadow-sm" data-testid="rewards-config-section">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base flex items-center gap-2">
-          <Settings2 className="w-4 h-4 text-primary" />
-          {t("rewards.configTitle")}
-        </CardTitle>
-        <p className="text-xs text-muted-foreground">{t("rewards.configHint")}</p>
-      </CardHeader>
-      <CardContent className="pt-1 pb-3 space-y-3">
-        {METRICS.map(metric => (
-          <div key={metric} className="flex items-center justify-between gap-3">
-            <Label htmlFor={`points-${metric}`} className="text-sm font-normal flex-1">
-              {t(`rewards.metric.${metric}`)}
-            </Label>
-            <Input
-              id={`points-${metric}`}
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={1000}
-              className="w-20 h-8 text-center"
-              defaultValue={settings[SETTINGS_KEY_BY_METRIC[metric]]}
-              onBlur={e => onChange(metric, e.target.value)}
-              data-testid={`points-config-${metric}`}
-            />
-          </div>
-        ))}
-      </CardContent>
-    </Card>
-  );
-}
-
 export default function RewardsPage() {
   const { t } = useTranslation();
   return (
@@ -482,9 +415,9 @@ export default function RewardsPage() {
         <h1 className="text-xl font-bold">{t("rewards.title")}</h1>
       </div>
       <SummarySection />
+      <RewardRulesSection />
       <PrizesSection />
       <RedemptionsSection />
-      <PointConfigSection />
     </div>
   );
 }

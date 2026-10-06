@@ -49,6 +49,7 @@ import pageAyahsData from "../lib/page-ayahs.json" with { type: "json" };
 const PAGE_AYAHS = pageAyahsData as Record<string, number[]>;
 import { ayahMistakesTable } from "@workspace/db";
 import { requireAuth } from "../middlewares/requireAuth";
+import { syncRewardRules } from "../lib/rewards";
 
 const router: IRouter = Router();
 
@@ -136,6 +137,15 @@ async function coveredSince(
   for (const r of explicit) if (inScope.has(r.pageNumber)) covered.add(r.pageNumber);
   for (const r of recited) if (inScope.has(r.pageNumber)) covered.add(r.pageNumber);
   return covered;
+}
+
+/**
+ * Public snapshot of today's in-scope reading state for callers outside
+ * this router (reward-rule evaluation).
+ */
+export async function getScopeTodaySnapshot(userId: string): Promise<{ readToday: number; pagesPerDay: number }> {
+  const today = await buildScopeToday(userId);
+  return { readToday: today.readToday, pagesPerDay: today.pagesPerDay };
 }
 
 async function buildScopeToday(userId: string) {
@@ -239,6 +249,7 @@ router.post("/telawa/scope/read", async (req, res): Promise<void> => {
 
   // buildScopeToday handles auto-completion/rollover when the scope is covered.
   const today = await buildScopeToday(userId);
+  await syncRewardRules(userId);
   res.json(RecordTelawaScopeReadResponse.parse(today));
 });
 
@@ -264,6 +275,7 @@ router.delete("/telawa/scope/read/last", async (req, res): Promise<void> => {
     return;
   }
   const today = await buildScopeToday(userId);
+  await syncRewardRules(userId);
   res.json(UndoTelawaScopeReadResponse.parse(today));
 });
 
@@ -292,6 +304,7 @@ router.patch("/telawa/scope/active", async (req, res): Promise<void> => {
   });
 
   const today = await buildScopeToday(userId);
+  await syncRewardRules(userId);
   res.json(UpdateActiveScopeCycleResponse.parse(today));
 });
 

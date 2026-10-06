@@ -48,6 +48,10 @@ import type {
   RenamePageBody,
   RewardPrize,
   RewardRedemption,
+  RewardRuleBase,
+  RewardRuleInput,
+  RewardRulePatch,
+  RewardRulesState,
   RewardsSummary,
   Rob3ProgressItem,
   ScopeBody,
@@ -4339,3 +4343,338 @@ export function useListRewardRedemptions<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Evaluates the rules first (awarding/revoking today's points), so the
+returned pointsToday and the summary balance are always current.
+
+ * @summary Earning rules with live progress, plus current values of every reward metric
+ */
+export const getListRewardRulesUrl = () => {
+  return `/api/rewards/rules`;
+};
+
+export const listRewardRules = async (
+  options?: RequestInit,
+): Promise<RewardRulesState> => {
+  return customFetch<RewardRulesState>(getListRewardRulesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListRewardRulesQueryKey = () => {
+  return [`/api/rewards/rules`] as const;
+};
+
+export const getListRewardRulesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listRewardRules>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listRewardRules>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListRewardRulesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listRewardRules>>> = ({
+    signal,
+  }) => listRewardRules({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listRewardRules>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListRewardRulesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listRewardRules>>
+>;
+export type ListRewardRulesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Earning rules with live progress, plus current values of every reward metric
+ */
+
+export function useListRewardRules<
+  TData = Awaited<ReturnType<typeof listRewardRules>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listRewardRules>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListRewardRulesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create an earning rule
+ */
+export const getCreateRewardRuleUrl = () => {
+  return `/api/rewards/rules`;
+};
+
+export const createRewardRule = async (
+  rewardRuleInput: RewardRuleInput,
+  options?: RequestInit,
+): Promise<RewardRuleBase> => {
+  return customFetch<RewardRuleBase>(getCreateRewardRuleUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(rewardRuleInput),
+  });
+};
+
+export const getCreateRewardRuleMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createRewardRule>>,
+    TError,
+    { data: BodyType<RewardRuleInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createRewardRule>>,
+  TError,
+  { data: BodyType<RewardRuleInput> },
+  TContext
+> => {
+  const mutationKey = ["createRewardRule"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createRewardRule>>,
+    { data: BodyType<RewardRuleInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createRewardRule(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateRewardRuleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createRewardRule>>
+>;
+export type CreateRewardRuleMutationBody = BodyType<RewardRuleInput>;
+export type CreateRewardRuleMutationError = ErrorType<void>;
+
+/**
+ * @summary Create an earning rule
+ */
+export const useCreateRewardRule = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createRewardRule>>,
+    TError,
+    { data: BodyType<RewardRuleInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createRewardRule>>,
+  TError,
+  { data: BodyType<RewardRuleInput> },
+  TContext
+> => {
+  return useMutation(getCreateRewardRuleMutationOptions(options));
+};
+
+/**
+ * @summary Update an earning rule (today's points are recomputed; past days stay as earned)
+ */
+export const getUpdateRewardRuleUrl = (id: number) => {
+  return `/api/rewards/rules/${id}`;
+};
+
+export const updateRewardRule = async (
+  id: number,
+  rewardRulePatch: RewardRulePatch,
+  options?: RequestInit,
+): Promise<RewardRuleBase> => {
+  return customFetch<RewardRuleBase>(getUpdateRewardRuleUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(rewardRulePatch),
+  });
+};
+
+export const getUpdateRewardRuleMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateRewardRule>>,
+    TError,
+    { id: number; data: BodyType<RewardRulePatch> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateRewardRule>>,
+  TError,
+  { id: number; data: BodyType<RewardRulePatch> },
+  TContext
+> => {
+  const mutationKey = ["updateRewardRule"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateRewardRule>>,
+    { id: number; data: BodyType<RewardRulePatch> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateRewardRule(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateRewardRuleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateRewardRule>>
+>;
+export type UpdateRewardRuleMutationBody = BodyType<RewardRulePatch>;
+export type UpdateRewardRuleMutationError = ErrorType<void>;
+
+/**
+ * @summary Update an earning rule (today's points are recomputed; past days stay as earned)
+ */
+export const useUpdateRewardRule = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateRewardRule>>,
+    TError,
+    { id: number; data: BodyType<RewardRulePatch> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateRewardRule>>,
+  TError,
+  { id: number; data: BodyType<RewardRulePatch> },
+  TContext
+> => {
+  return useMutation(getUpdateRewardRuleMutationOptions(options));
+};
+
+/**
+ * @summary Delete an earning rule (points already earned are kept)
+ */
+export const getDeleteRewardRuleUrl = (id: number) => {
+  return `/api/rewards/rules/${id}`;
+};
+
+export const deleteRewardRule = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteRewardRuleUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteRewardRuleMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteRewardRule>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteRewardRule>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteRewardRule"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteRewardRule>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteRewardRule(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteRewardRuleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteRewardRule>>
+>;
+
+export type DeleteRewardRuleMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete an earning rule (points already earned are kept)
+ */
+export const useDeleteRewardRule = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteRewardRule>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteRewardRule>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteRewardRuleMutationOptions(options));
+};

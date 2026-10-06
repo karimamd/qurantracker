@@ -97,7 +97,7 @@ import {
 } from "../lib/quran-data";
 import { enrichPageProgress, getSettings, calculateDueDate, ensurePageExists, getDefaultPageName, aggregateQuality } from "../lib/progress-helpers";
 import { maybeAutoAssignPageRecitation } from "../lib/auto-assign-page";
-import { awardRecitationPoints, revokeRecitationPointsIfNone } from "../lib/rewards";
+import { syncRewardRules } from "../lib/rewards";
 import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
@@ -511,7 +511,7 @@ router.patch("/progress/pages/:pageNumber", async (req, res): Promise<void> => {
     dueDate,
   });
 
-  await awardRecitationPoints(userId, pageNumber, priorPage?.quality ?? null, parsed.data.quality, recitedAt);
+  await syncRewardRules(userId);
 
   // NOTE: per-ayah mistake marks are now persisted instantly via the
   // /progress/pages/:pageNumber/active-mistakes endpoints. The legacy
@@ -965,8 +965,8 @@ router.post("/progress/recite-batch", async (req, res): Promise<void> => {
     }))
   );
 
-  for (const pageNumber of validPageNumbers) {
-    await awardRecitationPoints(userId, pageNumber, priorQualityByPage.get(pageNumber) ?? null, parsed.data.quality, recitedAt);
+  if (validPageNumbers.length > 0) {
+    await syncRewardRules(userId);
   }
 
   const results = updatedRows.map(enrichPageProgress);
@@ -1393,7 +1393,7 @@ router.delete("/progress/activity/:id", async (req, res): Promise<void> => {
 
   const undone = undoneRecitation as { pageNumber: number; recitedAt: Date } | null;
   if (undone) {
-    await revokeRecitationPointsIfNone(userId, undone.pageNumber, undone.recitedAt);
+    await syncRewardRules(userId);
   }
 
   res.json(UndoRecitationResponse.parse(enrichPageProgress(updated)));

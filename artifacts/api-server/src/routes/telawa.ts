@@ -27,7 +27,7 @@ import {
   UpdateActiveKhatmahResponse,
 } from "@workspace/api-zod";
 import { getSettings } from "../lib/progress-helpers";
-import { awardTelawaReadPoints, revokeTelawaReadPoints, syncTelawaGoalPoints } from "../lib/rewards";
+import { syncRewardRules } from "../lib/rewards";
 import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
@@ -277,12 +277,8 @@ router.post("/telawa/read", async (req, res): Promise<void> => {
     }
   });
 
-  if (insertedLogId !== null) {
-    await awardTelawaReadPoints(userId, insertedLogId);
-  }
-
   const today = await buildToday(userId);
-  await syncTelawaGoalPoints(userId, today.readToday, today.pagesPerDay);
+  await syncRewardRules(userId);
   res.json(RecordTelawaReadResponse.parse(today));
 });
 
@@ -349,11 +345,8 @@ router.delete("/telawa/read/last", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Nothing to undo" });
     return;
   }
-  if (removedLogId !== null) {
-    await revokeTelawaReadPoints(userId, removedLogId);
-  }
   const today = await buildToday(userId);
-  await syncTelawaGoalPoints(userId, today.readToday, today.pagesPerDay);
+  await syncRewardRules(userId);
   res.json(UndoTelawaReadResponse.parse(today));
 });
 
@@ -416,7 +409,7 @@ router.post("/telawa/khatmah", async (req, res): Promise<void> => {
 
   const today = await buildToday(userId);
   // A new goal can move today's count above/below the bonus threshold.
-  await syncTelawaGoalPoints(userId, today.readToday, today.pagesPerDay);
+  await syncRewardRules(userId);
   res.json(StartKhatmahResponse.parse(today));
 });
 
@@ -452,7 +445,7 @@ router.patch("/telawa/khatmah/active", async (req, res): Promise<void> => {
 
   const today = await buildToday(userId);
   // Changing pagesPerDay can move today's count above/below the threshold.
-  await syncTelawaGoalPoints(userId, today.readToday, today.pagesPerDay);
+  await syncRewardRules(userId);
   res.json(UpdateActiveKhatmahResponse.parse(today));
 });
 

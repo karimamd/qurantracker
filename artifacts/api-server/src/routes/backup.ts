@@ -43,6 +43,7 @@ import {
   telawaScopeLogTable,
   rewardEventsTable,
   rewardPrizesTable,
+  rewardRulesTable,
   rewardRedemptionsTable,
 } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
@@ -122,14 +123,36 @@ const SettingsImport = z.object({
   pointsStatusUpgrade: z.number().int().min(0).max(1000).optional(),
   pointsTelawaRead: z.number().int().min(0).max(1000).optional(),
   pointsTelawaGoal: z.number().int().min(0).max(1000).optional(),
+  // Absent in older backups → false, so legacy point values are converted
+  // into reward rules on first load after restore.
+  rewardRulesSeeded: z.boolean().optional(),
 });
 
 const RewardEventImport = z.object({
-  metric: z.enum(["recitation", "statusUpgrade", "telawaRead", "telawaGoal"]),
+  // Legacy metric keys, or "rule:<oldRuleId>" (remapped on import).
+  metric: z.union([
+    z.enum(["recitation", "statusUpgrade", "telawaRead", "telawaGoal"]),
+    z.string().regex(/^rule:[\w-]+$/).max(64),
+  ]),
+  label: z.string().max(200).nullable().optional(),
   points: z.number().int(),
   sourceRef: z.string().min(1).max(200),
   fromQuality: QualityEnum.nullable().optional(),
   earnedAt: ts,
+});
+
+const RewardRuleImport = z.object({
+  /** Old id — referenced by RewardEventImport.metric "rule:<id>" for remap. */
+  id: z.number().int(),
+  name: z.string().max(120).nullable().optional(),
+  kind: z.enum(["perUnit", "threshold"]),
+  metric: z.string().min(1).max(64),
+  comparator: z.enum(["gte", "lte"]),
+  target: z.number().int().min(0).max(100000),
+  points: z.number().int().min(1).max(10000),
+  frequency: z.enum(["daily", "once"]),
+  enabled: z.boolean(),
+  createdAt: ts.optional(),
 });
 
 const RewardPrizeImport = z.object({
@@ -244,6 +267,7 @@ const BackupSchema = z.object({
   telawaScopeLog: z.array(TelawaScopeLogImport).default([]),
   // Optional for backward compatibility — older backups predate the
   // reward system and simply restore as empty.
+  rewardRules: z.array(RewardRuleImport).default([]),
   rewardEvents: z.array(RewardEventImport).default([]),
   rewardPrizes: z.array(RewardPrizeImport).default([]),
   rewardRedemptions: z.array(RewardRedemptionImport).default([]),
@@ -252,7 +276,7 @@ const BackupSchema = z.object({
 router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
   const userId = req.userId!;
 
-  const [settings, pageProgress, recitationLog, ayahMistakes, homeworkSessions, homeworkItems, telawaKhatmah, telawaLog, telawaScopeCycle, telawaScopeLog, rewardEvents, rewardPrizes, rewardRedemptions] =
+  const [settings, pageProgress, recitationLog, ayahMistakes, homeworkSessions, homeworkItems, telawaKhatmah, telawaLog, telawaScopeCycle, telawaScopeLog, rewardEvents, rewardPrizes, rewardRedemptions, rewardRules] =
     await Promise.all([
       getSettings(userId),
       db.select().from(pageProgressTable).where(eq(pageProgressTable.userId, userId)),
@@ -267,6 +291,7 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       db.select().from(rewardEventsTable).where(eq(rewardEventsTable.userId, userId)),
       db.select().from(rewardPrizesTable).where(eq(rewardPrizesTable.userId, userId)),
       db.select().from(rewardRedemptionsTable).where(eq(rewardRedemptionsTable.userId, userId)),
+      db.select().from(rewardRulesTable).where(eq(rewardRulesTable.userId, userId)),
     ]);
 
   const payload = {
@@ -293,6 +318,7 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       pointsStatusUpgrade: settings.pointsStatusUpgrade,
       pointsTelawaRead: settings.pointsTelawaRead,
       pointsTelawaGoal: settings.pointsTelawaGoal,
+      rewardRulesSeeded: settings.rewardRulesSeeded,
     },
     pageProgress: pageProgress.map((r) => ({
       pageNumber: r.pageNumber,
@@ -361,8 +387,21 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       cycleId: r.cycleId,
       readAt: r.readAt,
     })),
+    rewardRules: rewardRules.map((r) => ({
+      id: r.id,
+      name: r.name,
+      kind: r.kind,
+      metric: r.metric,
+      comparator: r.comparator,
+      target: r.target,
+      points: r.points,
+      frequency: r.frequency,
+      enabled: r.enabled,
+      createdAt: r.createdAt,
+    })),
     rewardEvents: rewardEvents.map((r) => ({
       metric: r.metric,
+      label: r.label,
       points: r.points,
       sourceRef: r.sourceRef,
       fromQuality: r.fromQuality,
@@ -421,6 +460,7 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
       await tx.delete(rewardRedemptionsTable).where(eq(rewardRedemptionsTable.userId, userId));
       await tx.delete(rewardEventsTable).where(eq(rewardEventsTable.userId, userId));
       await tx.delete(rewardPrizesTable).where(eq(rewardPrizesTable.userId, userId));
+      await tx.delete(rewardRulesTable).where(eq(rewardRulesTable.userId, userId));
       await tx.delete(telawaScopeLogTable).where(eq(telawaScopeLogTable.userId, userId));
       await tx.delete(telawaScopeCycleTable).where(eq(telawaScopeCycleTable.userId, userId));
       await tx.delete(telawaLogTable).where(eq(telawaLogTable.userId, userId));
@@ -570,11 +610,41 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
         );
       }
 
+      // Rules first, so rule:<oldId> ledger metrics can be remapped to the
+      // freshly assigned ids. Events of rules deleted before the export get
+      // a non-numeric key so they can never attach to a future rule id.
+      const ruleIdMap = new Map<number, number>();
+      for (const r of data.rewardRules) {
+        const [inserted] = await tx
+          .insert(rewardRulesTable)
+          .values({
+            userId,
+            name: r.name ?? null,
+            kind: r.kind,
+            metric: r.metric,
+            comparator: r.comparator,
+            target: r.target,
+            points: r.points,
+            frequency: r.frequency,
+            enabled: r.enabled,
+            ...(r.createdAt ? { createdAt: r.createdAt } : {}),
+          })
+          .returning({ id: rewardRulesTable.id });
+        ruleIdMap.set(r.id, inserted.id);
+      }
+      const remapRuleMetric = (metric: string): string => {
+        const m = /^rule:(\d+)$/.exec(metric);
+        if (!m) return metric;
+        const mapped = ruleIdMap.get(Number(m[1]));
+        return mapped !== undefined ? `rule:${mapped}` : `rule:removed-${m[1]}`;
+      };
+
       if (data.rewardEvents.length) {
         await tx.insert(rewardEventsTable).values(
           data.rewardEvents.map((r) => ({
             userId,
-            metric: r.metric,
+            metric: remapRuleMetric(r.metric),
+            label: r.label ?? null,
             points: r.points,
             sourceRef: r.sourceRef,
             fromQuality: r.fromQuality ?? null,
@@ -615,6 +685,7 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
         telawaLog: data.telawaLog.length,
         telawaScopeCycle: data.telawaScopeCycle.length,
         telawaScopeLog: data.telawaScopeLog.length,
+        rewardRules: data.rewardRules.length,
         rewardEvents: data.rewardEvents.length,
         rewardPrizes: data.rewardPrizes.length,
         rewardRedemptions: data.rewardRedemptions.length,

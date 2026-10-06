@@ -1014,6 +1014,85 @@ paths:
                 items:
                   $ref: "#/components/schemas/RewardRedemption"
 
+  /rewards/rules:
+    get:
+      operationId: listRewardRules
+      tags: [rewards]
+      summary: Earning rules with live progress, plus current values of every reward metric
+      description: |
+        Evaluates the rules first (awarding/revoking today's points), so the
+        returned pointsToday and the summary balance are always current.
+      responses:
+        "200":
+          description: Rules and metric values
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RewardRulesState"
+    post:
+      operationId: createRewardRule
+      tags: [rewards]
+      summary: Create an earning rule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RewardRuleInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RewardRuleBase"
+        "400":
+          description: Invalid rule
+
+  /rewards/rules/{id}:
+    patch:
+      operationId: updateRewardRule
+      tags: [rewards]
+      summary: Update an earning rule (today's points are recomputed; past days stay as earned)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RewardRulePatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RewardRuleBase"
+        "400":
+          description: Invalid rule
+        "404":
+          description: Rule not found
+    delete:
+      operationId: deleteRewardRule
+      tags: [rewards]
+      summary: Delete an earning rule (points already earned are kept)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Rule not found
+
 components:
   schemas:
     HealthStatus:
@@ -1228,6 +1307,9 @@ components:
             properties:
               metric:
                 type: string
+              label:
+                type: string
+                description: Display label snapshot for custom-rule metrics (rule:<id>).
               points:
                 type: integer
             required: [metric, points]
@@ -1239,6 +1321,159 @@ components:
         - bestDayPoints
         - dailyPoints
         - byMetric
+
+    RewardMetricKey:
+      type: string
+      enum:
+        - telawaPagesToday
+        - telawaGoalReached
+        - scopePagesToday
+        - scopeGoalReached
+        - recitedPagesToday
+        - recitedGoodPlusToday
+        - recitedExcellentToday
+        - levelsClimbedToday
+        - onTrackPercent
+        - delayedPages
+        - dueSoonPages
+        - pagesInScope
+        - excellentPages
+        - goodPlusPages
+        - streakDays
+
+    RewardMetricValue:
+      type: object
+      properties:
+        key:
+          $ref: "#/components/schemas/RewardMetricKey"
+        scope:
+          type: string
+          enum: [daily, overall]
+        valueType:
+          type: string
+          enum: [count, percent, boolean]
+        value:
+          type: number
+
+      required: [key, scope, valueType, value]
+
+    RewardRuleBase:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          description: Optional custom label; omitted when the rule uses its auto-generated description.
+        kind:
+          type: string
+          enum: [perUnit, threshold]
+        metric:
+          $ref: "#/components/schemas/RewardMetricKey"
+        comparator:
+          type: string
+          enum: [gte, lte]
+        target:
+          type: integer
+        points:
+          type: integer
+        frequency:
+          type: string
+          enum: [daily, once]
+        enabled:
+          type: boolean
+      required: [id, kind, metric, comparator, target, points, frequency, enabled]
+
+    RewardRuleWithProgress:
+      allOf:
+        - $ref: "#/components/schemas/RewardRuleBase"
+        - type: object
+          properties:
+            currentValue:
+              type: number
+            met:
+              type: boolean
+              description: Threshold rules only — whether the condition holds right now.
+            pointsToday:
+              type: integer
+              description: Points this rule has earned today.
+            pointsTotal:
+              type: integer
+              description: Points this rule has earned in total.
+            achieved:
+              type: boolean
+              description: One-time goals only — already awarded.
+          required: [currentValue, met, pointsToday, pointsTotal, achieved]
+
+    RewardRulesState:
+      type: object
+      properties:
+        rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/RewardRuleWithProgress"
+        metrics:
+          type: array
+          items:
+            $ref: "#/components/schemas/RewardMetricValue"
+      required: [rules, metrics]
+
+    RewardRuleInput:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        kind:
+          type: string
+          enum: [perUnit, threshold]
+        metric:
+          $ref: "#/components/schemas/RewardMetricKey"
+        comparator:
+          type: string
+          enum: [gte, lte]
+        target:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        points:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        frequency:
+          type: string
+          enum: [daily, once]
+        enabled:
+          type: boolean
+      required: [kind, metric, points]
+
+    RewardRulePatch:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        kind:
+          type: string
+          enum: [perUnit, threshold]
+        metric:
+          $ref: "#/components/schemas/RewardMetricKey"
+        comparator:
+          type: string
+          enum: [gte, lte]
+        target:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        points:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        frequency:
+          type: string
+          enum: [daily, once]
+        enabled:
+          type: boolean
 
     RewardPrize:
       type: object

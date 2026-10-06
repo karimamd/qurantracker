@@ -5,6 +5,8 @@ import {
   useUpdateActiveScopeCycle,
   useGetSettings,
   getGetTelawaScopeTodayQueryKey,
+  getGetRewardsSummaryQueryKey,
+  getListRewardRulesQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -59,6 +61,9 @@ export function TelawaScopeCard() {
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: getGetTelawaScopeTodayQueryKey() });
+    // Scope reads can earn/revoke rule points (in-scope reading goal).
+    queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
   };
 
   const handleRead = (pageNumber: number) => {

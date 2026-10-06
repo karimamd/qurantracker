@@ -52,7 +52,7 @@ import { db, settingsTable, pageProgressTable, recitationLogTable, ayahMistakesT
 import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import pageAyahsData from "./page-ayahs.json" with { type: "json" };
 import { calculateDueDate, ensurePageExists } from "./progress-helpers";
-import { awardRecitationPoints } from "./rewards";
+import { syncRewardRules } from "./rewards";
 import { logger } from "./logger";
 
 const PAGE_AYAHS = pageAyahsData as Record<string, number[]>;
@@ -271,7 +271,7 @@ export async function maybeAutoAssignPageRecitation(
         didWriteMid = true;
       });
       if (didWriteMid) {
-        await awardRecitationPoints(userId, pageNumber, priorPageMid?.quality ?? null, quality, recitedAt);
+        await syncRewardRules(userId);
       }
       return;
     }
@@ -365,7 +365,7 @@ export async function maybeAutoAssignPageRecitation(
       didWrite = true;
     });
     if (didWrite) {
-      await awardRecitationPoints(userId, pageNumber, priorPage?.quality ?? null, quality, recitedAt);
+      await syncRewardRules(userId);
     }
   } catch (err) {
     // Never let auto-assign errors propagate — the user's mark already

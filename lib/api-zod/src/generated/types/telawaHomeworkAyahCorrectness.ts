@@ -20,4 +20,4 @@ export type TelawaHomeworkAyahCorrectness = {
   correctAyahs: number;
   /** Global ayah number of the first ayah that is not correct, or null if all are correct. */
   firstIncorrectAyahNumber: number | null;
-} | null
+} | null;

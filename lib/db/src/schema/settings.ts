@@ -99,6 +99,9 @@ export const settingsTable = pgTable("settings", {
   pointsTelawaRead: integer("points_telawa_read").notNull().default(1),
   // Points when the Telawa daily page goal is met (once per day).
   pointsTelawaGoal: integer("points_telawa_goal").notNull().default(2),
+  // The four points* columns above are legacy: on first rewards load they
+  // are converted into editable reward_rules and this flag flips to true.
+  rewardRulesSeeded: boolean("reward_rules_seeded").notNull().default(false),
 }, (table) => ({
   userIdUnique: uniqueIndex("settings_user_id_unique").on(table.userId),
 }));

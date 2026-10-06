@@ -9,7 +9,7 @@
  * simultaneous redeems can't both pass the balance check.
  */
 import { Router, type IRouter } from "express";
-import { db, rewardEventsTable, rewardPrizesTable, rewardRedemptionsTable } from "@workspace/db";
+import { db, rewardEventsTable, rewardPrizesTable, rewardRedemptionsTable, rewardRulesTable, type RewardRule } from "@workspace/db";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import {
   GetRewardsSummaryResponse,
@@ -23,8 +23,26 @@ import {
   RedeemRewardPrizeParams,
   RedeemRewardPrizeResponse,
   ListRewardRedemptionsResponse,
+  ListRewardRulesResponse,
+  CreateRewardRuleBody,
+  UpdateRewardRuleParams,
+  UpdateRewardRuleBody,
+  UpdateRewardRuleResponse,
+  DeleteRewardRuleParams,
 } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/requireAuth";
+import {
+  METRIC_DEFS,
+  METRIC_KEYS,
+  evaluateRewardRules,
+  ensureRulesSeeded,
+  localDayKey,
+  metricSupportsPerUnit,
+  ruleConditionMet,
+  ruleMetricKey,
+  syncRewardRules,
+  type RewardMetricKey,
+} from "../lib/rewards";
 
 const router: IRouter = Router();
 
@@ -46,6 +64,10 @@ async function computeBalance(userId: string): Promise<{ earned: number; spent: 
 
 router.get("/rewards/summary", async (req, res): Promise<void> => {
   const userId = req.userId!;
+
+  // Bring today's rule points up to date (overall metrics such as delayed
+  // pages drift with time, not only with user actions).
+  await syncRewardRules(userId);
 
   const { earned, spent, balance } = await computeBalance(userId);
 
@@ -87,6 +109,21 @@ router.get("/rewards/summary", async (req, res): Promise<void> => {
     .where(and(eq(rewardEventsTable.userId, userId), gte(rewardEventsTable.earnedAt, breakdownSince)))
     .groupBy(rewardEventsTable.metric);
 
+  // Display labels for custom-rule metrics: current rule name, else the
+  // most recent label snapshot stored on the ledger.
+  const ruleNames = new Map(
+    (await db.select({ id: rewardRulesTable.id, name: rewardRulesTable.name })
+      .from(rewardRulesTable)
+      .where(eq(rewardRulesTable.userId, userId)))
+      .map(r => [ruleMetricKey(r.id), r.name]),
+  );
+  const labelRows = await db
+    .selectDistinctOn([rewardEventsTable.metric], { metric: rewardEventsTable.metric, label: rewardEventsTable.label })
+    .from(rewardEventsTable)
+    .where(and(eq(rewardEventsTable.userId, userId), sql`${rewardEventsTable.label} is not null`))
+    .orderBy(rewardEventsTable.metric, desc(rewardEventsTable.earnedAt));
+  const snapshotLabels = new Map(labelRows.map(r => [r.metric, r.label]));
+
   res.json(
     GetRewardsSummaryResponse.parse({
       balance,
@@ -95,7 +132,12 @@ router.get("/rewards/summary", async (req, res): Promise<void> => {
       todayPoints,
       bestDayPoints,
       dailyPoints,
-      byMetric: byMetricRows.map(r => ({ metric: r.metric, points: Number(r.points) })),
+      byMetric: byMetricRows
+        .map(r => {
+          const label = ruleNames.get(r.metric) ?? snapshotLabels.get(r.metric) ?? undefined;
+          return { metric: r.metric, points: Number(r.points), ...(label ? { label } : {}) };
+        })
+        .sort((a, b) => b.points - a.points),
     }),
   );
 });
@@ -223,6 +265,197 @@ router.get("/rewards/redemptions", async (req, res): Promise<void> => {
     .orderBy(desc(rewardRedemptionsTable.redeemedAt))
     .limit(50);
   res.json(ListRewardRedemptionsResponse.parse(rows));
+});
+
+// ---------------------------------------------------------------------------
+// Earning rules
+// ---------------------------------------------------------------------------
+
+function serializeRule(r: RewardRule) {
+  return {
+    id: r.id,
+    ...(r.name ? { name: r.name } : {}),
+    kind: r.kind,
+    metric: r.metric,
+    comparator: r.comparator,
+    target: r.target,
+    points: r.points,
+    frequency: r.frequency,
+    enabled: r.enabled,
+  };
+}
+
+type RuleShape = Pick<RewardRule, "kind" | "metric" | "comparator" | "target" | "frequency">;
+
+/** Normalise + validate a full rule shape; returns an error string when invalid. */
+function normaliseRule(rule: RuleShape): { ok: true; rule: RuleShape } | { ok: false; error: string } {
+  const def = METRIC_DEFS[rule.metric as RewardMetricKey];
+  if (!def) return { ok: false, error: "Unknown metric" };
+  if (rule.kind === "perUnit") {
+    if (!metricSupportsPerUnit(rule.metric as RewardMetricKey)) {
+      return { ok: false, error: "Per-unit rules need a daily count metric" };
+    }
+    return { ok: true, rule: { ...rule, comparator: "gte", target: 0, frequency: "daily" } };
+  }
+  if (def.valueType === "boolean") {
+    return { ok: true, rule: { ...rule, comparator: "gte", target: 1 } };
+  }
+  if (def.valueType === "percent" && rule.target > 100) {
+    return { ok: false, error: "Percentage target must be between 0 and 100" };
+  }
+  return { ok: true, rule };
+}
+
+router.get("/rewards/rules", async (req, res): Promise<void> => {
+  const userId = req.userId!;
+  const { rules, metrics } = await evaluateRewardRules(userId, { allMetrics: true });
+
+  const dayRef = `d:${localDayKey()}`;
+  const events = await db
+    .select({
+      metric: rewardEventsTable.metric,
+      total: sql<number>`sum(${rewardEventsTable.points})::int`,
+      today: sql<number>`coalesce(sum(${rewardEventsTable.points}) filter (where ${rewardEventsTable.sourceRef} = ${dayRef} or (${rewardEventsTable.sourceRef} = 'once' and ${rewardEventsTable.earnedAt} >= date_trunc('day', now()))), 0)::int`,
+      once: sql<number>`count(*) filter (where ${rewardEventsTable.sourceRef} = 'once')::int`,
+    })
+    .from(rewardEventsTable)
+    .where(and(eq(rewardEventsTable.userId, userId), sql`${rewardEventsTable.metric} like 'rule:%'`))
+    .groupBy(rewardEventsTable.metric);
+  const byMetric = new Map(events.map(e => [e.metric, e]));
+
+  res.json(
+    ListRewardRulesResponse.parse({
+      rules: rules.map(r => {
+        const value = metrics[r.metric as RewardMetricKey] ?? 0;
+        const ev = byMetric.get(ruleMetricKey(r.id));
+        return {
+          ...serializeRule(r),
+          currentValue: value,
+          met: r.kind === "threshold" ? ruleConditionMet(r, value) : false,
+          pointsToday: Number(ev?.today ?? 0),
+          pointsTotal: Number(ev?.total ?? 0),
+          achieved: r.frequency === "once" && Number(ev?.once ?? 0) > 0,
+        };
+      }),
+      metrics: METRIC_KEYS.map(key => ({
+        key,
+        scope: METRIC_DEFS[key].scope,
+        valueType: METRIC_DEFS[key].valueType,
+        value: metrics[key],
+      })),
+    }),
+  );
+});
+
+router.post("/rewards/rules", async (req, res): Promise<void> => {
+  const userId = req.userId!;
+  const parsed = CreateRewardRuleBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const norm = normaliseRule({
+    kind: parsed.data.kind,
+    metric: parsed.data.metric,
+    comparator: parsed.data.comparator ?? "gte",
+    target: parsed.data.target ?? 0,
+    frequency: parsed.data.frequency ?? "daily",
+  });
+  if (!norm.ok) {
+    res.status(400).json({ error: norm.error });
+    return;
+  }
+  // Seed legacy defaults first so a brand-new user's first custom rule
+  // doesn't suppress the conversion of their existing point settings.
+  await ensureRulesSeeded(userId);
+  const [created] = await db
+    .insert(rewardRulesTable)
+    .values({
+      userId,
+      name: parsed.data.name?.trim() || null,
+      points: parsed.data.points,
+      enabled: parsed.data.enabled ?? true,
+      ...norm.rule,
+    })
+    .returning();
+  await syncRewardRules(userId);
+  res.status(201).json(UpdateRewardRuleResponse.parse(serializeRule(created)));
+});
+
+router.patch("/rewards/rules/:id", async (req, res): Promise<void> => {
+  const userId = req.userId!;
+  const params = UpdateRewardRuleParams.safeParse(req.params);
+  const parsed = UpdateRewardRuleBody.safeParse(req.body);
+  if (!params.success || !parsed.success) {
+    res.status(400).json({ error: (params.success ? parsed.error?.message : params.error.message) ?? "Invalid request" });
+    return;
+  }
+  const [existing] = await db
+    .select()
+    .from(rewardRulesTable)
+    .where(and(eq(rewardRulesTable.userId, userId), eq(rewardRulesTable.id, params.data.id)))
+    .limit(1);
+  if (!existing) {
+    res.status(404).json({ error: "Rule not found" });
+    return;
+  }
+  const norm = normaliseRule({
+    kind: parsed.data.kind ?? existing.kind,
+    metric: parsed.data.metric ?? existing.metric,
+    comparator: parsed.data.comparator ?? existing.comparator,
+    target: parsed.data.target ?? existing.target,
+    frequency: parsed.data.frequency ?? existing.frequency,
+  });
+  if (!norm.ok) {
+    res.status(400).json({ error: norm.error });
+    return;
+  }
+  const patch: Partial<typeof rewardRulesTable.$inferInsert> = { ...norm.rule };
+  if (parsed.data.name !== undefined) patch.name = parsed.data.name.trim() || null;
+  if (parsed.data.points !== undefined) patch.points = parsed.data.points;
+  if (parsed.data.enabled !== undefined) patch.enabled = parsed.data.enabled;
+
+  // Switching between daily and one-time accounting would leave today's
+  // event under the wrong sourceRef — clear today's daily event first.
+  if (existing.frequency !== norm.rule.frequency || existing.kind !== norm.rule.kind || existing.metric !== norm.rule.metric) {
+    await db
+      .delete(rewardEventsTable)
+      .where(
+        and(
+          eq(rewardEventsTable.userId, userId),
+          eq(rewardEventsTable.metric, ruleMetricKey(existing.id)),
+          eq(rewardEventsTable.sourceRef, `d:${localDayKey()}`),
+        ),
+      );
+  }
+
+  const [updated] = await db
+    .update(rewardRulesTable)
+    .set(patch)
+    .where(and(eq(rewardRulesTable.userId, userId), eq(rewardRulesTable.id, existing.id)))
+    .returning();
+  await syncRewardRules(userId);
+  res.json(UpdateRewardRuleResponse.parse(serializeRule(updated)));
+});
+
+router.delete("/rewards/rules/:id", async (req, res): Promise<void> => {
+  const userId = req.userId!;
+  const params = DeleteRewardRuleParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  // Points already earned by the rule stay in the ledger (balance doesn't
+  // drop); only future evaluation stops.
+  const deleted = await db
+    .delete(rewardRulesTable)
+    .where(and(eq(rewardRulesTable.userId, userId), eq(rewardRulesTable.id, params.data.id)))
+    .returning();
+  if (deleted.length === 0) {
+    res.status(404).json({ error: "Rule not found" });
+    return;
+  }
+  res.status(204).send();
 });
 
 export default router;

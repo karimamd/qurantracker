@@ -193,6 +193,8 @@ export type RewardsSummaryDailyPointsItem = {
 
 export type RewardsSummaryByMetricItem = {
   metric: string;
+  /** Display label snapshot for custom-rule metrics (rule:<id>). */
+  label?: string;
   points: number;
 };
 
@@ -209,6 +211,193 @@ export interface RewardsSummary {
   dailyPoints: RewardsSummaryDailyPointsItem[];
   /** Earned-points breakdown by metric over the last 30 days. */
   byMetric: RewardsSummaryByMetricItem[];
+}
+
+export type RewardMetricKey = typeof RewardMetricKey[keyof typeof RewardMetricKey];
+
+
+export const RewardMetricKey = {
+  telawaPagesToday: 'telawaPagesToday',
+  telawaGoalReached: 'telawaGoalReached',
+  scopePagesToday: 'scopePagesToday',
+  scopeGoalReached: 'scopeGoalReached',
+  recitedPagesToday: 'recitedPagesToday',
+  recitedGoodPlusToday: 'recitedGoodPlusToday',
+  recitedExcellentToday: 'recitedExcellentToday',
+  levelsClimbedToday: 'levelsClimbedToday',
+  onTrackPercent: 'onTrackPercent',
+  delayedPages: 'delayedPages',
+  dueSoonPages: 'dueSoonPages',
+  pagesInScope: 'pagesInScope',
+  excellentPages: 'excellentPages',
+  goodPlusPages: 'goodPlusPages',
+  streakDays: 'streakDays',
+} as const;
+
+export type RewardMetricValueScope = typeof RewardMetricValueScope[keyof typeof RewardMetricValueScope];
+
+
+export const RewardMetricValueScope = {
+  daily: 'daily',
+  overall: 'overall',
+} as const;
+
+export type RewardMetricValueValueType = typeof RewardMetricValueValueType[keyof typeof RewardMetricValueValueType];
+
+
+export const RewardMetricValueValueType = {
+  count: 'count',
+  percent: 'percent',
+  boolean: 'boolean',
+} as const;
+
+export interface RewardMetricValue {
+  key: RewardMetricKey;
+  scope: RewardMetricValueScope;
+  valueType: RewardMetricValueValueType;
+  value: number;
+}
+
+export type RewardRuleBaseKind = typeof RewardRuleBaseKind[keyof typeof RewardRuleBaseKind];
+
+
+export const RewardRuleBaseKind = {
+  perUnit: 'perUnit',
+  threshold: 'threshold',
+} as const;
+
+export type RewardRuleBaseComparator = typeof RewardRuleBaseComparator[keyof typeof RewardRuleBaseComparator];
+
+
+export const RewardRuleBaseComparator = {
+  gte: 'gte',
+  lte: 'lte',
+} as const;
+
+export type RewardRuleBaseFrequency = typeof RewardRuleBaseFrequency[keyof typeof RewardRuleBaseFrequency];
+
+
+export const RewardRuleBaseFrequency = {
+  daily: 'daily',
+  once: 'once',
+} as const;
+
+export interface RewardRuleBase {
+  id: number;
+  /** Optional custom label; omitted when the rule uses its auto-generated description. */
+  name?: string;
+  kind: RewardRuleBaseKind;
+  metric: RewardMetricKey;
+  comparator: RewardRuleBaseComparator;
+  target: number;
+  points: number;
+  frequency: RewardRuleBaseFrequency;
+  enabled: boolean;
+}
+
+export type RewardRuleWithProgress = RewardRuleBase & {
+  currentValue: number;
+  /** Threshold rules only — whether the condition holds right now. */
+  met: boolean;
+  /** Points this rule has earned today. */
+  pointsToday: number;
+  /** Points this rule has earned in total. */
+  pointsTotal: number;
+  /** One-time goals only — already awarded. */
+  achieved: boolean;
+};
+
+export interface RewardRulesState {
+  rules: RewardRuleWithProgress[];
+  metrics: RewardMetricValue[];
+}
+
+export type RewardRuleInputKind = typeof RewardRuleInputKind[keyof typeof RewardRuleInputKind];
+
+
+export const RewardRuleInputKind = {
+  perUnit: 'perUnit',
+  threshold: 'threshold',
+} as const;
+
+export type RewardRuleInputComparator = typeof RewardRuleInputComparator[keyof typeof RewardRuleInputComparator];
+
+
+export const RewardRuleInputComparator = {
+  gte: 'gte',
+  lte: 'lte',
+} as const;
+
+export type RewardRuleInputFrequency = typeof RewardRuleInputFrequency[keyof typeof RewardRuleInputFrequency];
+
+
+export const RewardRuleInputFrequency = {
+  daily: 'daily',
+  once: 'once',
+} as const;
+
+export interface RewardRuleInput {
+  /** @maxLength 120 */
+  name?: string;
+  kind: RewardRuleInputKind;
+  metric: RewardMetricKey;
+  comparator?: RewardRuleInputComparator;
+  /**
+   * @minimum 0
+   * @maximum 100000
+   */
+  target?: number;
+  /**
+   * @minimum 1
+   * @maximum 10000
+   */
+  points: number;
+  frequency?: RewardRuleInputFrequency;
+  enabled?: boolean;
+}
+
+export type RewardRulePatchKind = typeof RewardRulePatchKind[keyof typeof RewardRulePatchKind];
+
+
+export const RewardRulePatchKind = {
+  perUnit: 'perUnit',
+  threshold: 'threshold',
+} as const;
+
+export type RewardRulePatchComparator = typeof RewardRulePatchComparator[keyof typeof RewardRulePatchComparator];
+
+
+export const RewardRulePatchComparator = {
+  gte: 'gte',
+  lte: 'lte',
+} as const;
+
+export type RewardRulePatchFrequency = typeof RewardRulePatchFrequency[keyof typeof RewardRulePatchFrequency];
+
+
+export const RewardRulePatchFrequency = {
+  daily: 'daily',
+  once: 'once',
+} as const;
+
+export interface RewardRulePatch {
+  /** @maxLength 120 */
+  name?: string;
+  kind?: RewardRulePatchKind;
+  metric?: RewardMetricKey;
+  comparator?: RewardRulePatchComparator;
+  /**
+   * @minimum 0
+   * @maximum 100000
+   */
+  target?: number;
+  /**
+   * @minimum 1
+   * @maximum 10000
+   */
+  points?: number;
+  frequency?: RewardRulePatchFrequency;
+  enabled?: boolean;
 }
 
 export interface RewardPrize {
@@ -952,7 +1141,7 @@ export type TelawaHomeworkAyahCorrectness = {
   correctAyahs: number;
   /** Global ayah number of the first ayah that is not correct, or null if all are correct. */
   firstIncorrectAyahNumber: number | null;
-} | null
+} | null;
 
 /**
  * Homework reading-goal progress across active homework pages.

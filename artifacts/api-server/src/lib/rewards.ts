@@ -1,28 +1,47 @@
 /**
- * Reward-points helper — awards/revokes points as the user performs the
- * tracked activities. All award functions are non-fatal (they log and
- * swallow errors) because points are a convenience layer on top of the
- * real source-of-truth tables.
+ * Reward-points engine — user-managed rules evaluated against live metrics.
  *
- * Idempotency: reward_events has a unique index on
- * (userId, metric, sourceRef). Award paths use ON CONFLICT so re-marks /
- * retries can never double-award. See lib/db/src/schema/rewards.ts for
- * the sourceRef formats.
+ * Each user owns a list of reward_rules (see lib/db schema/rewards.ts):
+ *   - perUnit:   points × today's value of a daily count metric
+ *                (e.g. 1 point per Telawa page read today).
+ *   - threshold: fixed points when `metric >= / <= target` holds
+ *                (e.g. 5 bonus points when Telawa pages today >= 5, or
+ *                20 points once when the on-track percentage reaches 80).
  *
- * Day keys: memorization flows use the server's LOCAL day (matching
- * auto-assign-page.ts "today"); Telawa flows use the UTC day (matching
- * routes/telawa.ts startOfTodayUtc). Each metric is internally consistent.
+ * syncRewardRules(userId) computes the metrics the user's rules reference,
+ * then writes the ledger idempotently:
+ *   - daily rules → reward_events (metric "rule:<id>", sourceRef "d:<day>"),
+ *     upserted with today's points and deleted if today's points drop to 0
+ *     (so undoing an action rolls today's points back). Past days are never
+ *     touched, so editing a rule only affects today onward.
+ *   - one-time goals → sourceRef "once", inserted the first time the
+ *     condition holds and never revoked.
+ *
+ * It is called after every source action (recitation, Telawa read, scope
+ * read, undo) and on reward-page reads, because overall metrics such as
+ * delayed pages change with time even without user actions.
+ *
+ * All write paths are non-fatal: points are a layer on top of the real
+ * source-of-truth tables, so failures log and never break the action.
+ *
+ * The four legacy metrics (recitation/statusUpgrade/telawaRead/telawaGoal)
+ * remain in the ledger as history. On first evaluation, the user's legacy
+ * point settings are converted into equivalent editable rules.
  */
-import { db, settingsTable, rewardEventsTable, recitationLogTable } from "@workspace/db";
-import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
+import {
+  db,
+  settingsTable,
+  rewardEventsTable,
+  rewardRulesTable,
+  recitationLogTable,
+  pageProgressTable,
+  type RewardRule,
+} from "@workspace/db";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { logger } from "./logger";
-
-/**
- * Advisory-lock namespace serializing statusUpgrade ledger writes per
- * (user, page, day). Prevents the read-then-write recompute from racing
- * with a concurrent grade on the same page. "rwup" in hex.
- */
-const REWARD_UPGRADE_LOCK_NAMESPACE = 0x72_77_75_70;
+import { enrichPageProgress, getSettings } from "./progress-helpers";
+import { getTelawaTodaySnapshot } from "../routes/telawa";
+import { getScopeTodaySnapshot } from "../routes/telawa-scope";
 
 export const QUALITY_RANK: Record<string, number> = {
   relearn: 0,
@@ -31,256 +50,364 @@ export const QUALITY_RANK: Record<string, number> = {
   excellent: 3,
 };
 
+export const LEGACY_METRICS = ["recitation", "statusUpgrade", "telawaRead", "telawaGoal"] as const;
+
+export type RewardMetricKey =
+  | "telawaPagesToday"
+  | "telawaGoalReached"
+  | "scopePagesToday"
+  | "scopeGoalReached"
+  | "recitedPagesToday"
+  | "recitedGoodPlusToday"
+  | "recitedExcellentToday"
+  | "levelsClimbedToday"
+  | "onTrackPercent"
+  | "delayedPages"
+  | "dueSoonPages"
+  | "pagesInScope"
+  | "excellentPages"
+  | "goodPlusPages"
+  | "streakDays";
+
+type MetricSource = "telawa" | "scope" | "recitation" | "pages" | "streak";
+
+export const METRIC_DEFS: Record<
+  RewardMetricKey,
+  { scope: "daily" | "overall"; valueType: "count" | "percent" | "boolean"; source: MetricSource }
+> = {
+  telawaPagesToday: { scope: "daily", valueType: "count", source: "telawa" },
+  telawaGoalReached: { scope: "daily", valueType: "boolean", source: "telawa" },
+  scopePagesToday: { scope: "daily", valueType: "count", source: "scope" },
+  scopeGoalReached: { scope: "daily", valueType: "boolean", source: "scope" },
+  recitedPagesToday: { scope: "daily", valueType: "count", source: "recitation" },
+  recitedGoodPlusToday: { scope: "daily", valueType: "count", source: "recitation" },
+  recitedExcellentToday: { scope: "daily", valueType: "count", source: "recitation" },
+  levelsClimbedToday: { scope: "daily", valueType: "count", source: "recitation" },
+  onTrackPercent: { scope: "overall", valueType: "percent", source: "pages" },
+  delayedPages: { scope: "overall", valueType: "count", source: "pages" },
+  dueSoonPages: { scope: "overall", valueType: "count", source: "pages" },
+  pagesInScope: { scope: "overall", valueType: "count", source: "pages" },
+  excellentPages: { scope: "overall", valueType: "count", source: "pages" },
+  goodPlusPages: { scope: "overall", valueType: "count", source: "pages" },
+  streakDays: { scope: "overall", valueType: "count", source: "streak" },
+};
+
+export const METRIC_KEYS = Object.keys(METRIC_DEFS) as RewardMetricKey[];
+
+export function isMetricKey(k: string): k is RewardMetricKey {
+  return Object.prototype.hasOwnProperty.call(METRIC_DEFS, k);
+}
+
+/** perUnit rules only make sense for daily count metrics. */
+export function metricSupportsPerUnit(k: RewardMetricKey): boolean {
+  const d = METRIC_DEFS[k];
+  return d.scope === "daily" && d.valueType === "count";
+}
+
+/** Server-local day key (server runs in UTC, matching Telawa's UTC day). */
 export function localDayKey(d: Date = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-export function utcDayKey(d: Date = new Date()): string {
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+function startOfLocalDay(d: Date = new Date()): Date {
+  const s = new Date(d);
+  s.setHours(0, 0, 0, 0);
+  return s;
 }
 
-async function getPointConfig(userId: string) {
-  const [row] = await db
+export function ruleMetricKey(ruleId: number): string {
+  return `rule:${ruleId}`;
+}
+
+// ---------------------------------------------------------------------------
+// Metric computation
+// ---------------------------------------------------------------------------
+
+async function computeTelawa(userId: string) {
+  const t = await getTelawaTodaySnapshot(userId);
+  return {
+    telawaPagesToday: t.readToday,
+    telawaGoalReached: t.pagesPerDay > 0 && t.readToday >= t.pagesPerDay ? 1 : 0,
+  };
+}
+
+async function computeScope(userId: string) {
+  const s = await getScopeTodaySnapshot(userId);
+  return {
+    scopePagesToday: s.readToday,
+    scopeGoalReached: s.pagesPerDay > 0 && s.readToday >= s.pagesPerDay ? 1 : 0,
+  };
+}
+
+async function computeRecitation(userId: string) {
+  const todayStart = startOfLocalDay();
+  const today = await db
     .select({
-      recitation: settingsTable.pointsRecitation,
-      statusUpgrade: settingsTable.pointsStatusUpgrade,
-      telawaRead: settingsTable.pointsTelawaRead,
-      telawaGoal: settingsTable.pointsTelawaGoal,
+      pageNumber: recitationLogTable.pageNumber,
+      quality: recitationLogTable.quality,
+      recitedAt: recitationLogTable.recitedAt,
+      id: recitationLogTable.id,
     })
-    .from(settingsTable)
-    .where(eq(settingsTable.userId, userId))
-    .limit(1);
-  return row ?? { recitation: 2, statusUpgrade: 1, telawaRead: 1, telawaGoal: 2 };
-}
+    .from(recitationLogTable)
+    .where(and(eq(recitationLogTable.userId, userId), gte(recitationLogTable.recitedAt, todayStart)));
 
-/**
- * Award points for a page recitation and (if applicable) a status upgrade.
- *
- * @param prevQuality the page's quality BEFORE this recitation was applied.
- *   Only used the FIRST time the page earns upgrade points today — later
- *   corrections recompute from the stored day-baseline (fromQuality).
- * @param newQuality the quality just recorded.
- */
-export async function awardRecitationPoints(
-  userId: string,
-  pageNumber: number,
-  prevQuality: string | null,
-  newQuality: string,
-  when: Date = new Date(),
-): Promise<void> {
-  try {
-    const cfg = await getPointConfig(userId);
-    const day = localDayKey(when);
-    const sourceRef = `p${pageNumber}:${day}`;
-
-    if (cfg.recitation > 0) {
-      await db
-        .insert(rewardEventsTable)
-        .values({ userId, metric: "recitation", points: cfg.recitation, sourceRef, earnedAt: when })
-        .onConflictDoNothing();
+  // Latest quality per page today.
+  const latestToday = new Map<number, { quality: string; at: number; id: number }>();
+  for (const r of today) {
+    const at = r.recitedAt.getTime();
+    const cur = latestToday.get(r.pageNumber);
+    if (!cur || at > cur.at || (at === cur.at && r.id > cur.id)) {
+      latestToday.set(r.pageNumber, { quality: r.quality, at, id: r.id });
     }
-
-    if (cfg.statusUpgrade > 0) {
-      await syncUpgradeEvent(userId, sourceRef, prevQuality, newQuality, cfg.statusUpgrade, when);
-    }
-  } catch (err) {
-    logger.warn({ err, userId, pageNumber }, "awardRecitationPoints failed");
   }
+
+  // Baseline = each page's latest quality BEFORE today.
+  const pages = [...latestToday.keys()];
+  const baseline = new Map<number, string>();
+  if (pages.length > 0) {
+    const rows = await db.execute<{ page_number: number; quality: string }>(sql`
+      select distinct on (page_number) page_number, quality
+      from ${recitationLogTable}
+      where user_id = ${userId}
+        and recited_at < ${todayStart}
+        and page_number in (${sql.join(pages.map(p => sql`${p}`), sql`, `)})
+      order by page_number, recited_at desc, id desc
+    `);
+    for (const r of rows.rows) baseline.set(Number(r.page_number), r.quality);
+  }
+
+  let goodPlus = 0;
+  let excellent = 0;
+  let levels = 0;
+  for (const [page, { quality }] of latestToday) {
+    const rank = QUALITY_RANK[quality];
+    if (rank >= QUALITY_RANK.good) goodPlus++;
+    if (quality === "excellent") excellent++;
+    const base = baseline.get(page);
+    if (base !== undefined && QUALITY_RANK[base] !== undefined && rank !== undefined) {
+      levels += Math.max(0, rank - QUALITY_RANK[base]);
+    }
+  }
+
+  return {
+    recitedPagesToday: latestToday.size,
+    recitedGoodPlusToday: goodPlus,
+    recitedExcellentToday: excellent,
+    levelsClimbedToday: levels,
+  };
+}
+
+/** Same definitions as GET /progress/overview (in-scope pages only). */
+async function computePages(userId: string) {
+  const rows = await db.select().from(pageProgressTable).where(eq(pageProgressTable.userId, userId));
+  const inScope = rows.map(enrichPageProgress).filter(p => p.inScope);
+  const onTrack = inScope.filter(p => p.status === "on_track").length;
+  return {
+    onTrackPercent: inScope.length > 0 ? Math.round((onTrack / inScope.length) * 1000) / 10 : 0,
+    delayedPages: inScope.filter(p => p.status === "overdue").length,
+    dueSoonPages: inScope.filter(p => p.status === "due_soon").length,
+    pagesInScope: inScope.length,
+    excellentPages: inScope.filter(p => p.quality === "excellent").length,
+    goodPlusPages: inScope.filter(p => p.quality === "excellent" || p.quality === "good").length,
+  };
+}
+
+/** Consecutive days with a recitation, ending today (or yesterday if none yet today). */
+async function computeStreak(userId: string) {
+  const rows = await db.execute<{ day: string }>(sql`
+    select distinct to_char(date_trunc('day', recited_at), 'YYYY-MM-DD') as day
+    from ${recitationLogTable}
+    where user_id = ${userId} and recited_at >= now() - interval '400 days'
+  `);
+  const days = new Set(rows.rows.map(r => r.day));
+  const cursor = startOfLocalDay();
+  if (!days.has(localDayKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+  let streak = 0;
+  while (days.has(localDayKey(cursor)) && streak < 400) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return { streakDays: streak };
+}
+
+const SOURCE_FNS: Record<MetricSource, (userId: string) => Promise<Partial<Record<RewardMetricKey, number>>>> = {
+  telawa: computeTelawa,
+  scope: computeScope,
+  recitation: computeRecitation,
+  pages: computePages,
+  streak: computeStreak,
+};
+
+/** Compute the requested metrics (only the sources they need). */
+export async function computeMetrics(
+  userId: string,
+  keys: readonly RewardMetricKey[] = METRIC_KEYS,
+): Promise<Record<RewardMetricKey, number>> {
+  const sources = [...new Set(keys.map(k => METRIC_DEFS[k].source))];
+  const parts = await Promise.all(sources.map(s => SOURCE_FNS[s](userId)));
+  const out = {} as Record<RewardMetricKey, number>;
+  for (const k of METRIC_KEYS) out[k] = 0;
+  for (const p of parts) Object.assign(out, p);
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Rule evaluation
+// ---------------------------------------------------------------------------
+
+export function ruleConditionMet(rule: Pick<RewardRule, "kind" | "metric" | "comparator" | "target">, value: number): boolean {
+  if (rule.kind !== "threshold") return value > 0;
+  if (isMetricKey(rule.metric) && METRIC_DEFS[rule.metric].valueType === "boolean") return value >= 1;
+  return rule.comparator === "lte" ? value <= rule.target : value >= rule.target;
+}
+
+/** Points the rule is worth today given the metric value (0 = nothing). */
+export function rulePointsFor(rule: RewardRule, value: number): number {
+  if (rule.kind === "perUnit") return Math.max(0, Math.floor(value)) * rule.points;
+  return ruleConditionMet(rule, value) ? rule.points : 0;
 }
 
 /**
- * Create/update/delete the statusUpgrade event for one (page, day) under a
- * per-(user, sourceRef) advisory lock so concurrent grades can't race the
- * read-then-write recompute.
- *
- * @param newQuality the day's latest surviving quality, or null to force
- *   deletion of the event (used when the day's last recitation is undone).
+ * Convert legacy per-metric point settings into editable rules, exactly
+ * once per user. The flag flip and the inserts share one transaction, and
+ * a user who already has rules (e.g. migrated from a guest) is never
+ * re-seeded. Legacy events from today are removed so the new rules can
+ * recompute today without double counting; earlier days stay as history.
  */
-async function syncUpgradeEvent(
-  userId: string,
-  sourceRef: string,
-  prevQuality: string | null,
-  newQuality: string | null,
-  pointsPerLevel: number,
-  when: Date,
-): Promise<void> {
+export async function ensureRulesSeeded(userId: string): Promise<void> {
+  const settings = await getSettings(userId);
+  if (settings.rewardRulesSeeded) return;
   await db.transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(${REWARD_UPGRADE_LOCK_NAMESPACE}::int, hashtext(${userId + "|" + sourceRef})::int)`,
-    );
+    const [claimed] = await tx
+      .update(settingsTable)
+      .set({ rewardRulesSeeded: true })
+      .where(and(eq(settingsTable.userId, userId), eq(settingsTable.rewardRulesSeeded, false)))
+      .returning();
+    if (!claimed) return;
+    const [{ n }] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(rewardRulesTable)
+      .where(eq(rewardRulesTable.userId, userId));
+    if (Number(n) > 0) return;
 
-    const [existing] = await tx
-      .select({ id: rewardEventsTable.id, fromQuality: rewardEventsTable.fromQuality })
-      .from(rewardEventsTable)
+    const seeds: Array<typeof rewardRulesTable.$inferInsert> = [];
+    if (claimed.pointsRecitation > 0) {
+      seeds.push({ userId, kind: "perUnit", metric: "recitedPagesToday", points: claimed.pointsRecitation });
+    }
+    if (claimed.pointsStatusUpgrade > 0) {
+      seeds.push({ userId, kind: "perUnit", metric: "levelsClimbedToday", points: claimed.pointsStatusUpgrade });
+    }
+    if (claimed.pointsTelawaRead > 0) {
+      seeds.push({ userId, kind: "perUnit", metric: "telawaPagesToday", points: claimed.pointsTelawaRead });
+    }
+    if (claimed.pointsTelawaGoal > 0) {
+      seeds.push({
+        userId,
+        kind: "threshold",
+        metric: "telawaGoalReached",
+        comparator: "gte",
+        target: 1,
+        frequency: "daily",
+        points: claimed.pointsTelawaGoal,
+      });
+    }
+    if (seeds.length > 0) await tx.insert(rewardRulesTable).values(seeds);
+
+    await tx
+      .delete(rewardEventsTable)
       .where(
         and(
           eq(rewardEventsTable.userId, userId),
-          eq(rewardEventsTable.metric, "statusUpgrade"),
-          eq(rewardEventsTable.sourceRef, sourceRef),
+          inArray(rewardEventsTable.metric, [...LEGACY_METRICS]),
+          gte(rewardEventsTable.earnedAt, startOfLocalDay()),
         ),
-      )
-      .limit(1);
-
-    const newRank = newQuality !== null ? QUALITY_RANK[newQuality] : undefined;
-
-    if (existing) {
-      // Recompute against the stored day-baseline so mid-day corrections
-      // adjust rather than stack.
-      const baseRank = existing.fromQuality !== null ? QUALITY_RANK[existing.fromQuality] : undefined;
-      const levels = baseRank !== undefined && newRank !== undefined ? Math.max(0, newRank - baseRank) : 0;
-      if (levels === 0) {
-        await tx.delete(rewardEventsTable).where(eq(rewardEventsTable.id, existing.id));
-      } else {
-        await tx
-          .update(rewardEventsTable)
-          .set({ points: levels * pointsPerLevel })
-          .where(eq(rewardEventsTable.id, existing.id));
-      }
-    } else {
-      if (newRank === undefined) return;
-      const baseRank = prevQuality !== null ? QUALITY_RANK[prevQuality] : undefined;
-      if (baseRank === undefined) return; // first-ever recitation: no upgrade
-      const levels = newRank - baseRank;
-      if (levels <= 0) return;
-      await tx
-        .insert(rewardEventsTable)
-        .values({
-          userId,
-          metric: "statusUpgrade",
-          points: levels * pointsPerLevel,
-          sourceRef,
-          fromQuality: prevQuality,
-          earnedAt: when,
-        })
-        .onConflictDoNothing();
-    }
+      );
   });
 }
 
 /**
- * After an undo deletes a recitation_log row: if NO recitation remains for
- * that page on that (local) day, revoke the day's recitation + upgrade
- * points; if some remain, recompute the upgrade event from the latest
- * surviving quality (an undone later correction must roll points back).
+ * Evaluate all enabled rules for today and write the ledger. Returns the
+ * computed metric values (all metrics when `allMetrics`, otherwise only
+ * those referenced by rules) so callers can render progress without a
+ * second computation.
  */
-export async function revokeRecitationPointsIfNone(
+export async function evaluateRewardRules(
   userId: string,
-  pageNumber: number,
-  recitedAt: Date,
-): Promise<void> {
-  try {
-    const dayStart = new Date(recitedAt);
-    dayStart.setHours(0, 0, 0, 0);
-    const dayEnd = new Date(dayStart);
-    dayEnd.setDate(dayEnd.getDate() + 1);
+  opts: { allMetrics?: boolean } = {},
+): Promise<{ rules: RewardRule[]; metrics: Record<RewardMetricKey, number> }> {
+  await ensureRulesSeeded(userId);
+  const rules = await db
+    .select()
+    .from(rewardRulesTable)
+    .where(eq(rewardRulesTable.userId, userId))
+    .orderBy(rewardRulesTable.id);
+  const enabled = rules.filter(r => r.enabled && isMetricKey(r.metric));
+  const keys = opts.allMetrics
+    ? METRIC_KEYS
+    : [...new Set(enabled.map(r => r.metric as RewardMetricKey))];
+  const metrics = await computeMetrics(userId, keys);
 
-    const [{ remaining }] = await db
-      .select({ remaining: sql<number>`count(*)::int` })
-      .from(recitationLogTable)
+  const now = new Date();
+  const dayRef = `d:${localDayKey(now)}`;
+
+  // Paused daily rules stop counting for today as well.
+  const paused = rules.filter(r => !r.enabled && r.frequency !== "once").map(r => ruleMetricKey(r.id));
+  if (paused.length > 0) {
+    await db
+      .delete(rewardEventsTable)
       .where(
         and(
-          eq(recitationLogTable.userId, userId),
-          eq(recitationLogTable.pageNumber, pageNumber),
-          gte(recitationLogTable.recitedAt, dayStart),
-          lt(recitationLogTable.recitedAt, dayEnd),
+          eq(rewardEventsTable.userId, userId),
+          inArray(rewardEventsTable.metric, paused),
+          eq(rewardEventsTable.sourceRef, dayRef),
         ),
       );
-    const sourceRef = `p${pageNumber}:${localDayKey(recitedAt)}`;
+  }
 
-    if (Number(remaining) > 0) {
-      // Some recitations survive — recompute the upgrade event from the
-      // latest surviving quality (rolls back an undone correction).
-      const [latest] = await db
-        .select({ quality: recitationLogTable.quality })
-        .from(recitationLogTable)
-        .where(
-          and(
-            eq(recitationLogTable.userId, userId),
-            eq(recitationLogTable.pageNumber, pageNumber),
-            gte(recitationLogTable.recitedAt, dayStart),
-            lt(recitationLogTable.recitedAt, dayEnd),
-          ),
-        )
-        .orderBy(desc(recitationLogTable.recitedAt), desc(recitationLogTable.id))
-        .limit(1);
-      const cfg = await getPointConfig(userId);
-      await syncUpgradeEvent(userId, sourceRef, null, latest?.quality ?? null, cfg.statusUpgrade, recitedAt);
-      return;
+  for (const rule of enabled) {
+    const value = metrics[rule.metric as RewardMetricKey];
+    const points = rulePointsFor(rule, value);
+    const metric = ruleMetricKey(rule.id);
+
+    if (rule.kind === "threshold" && rule.frequency === "once") {
+      if (points > 0) {
+        await db
+          .insert(rewardEventsTable)
+          .values({ userId, metric, points, sourceRef: "once", label: rule.name, earnedAt: now })
+          .onConflictDoNothing();
+      }
+      continue;
     }
 
-    await db
-      .delete(rewardEventsTable)
-      .where(
-        and(
-          eq(rewardEventsTable.userId, userId),
-          eq(rewardEventsTable.sourceRef, sourceRef),
-          sql`${rewardEventsTable.metric} in ('recitation', 'statusUpgrade')`,
-        ),
-      );
-  } catch (err) {
-    logger.warn({ err, userId, pageNumber }, "revokeRecitationPointsIfNone failed");
-  }
-}
-
-/** Award points for one Telawa page read (keyed by the telawa_log row id). */
-export async function awardTelawaReadPoints(userId: string, telawaLogId: number): Promise<void> {
-  try {
-    const cfg = await getPointConfig(userId);
-    if (cfg.telawaRead <= 0) return;
-    await db
-      .insert(rewardEventsTable)
-      .values({ userId, metric: "telawaRead", points: cfg.telawaRead, sourceRef: `t${telawaLogId}` })
-      .onConflictDoNothing();
-  } catch (err) {
-    logger.warn({ err, userId, telawaLogId }, "awardTelawaReadPoints failed");
-  }
-}
-
-export async function revokeTelawaReadPoints(userId: string, telawaLogId: number): Promise<void> {
-  try {
-    await db
-      .delete(rewardEventsTable)
-      .where(
-        and(
-          eq(rewardEventsTable.userId, userId),
-          eq(rewardEventsTable.metric, "telawaRead"),
-          eq(rewardEventsTable.sourceRef, `t${telawaLogId}`),
-        ),
-      );
-  } catch (err) {
-    logger.warn({ err, userId, telawaLogId }, "revokeTelawaReadPoints failed");
-  }
-}
-
-/**
- * Sync the once-per-day Telawa-goal bonus: award when readToday >= goal,
- * revoke when an undo drops the count back below the goal.
- */
-export async function syncTelawaGoalPoints(
-  userId: string,
-  readToday: number,
-  goal: number,
-): Promise<void> {
-  try {
-    const cfg = await getPointConfig(userId);
-    const sourceRef = `tg:${utcDayKey()}`;
-    if (cfg.telawaGoal > 0 && goal > 0 && readToday >= goal) {
+    if (points > 0) {
       await db
         .insert(rewardEventsTable)
-        .values({ userId, metric: "telawaGoal", points: cfg.telawaGoal, sourceRef })
-        .onConflictDoNothing();
-    } else if (readToday < goal) {
+        .values({ userId, metric, points, sourceRef: dayRef, label: rule.name, earnedAt: now })
+        .onConflictDoUpdate({
+          target: [rewardEventsTable.userId, rewardEventsTable.metric, rewardEventsTable.sourceRef],
+          set: { points, label: rule.name },
+        });
+    } else {
       await db
         .delete(rewardEventsTable)
         .where(
           and(
             eq(rewardEventsTable.userId, userId),
-            eq(rewardEventsTable.metric, "telawaGoal"),
-            eq(rewardEventsTable.sourceRef, sourceRef),
+            eq(rewardEventsTable.metric, metric),
+            eq(rewardEventsTable.sourceRef, dayRef),
           ),
         );
     }
+  }
+
+  return { rules, metrics };
+}
+
+/** Fire-and-forget-safe wrapper for action hooks. Never throws. */
+export async function syncRewardRules(userId: string): Promise<void> {
+  try {
+    await evaluateRewardRules(userId);
   } catch (err) {
-    logger.warn({ err, userId }, "syncTelawaGoalPoints failed");
+    logger.warn({ err, userId }, "syncRewardRules failed");
   }
 }

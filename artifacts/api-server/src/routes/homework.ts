@@ -37,7 +37,7 @@ import {
 } from "@workspace/api-zod";
 import { ensurePageExists, getSettings, calculateDueDate, getDefaultPageName, getWeeklyReadCounts } from "../lib/progress-helpers";
 import { requireAuth } from "../middlewares/requireAuth";
-import { awardRecitationPoints } from "../lib/rewards";
+import { syncRewardRules } from "../lib/rewards";
 import pageAyahsData from "../lib/page-ayahs.json" with { type: "json" };
 
 const PAGE_AYAHS = pageAyahsData as Record<string, number[]>;
@@ -591,7 +591,7 @@ router.patch("/homework/:homeworkId/items/:itemId", async (req, res): Promise<vo
       dueDate,
     });
 
-    await awardRecitationPoints(userId, item.pageNumber, priorPage?.quality ?? null, parsed.data.quality, now);
+    await syncRewardRules(userId);
   }
 
   const weekStart = new Date();

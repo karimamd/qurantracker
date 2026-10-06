@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction, RequestHandler } from "express";
 import { randomUUID } from "node:crypto";
 import { getAuth, clerkClient } from "@clerk/express";
-import { db, pageProgressTable, recitationLogTable, homeworkSessionsTable, homeworkItemsTable, settingsTable, ayahMistakesTable, telawaLogTable, rewardEventsTable, rewardPrizesTable, rewardRedemptionsTable, emailProgressReminderSendsTable } from "@workspace/db";
+import { db, pageProgressTable, recitationLogTable, homeworkSessionsTable, homeworkItemsTable, settingsTable, ayahMistakesTable, telawaLogTable, rewardEventsTable, rewardPrizesTable, rewardRedemptionsTable, rewardRulesTable, emailProgressReminderSendsTable } from "@workspace/db";
 import { and, eq, exists, isNull, notExists, sql } from "drizzle-orm";
 
 declare global {
@@ -160,6 +160,27 @@ async function migrateGuestData(guestUserId: string, newUserId: string, log: Req
         .set({ userId: newUserId })
         .where(eq(rewardRedemptionsTable.userId, guestUserId));
 
+      // reward_rules: the signed-in user's rule set wins as a whole — if
+      // they already have any rules, drop the guest's; otherwise adopt them
+      // (rule ids are unchanged, so moved rule:<id> ledger rows stay linked).
+      const droppedRewardRules = await tx
+        .delete(rewardRulesTable)
+        .where(
+          and(
+            eq(rewardRulesTable.userId, guestUserId),
+            exists(
+              tx
+                .select({ one: sql`1` })
+                .from(sql`${rewardRulesTable} AS existing`)
+                .where(sql`existing.user_id = ${newUserId}`),
+            ),
+          ),
+        );
+      const rewardRules = await tx
+        .update(rewardRulesTable)
+        .set({ userId: newUserId })
+        .where(eq(rewardRulesTable.userId, guestUserId));
+
       // Delivery bookkeeping is user-owned too.  Preserve it on sign-up,
       // dropping the rare same-day collision in favour of the Clerk user's
       // existing ledger row.
@@ -195,6 +216,8 @@ async function migrateGuestData(guestUserId: string, newUserId: string, log: Req
         rewardEventsMoved: rewardEvents.rowCount ?? 0,
         rewardPrizesMoved: rewardPrizes.rowCount ?? 0,
         rewardRedemptionsMoved: rewardRedemptions.rowCount ?? 0,
+        rewardRulesDropped: droppedRewardRules.rowCount ?? 0,
+        rewardRulesMoved: rewardRules.rowCount ?? 0,
         reminderSendsDropped: droppedReminderSends.rowCount ?? 0,
         reminderSendsMoved: reminderSends.rowCount ?? 0,
       };
@@ -274,6 +297,7 @@ async function maybeClaimOrphansForUser(userId: string, log: Request["log"]): Pr
       db.update(rewardEventsTable).set({ userId }).where(isNull(rewardEventsTable.userId)),
       db.update(rewardPrizesTable).set({ userId }).where(isNull(rewardPrizesTable.userId)),
       db.update(rewardRedemptionsTable).set({ userId }).where(isNull(rewardRedemptionsTable.userId)),
+      db.update(rewardRulesTable).set({ userId }).where(isNull(rewardRulesTable.userId)),
       db.update(emailProgressReminderSendsTable).set({ userId }).where(isNull(emailProgressReminderSendsTable.userId)),
     ]);
     log?.info(
