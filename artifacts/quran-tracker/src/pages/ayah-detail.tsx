@@ -295,6 +295,7 @@ export default function AyahDetail() {
     queryClient.invalidateQueries({ queryKey: getGetRecentActivityQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: ["/api/telawa/scope/today"] });
     queryClient.invalidateQueries({ queryKey: getGetJuzDetailQueryKey(ayah.juzNumber) });
     queryClient.invalidateQueries({ queryKey: getGetSurahDetailQueryKey(ayah.surahNumber) });
     queryClient.invalidateQueries({ queryKey: getListHomeworkQueryKey() });

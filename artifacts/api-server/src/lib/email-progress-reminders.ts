@@ -26,6 +26,7 @@ import {
 } from "@workspace/db";
 import { getWeeklyReadCounts } from "./progress-helpers";
 import { logger } from "./logger";
+import { orderedReading } from "./ordered-reading";
 
 export const APP_BASE_URL = "https://qurantracker.replit.app";
 const GUEST_PREFIX = "guest_";
@@ -187,6 +188,7 @@ export async function buildReminderDigest(
     .where(and(eq(pageProgressTable.userId, userId), eq(pageProgressTable.inScope, true)));
   const recitationsPromise = db
     .select({
+      id: recitationLogTable.id,
       pageNumber: recitationLogTable.pageNumber,
       recitedAt: recitationLogTable.recitedAt,
     })
@@ -194,6 +196,7 @@ export async function buildReminderDigest(
     .where(eq(recitationLogTable.userId, userId));
   const telawaPromise = db
     .select({
+      id: telawaLogTable.id,
       pageNumber: telawaLogTable.pageNumber,
       readAt: telawaLogTable.readAt,
       khatmahId: telawaLogTable.khatmahId,
@@ -203,23 +206,16 @@ export async function buildReminderDigest(
   const activeKhatmahPromise = db
     .select()
     .from(telawaKhatmahTable)
-    .where(and(
-      eq(telawaKhatmahTable.userId, userId),
-      isNull(telawaKhatmahTable.completedAt),
-    ))
-    .orderBy(desc(telawaKhatmahTable.id))
-    .limit(1);
+    .where(eq(telawaKhatmahTable.userId, userId))
+    .orderBy(desc(telawaKhatmahTable.id));
   const activeScopeCyclePromise = db
     .select()
     .from(telawaScopeCycleTable)
-    .where(and(
-      eq(telawaScopeCycleTable.userId, userId),
-      isNull(telawaScopeCycleTable.completedAt),
-    ))
-    .orderBy(desc(telawaScopeCycleTable.id))
-    .limit(1);
+    .where(eq(telawaScopeCycleTable.userId, userId))
+    .orderBy(desc(telawaScopeCycleTable.id));
   const scopePromise = db
     .select({
+      id: telawaScopeLogTable.id,
       pageNumber: telawaScopeLogTable.pageNumber,
       readAt: telawaScopeLogTable.readAt,
       cycleId: telawaScopeLogTable.cycleId,
@@ -243,8 +239,8 @@ export async function buildReminderDigest(
   const settings = settingsRows[0];
   const goal = settings?.telawaPagesPerDay ?? 5;
   const inScopeNumbers = new Set(pages.map((page) => page.pageNumber));
-  const activeKhatmah = activeKhatmahRows[0];
-  const activeScopeCycle = activeScopeCycleRows[0];
+  const activeKhatmah = activeKhatmahRows.find((r) => r.completedAt === null);
+  const activeScopeCycle = activeScopeCycleRows.find((r) => r.completedAt === null);
 
   // The existing overview's streak starts with today, but permits a user who
   // has not acted yet today to continue yesterday's streak.
@@ -261,39 +257,37 @@ export async function buildReminderDigest(
     }
   }
 
-  const telawaToday = telawaReads.filter(
-    (row) => row.readAt >= today && row.readAt < tomorrow,
-  ).length;
+  const acceptedTelawa = activeKhatmahRows.flatMap((cycle) =>
+    orderedReading(
+      Array.from({ length: 604 }, (_, i) => ((cycle.startPage - 1 + i) % 604) + 1),
+      telawaReads.filter((r) => r.khatmahId === cycle.id && r.readAt < tomorrow),
+      today,
+    ).accepted.map((r) => ({ ...r, khatmahId: cycle.id })),
+  );
+  const telawaToday = acceptedTelawa.filter((row) => row.readAt >= today).length;
   // Match routes/telawa.ts: the cursor is based on the active Khatmah's
   // number of reads, not on the most recently inserted row (which can belong
   // to a prior cycle or be out of order).
   const activeKhatmahReads = activeKhatmah
-    ? telawaReads.filter((row) => row.khatmahId === activeKhatmah.id).length
+    ? acceptedTelawa.filter((row) => row.khatmahId === activeKhatmah.id).length
     : 0;
   const telawaGoal = activeKhatmah?.pagesPerDay ?? goal;
   const telawaNextPage = activeKhatmah
     ? ((activeKhatmah.startPage - 1 + activeKhatmahReads) % 604) + 1
     : 1;
 
-  const scopeTodayPages = new Set<number>();
-  const scopeCycleCovered = new Set<number>();
-  for (const row of scopeReads) {
-    if (activeScopeCycle && row.cycleId === activeScopeCycle.id &&
-      inScopeNumbers.has(row.pageNumber)) {
-      scopeCycleCovered.add(row.pageNumber);
-    }
-    if (row.readAt >= today && row.readAt < tomorrow && inScopeNumbers.has(row.pageNumber)) {
-      scopeTodayPages.add(row.pageNumber);
-    }
-  }
-  for (const row of recitations) {
-    if (row.recitedAt >= today && row.recitedAt < tomorrow && inScopeNumbers.has(row.pageNumber)) {
-      scopeTodayPages.add(row.pageNumber);
-    }
-    if (activeScopeCycle && row.recitedAt >= activeScopeCycle.startedAt &&
-      inScopeNumbers.has(row.pageNumber)) {
-      scopeCycleCovered.add(row.pageNumber);
-    }
+  let scopeReadToday = 0;
+  let scopeCycleCovered = new Set<number>();
+  const scopePages = [...inScopeNumbers].sort((a, b) => a - b);
+  for (const cycle of activeScopeCycleRows) {
+    if (cycle.completedAt && cycle.completedAt < today) continue;
+    const progress = orderedReading(scopePages, [
+      ...scopeReads.filter((r) => r.cycleId === cycle.id),
+      ...recitations.filter((r) => r.recitedAt >= cycle.startedAt)
+        .map((r) => ({ ...r, readAt: r.recitedAt })),
+    ].filter((r) => r.readAt < tomorrow && (!cycle.completedAt || r.readAt < cycle.completedAt)), today);
+    scopeReadToday += progress.readToday;
+    if (cycle.id === activeScopeCycle?.id) scopeCycleCovered = progress.covered;
   }
   const scopeGoal = activeScopeCycle?.pagesPerDay ?? goal;
   const scopeNextPage = pages
@@ -378,7 +372,7 @@ export async function buildReminderDigest(
     streakDays,
     telawa: { readToday: telawaToday, goal: telawaGoal, nextPage: telawaNextPage },
     telawaInScope: {
-      readToday: scopeTodayPages.size,
+      readToday: scopeReadToday,
       readInCycle: scopeCycleCovered.size,
       totalInScope: inScopeNumbers.size,
       goal: scopeGoal,

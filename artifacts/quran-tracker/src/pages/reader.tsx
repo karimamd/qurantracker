@@ -200,6 +200,7 @@ export default function Reader() {
     queryClient.invalidateQueries({ queryKey: getGetTelawaTodayQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: ["/api/telawa/scope/today"] });
     queryClient.invalidateQueries({ queryKey: getGetTelawaStatsQueryKey() });
   };
 
@@ -463,6 +464,7 @@ export default function Reader() {
     queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetJuzDetailQueryKey(juzNumber) });
+    queryClient.invalidateQueries({ queryKey: ["/api/telawa/scope/today"] });
     for (const s of surahsOnPage) {
       queryClient.invalidateQueries({ queryKey: getGetSurahDetailQueryKey(s.number) });
     }

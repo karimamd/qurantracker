@@ -99,6 +99,7 @@ export default function Recite() {
           queryClient.invalidateQueries({ queryKey: getGetRecentActivityQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
+          queryClient.invalidateQueries({ queryKey: ["/api/telawa/scope/today"] });
           queryClient.invalidateQueries({ queryKey: getListHomeworkQueryKey() });
           queryClient.invalidateQueries({ predicate: q => String(q.queryKey[0]).startsWith("/api/homework/") });
           // A batch recitation can resolve any active per-ayah mistakes

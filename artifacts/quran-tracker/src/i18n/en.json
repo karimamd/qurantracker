@@ -475,7 +475,7 @@
   },
   "telawa": {
     "title": "Telawa",
-    "subtitle": "Read all 604 pages in a continuous rotation. Reading-only — your memorization stats are not affected.",
+    "subtitle": "Read all 604 pages in order. Only the next page in the rotation counts toward your goal. Your memorization stats are not affected.",
     "read": "Read",
     "undoLast": "Undo last",
     "undoing": "Undoing...",
@@ -495,7 +495,7 @@
     "openInReader": "Open in reader",
     "scope": {
       "title": "In-scope rotation",
-      "description": "Cycle through only your in-scope pages. Reading or reciting a page both count — no quality needed.",
+      "description": "Cycle through your in-scope pages in order. Reading or reciting counts only for the current next page. Pages read early must be read again when their turn comes.",
       "empty": "No pages are in your memorization scope yet. Add pages to your scope to start this rotation.",
       "statToday": "Today",
       "statCycle": "Cycle",

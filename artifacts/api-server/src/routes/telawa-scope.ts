@@ -8,10 +8,8 @@
  * memorization scope (page_progress.in_scope = true) with a daily page goal
  * (falling back to settings.telawaPagesPerDay).
  *
- * "Either one counts" — a page is covered this cycle when it has EITHER an
- * explicit Telawa-scope read (telawa_scope_log row for the active cycle) OR
- * any quality recitation (recitation_log) recorded since the cycle started.
- * Only explicit reads are stored here; recitation credit is computed live.
+ * Explicit reads and quality recitations count only when they match the
+ * next uncovered page at the time of the action. No deferred credit.
  *
  * Cursor / completion is computed by set arithmetic over those two sources,
  * so mutations that depend on it run inside an advisory-locked transaction
@@ -50,6 +48,7 @@ const PAGE_AYAHS = pageAyahsData as Record<string, number[]>;
 import { ayahMistakesTable } from "@workspace/db";
 import { requireAuth } from "../middlewares/requireAuth";
 import { syncRewardRules } from "../lib/rewards";
+import { orderedReading } from "../lib/ordered-reading";
 
 const router: IRouter = Router();
 
@@ -112,31 +111,29 @@ async function inScopePages(tx: Tx, userId: string): Promise<number[]> {
 }
 
 /**
- * Set of in-scope pages covered since `since`: explicit scope reads for the
- * active cycle UNION quality recitations recorded since the cycle started,
- * intersected with the in-scope set.
+ * Replay explicit reads and recitations chronologically within a cycle.
  */
 async function coveredSince(
   tx: Tx,
   userId: string,
   cycleId: number,
   since: Date,
-  inScope: Set<number>,
-): Promise<Set<number>> {
+  pages: number[],
+  until: Date | null = null,
+) {
   const [explicit, recited] = await Promise.all([
     tx
-      .select({ pageNumber: telawaScopeLogTable.pageNumber })
+      .select({ pageNumber: telawaScopeLogTable.pageNumber, readAt: telawaScopeLogTable.readAt, id: telawaScopeLogTable.id })
       .from(telawaScopeLogTable)
       .where(and(eq(telawaScopeLogTable.userId, userId), eq(telawaScopeLogTable.cycleId, cycleId))),
     tx
-      .select({ pageNumber: recitationLogTable.pageNumber })
+      .select({ pageNumber: recitationLogTable.pageNumber, readAt: recitationLogTable.recitedAt, id: recitationLogTable.id })
       .from(recitationLogTable)
       .where(and(eq(recitationLogTable.userId, userId), gte(recitationLogTable.recitedAt, since))),
   ]);
-  const covered = new Set<number>();
-  for (const r of explicit) if (inScope.has(r.pageNumber)) covered.add(r.pageNumber);
-  for (const r of recited) if (inScope.has(r.pageNumber)) covered.add(r.pageNumber);
-  return covered;
+  return orderedReading(pages, [...explicit, ...recited].filter(
+    (r) => !until || r.readAt < until,
+  ), startOfTodayUtc(new Date()));
 }
 
 /**
@@ -159,13 +156,13 @@ async function buildScopeToday(userId: string) {
 
     let active = await ensureActiveCycle(tx, userId);
     const pages = await inScopePages(tx, userId);
-    const inScopeSet = new Set(pages);
     const total = pages.length;
 
     // Lazily roll the cycle over when the whole scope is covered. The new
     // cycle's startedAt = now, so recitation credit resets and the next
     // iteration cannot re-complete (unless total is 0, which short-circuits).
-    let covered = await coveredSince(tx, userId, active.id, active.startedAt, inScopeSet);
+    let progress = await coveredSince(tx, userId, active.id, active.startedAt, pages);
+    let covered = progress.covered;
     if (total > 0 && covered.size >= total) {
       const rolloverAt = new Date();
       await tx
@@ -177,24 +174,22 @@ async function buildScopeToday(userId: string) {
         .values({ userId, cycleNumber: active.cycleNumber + 1, startedAt: rolloverAt })
         .returning();
       active = next;
-      covered = await coveredSince(tx, userId, active.id, active.startedAt, inScopeSet);
+      progress = await coveredSince(tx, userId, active.id, active.startedAt, pages);
+      covered = progress.covered;
     }
 
     const pagesPerDay = active.pagesPerDay ?? defaultPagesPerDay;
     const upcomingPages = pages.filter((p) => !covered.has(p)).slice(0, pagesPerDay);
 
-    // Pages covered today (explicit scope read today OR recitation today),
-    // intersected with the in-scope set.
+    // Count only today's accepted, in-order actions, including cycles that
+    // completed today. Previous-day explicit reads must not count again.
     const todayStart = startOfTodayUtc(new Date());
-    const coveredToday = await coveredSince(tx, userId, active.id, todayStart, inScopeSet);
-    // coveredSince above scopes explicit reads to the active cycle; for
-    // "today" we additionally want explicit reads from before a same-day
-    // rollover. Re-add any explicit scope reads from today regardless of cycle.
-    const explicitToday = await tx
-      .select({ pageNumber: telawaScopeLogTable.pageNumber })
-      .from(telawaScopeLogTable)
-      .where(and(eq(telawaScopeLogTable.userId, userId), gte(telawaScopeLogTable.readAt, todayStart)));
-    for (const r of explicitToday) if (inScopeSet.has(r.pageNumber)) coveredToday.add(r.pageNumber);
+    const completedToday = await tx.select().from(telawaScopeCycleTable)
+      .where(and(eq(telawaScopeCycleTable.userId, userId), gte(telawaScopeCycleTable.completedAt, todayStart)));
+    let readToday = progress.readToday;
+    for (const cycle of completedToday) {
+      readToday += (await coveredSince(tx, userId, cycle.id, cycle.startedAt, pages, cycle.completedAt)).readToday;
+    }
 
     const recent = await tx
       .select()
@@ -207,7 +202,7 @@ async function buildScopeToday(userId: string) {
       cycleNumber: active.cycleNumber,
       totalInScope: total,
       readInCycle: covered.size,
-      readToday: coveredToday.size,
+      readToday,
       pagesPerDayOverride: active.pagesPerDay,
       upcomingPages,
       recentReads: recent.map((r) => ({
@@ -234,19 +229,27 @@ router.post("/telawa/scope/read", async (req, res): Promise<void> => {
     return;
   }
 
-  await db.transaction(async (tx) => {
+  const recorded = await db.transaction(async (tx) => {
     await tx.execute(
       sql`select pg_advisory_xact_lock(${SCOPE_LOCK_NAMESPACE}::int, hashtext(${userId})::int)`,
     );
     const active = await ensureActiveCycle(tx, userId);
+    const pages = await inScopePages(tx, userId);
+    const progress = await coveredSince(tx, userId, active.id, active.startedAt, pages);
+    if (parsed.data.pageNumber !== pages[progress.count]) return false;
     await tx.insert(telawaScopeLogTable).values({
       userId,
       pageNumber: parsed.data.pageNumber,
       cycleNumber: active.cycleNumber,
       cycleId: active.id,
     });
+    return true;
   });
 
+  if (!recorded) {
+    res.status(400).json({ error: "Read the next page in the current scope cycle first" });
+    return;
+  }
   // buildScopeToday handles auto-completion/rollover when the scope is covered.
   const today = await buildScopeToday(userId);
   await syncRewardRules(userId);

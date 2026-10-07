@@ -43,7 +43,7 @@ import { useState } from "react";
  * "In-Scope Round-Robin" reading goal — a lightweight reading track that
  * cycles through only the user's in-scope memorization pages, separate from
  * the full-Quran Khatmah rotation. Either an explicit read here OR any
- * recitation counts toward covering a page this cycle.
+ * recitation counts toward covering the current next page this cycle.
  */
 export function TelawaScopeCard() {
   const { t } = useTranslation();
@@ -329,7 +329,7 @@ export function TelawaScopeCard() {
                       <Button
                         size="sm"
                         variant={isCursor ? "default" : "outline"}
-                        disabled={recordRead.isPending}
+                        disabled={recordRead.isPending || !isCursor}
                         onClick={() => handleRead(pageNumber)}
                         data-testid={`telawa-scope-read-${pageNumber}`}
                       >

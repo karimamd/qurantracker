@@ -544,7 +544,7 @@ export default function TelawaPage() {
                   <Button
                     size="sm"
                     variant={isCursor ? "default" : "outline"}
-                    disabled={recordRead.isPending}
+                    disabled={recordRead.isPending || !isCursor}
                     onClick={() => handleRead(pageNumber)}
                     data-testid={`telawa-read-${pageNumber}`}
                   >

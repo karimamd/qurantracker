@@ -752,6 +752,7 @@ function DuePagesSection() {
           queryClient.invalidateQueries({ queryKey: getGetRecentActivityQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
+          queryClient.invalidateQueries({ queryKey: ["/api/telawa/scope/today"] });
           queryClient.invalidateQueries({ queryKey: getGetDailyChartQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetProgressChartQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListHomeworkQueryKey() });
@@ -1388,6 +1389,7 @@ function RecentActivitySection() {
           queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetProgressOverviewQueryKey() });
+          queryClient.invalidateQueries({ queryKey: ["/api/telawa/scope/today"] });
           queryClient.invalidateQueries({ queryKey: getListPageProgressQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListJuzProgressQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListSurahProgressQueryKey() });

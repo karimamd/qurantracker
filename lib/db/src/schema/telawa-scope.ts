@@ -11,8 +11,8 @@
  *
  * A page counts as "read this cycle" when EITHER the user explicitly marks it
  * read here (a telawa_scope_log row for the active cycle) OR they record any
- * quality recitation (recitation_log) since the cycle started — "either one
- * counts". Only the explicit reads live in telawa_scope_log; the recitation
+ * quality recitation (recitation_log) since the cycle started, provided the
+ * page was next in line at that time. Only explicit reads live in telawa_scope_log; the recitation
  * credit is computed at read time against recitation_log.
  *
  * One user has at most one ACTIVE cycle at a time (`completedAt IS NULL`).

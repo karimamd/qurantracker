@@ -6,7 +6,7 @@
  * single attempt; pages read against it accumulate in telawa_log. Only
  * one Khatmah per user is active at a time (`completedAt IS NULL`).
  *
- * The "next page to read" cursor is computed by counting telawa_log rows
+ * The "next page to read" cursor replays in-order telawa_log actions
  * for the active Khatmah — there is no stored cursor column. To prevent
  * races on rapid taps, mutations that depend on the cursor (mark-page-read,
  * undo) wrap the recompute + insert/delete in a transaction guarded by a
@@ -29,6 +29,7 @@ import {
 import { getSettings } from "../lib/progress-helpers";
 import { syncRewardRules } from "../lib/rewards";
 import { requireAuth } from "../middlewares/requireAuth";
+import { orderedReading } from "../lib/ordered-reading";
 
 const router: IRouter = Router();
 
@@ -52,6 +53,24 @@ function computeUpcoming(nextPage: number, count: number): number[] {
     out.push(p);
   }
   return out;
+}
+
+/** All cursor/goal/stat consumers use the same accepted sequence. */
+async function orderedTelawaLogs(client: typeof db | Tx, userId: string) {
+  const [cycles, logs] = await Promise.all([
+    client.select().from(telawaKhatmahTable).where(eq(telawaKhatmahTable.userId, userId)),
+    client.select().from(telawaLogTable).where(eq(telawaLogTable.userId, userId)),
+  ]);
+  const acceptedIds = new Set<number>();
+  for (const cycle of cycles) {
+    const progress = orderedReading(
+      computeUpcoming(cycle.startPage, TOTAL_PAGES),
+      logs.filter((r) => r.khatmahId === cycle.id),
+      startOfTodayUtc(new Date()),
+    );
+    for (const r of progress.accepted) acceptedIds.add(r.id);
+  }
+  return logs.filter((r) => acceptedIds.has(r.id));
 }
 
 // Stable per-user advisory-lock key. We use a fixed namespace int (chosen
@@ -166,27 +185,15 @@ async function buildToday(userId: string) {
     // Per-Khatmah goal overrides the user-level default; null = inherit.
     const pagesPerDay = active.pagesPerDay ?? defaultPagesPerDay;
 
-    const [{ total }] = await tx
-      .select({ total: sql<number>`count(*)::int` })
-      .from(telawaLogTable)
-      .where(eq(telawaLogTable.userId, userId));
-    const totalRead = Number(total ?? 0);
-
-    const [{ inKhatmah }] = await tx
-      .select({ inKhatmah: sql<number>`count(*)::int` })
-      .from(telawaLogTable)
-      .where(and(eq(telawaLogTable.userId, userId), eq(telawaLogTable.khatmahId, active.id)));
-    const khatmahReads = Number(inKhatmah ?? 0);
+    const accepted = await orderedTelawaLogs(tx, userId);
+    const totalRead = accepted.length;
+    const khatmahReads = accepted.filter((r) => r.khatmahId === active.id).length;
 
     const cursorOffset = khatmahReads % TOTAL_PAGES;
     const nextPage = ((active.startPage - 1 + cursorOffset) % TOTAL_PAGES) + 1;
 
     const todayStart = startOfTodayUtc(new Date());
-    const [{ today }] = await tx
-      .select({ today: sql<number>`count(*)::int` })
-      .from(telawaLogTable)
-      .where(and(eq(telawaLogTable.userId, userId), gte(telawaLogTable.readAt, todayStart)));
-    const readToday = Number(today ?? 0);
+    const readToday = accepted.filter((r) => r.readAt >= todayStart).length;
 
     const recent = await tx
       .select()
@@ -245,6 +252,9 @@ router.post("/telawa/read", async (req, res): Promise<void> => {
     );
 
     const active = await ensureActiveKhatmah(tx, userId);
+    const accepted = await orderedTelawaLogs(tx, userId);
+    const readsBefore = accepted.filter((r) => r.khatmahId === active.id).length;
+    const nextPage = ((active.startPage - 1 + readsBefore) % TOTAL_PAGES) + 1;
 
     const [insertedLog] = await tx.insert(telawaLogTable).values({
       userId,
@@ -254,11 +264,9 @@ router.post("/telawa/read", async (req, res): Promise<void> => {
     }).returning({ id: telawaLogTable.id });
     insertedLogId = insertedLog.id;
 
-    const [{ inKhatmah }] = await tx
-      .select({ inKhatmah: sql<number>`count(*)::int` })
-      .from(telawaLogTable)
-      .where(and(eq(telawaLogTable.userId, userId), eq(telawaLogTable.khatmahId, active.id)));
-    const khatmahReads = Number(inKhatmah ?? 0);
+    // Reads outside the moving cursor remain in history, but do not advance
+    // this rotation or earn goal/per-page metric credit.
+    const khatmahReads = readsBefore + (parsed.data.pageNumber === nextPage ? 1 : 0);
 
     if (khatmahReads >= TOTAL_PAGES) {
       // Khatmah complete — close it and auto-open the next one with the
@@ -464,39 +472,23 @@ router.get("/telawa/stats", async (req, res): Promise<void> => {
   // Match buildToday's resolution: per-Khatmah override falls back to settings.
   const pagesPerDay = active.pagesPerDay ?? defaultPagesPerDay;
 
-  const [{ total }] = await db
-    .select({ total: sql<number>`count(*)::int` })
-    .from(telawaLogTable)
-    .where(eq(telawaLogTable.userId, userId));
-  const totalRead = Number(total ?? 0);
-
-  const [{ inKhatmah }] = await db
-    .select({ inKhatmah: sql<number>`count(*)::int` })
-    .from(telawaLogTable)
-    .where(and(eq(telawaLogTable.userId, userId), eq(telawaLogTable.khatmahId, active.id)));
-  const khatmahReads = Number(inKhatmah ?? 0);
+  const accepted = await orderedTelawaLogs(db, userId);
+  const totalRead = accepted.length;
+  const khatmahReads = accepted.filter((r) => r.khatmahId === active.id).length;
   const cursorOffset = khatmahReads % TOTAL_PAGES;
   const nextPage = ((active.startPage - 1 + cursorOffset) % TOTAL_PAGES) + 1;
 
   const todayStart = startOfTodayUtc(new Date());
-  const [{ today }] = await db
-    .select({ today: sql<number>`count(*)::int` })
-    .from(telawaLogTable)
-    .where(and(eq(telawaLogTable.userId, userId), gte(telawaLogTable.readAt, todayStart)));
-  const readToday = Number(today ?? 0);
+  const readToday = accepted.filter((r) => r.readAt >= todayStart).length;
 
   const since = new Date(todayStart);
   since.setUTCDate(since.getUTCDate() - 29);
-  const rows = await db
-    .select({
-      day: sql<string>`to_char(date_trunc('day', ${telawaLogTable.readAt} AT TIME ZONE 'UTC'), 'YYYY-MM-DD')`,
-      count: sql<number>`count(*)::int`,
-    })
-    .from(telawaLogTable)
-    .where(and(eq(telawaLogTable.userId, userId), gte(telawaLogTable.readAt, since)))
-    .groupBy(sql`date_trunc('day', ${telawaLogTable.readAt} AT TIME ZONE 'UTC')`);
-
-  const counts = new Map(rows.map((r) => [r.day, Number(r.count)]));
+  const counts = new Map<string, number>();
+  for (const row of accepted) {
+    if (row.readAt < since) continue;
+    const day = row.readAt.toISOString().slice(0, 10);
+    counts.set(day, (counts.get(day) ?? 0) + 1);
+  }
   const last30Days: Array<{ date: string; count: number }> = [];
   for (let i = 29; i >= 0; i--) {
     const d = new Date(todayStart);
