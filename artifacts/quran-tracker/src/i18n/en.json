@@ -1038,10 +1038,10 @@
       "balanceLabel": "Balance"
     },
     "metricKey": {
-      "telawaPagesToday": "Telawa pages today",
-      "telawaGoalReached": "Telawa daily goal reached",
-      "scopePagesToday": "In-scope pages read today",
-      "scopeGoalReached": "In-scope reading goal reached",
+      "telawaPagesToday": "All Telawa pages read today",
+      "telawaGoalReached": "Ordered Khatmah daily goal reached",
+      "scopePagesToday": "In-scope pages covered in order today",
+      "scopeGoalReached": "Ordered in-scope reading goal reached",
       "recitedPagesToday": "Pages recalled from memory today",
       "recitedGoodPlusToday": "Pages recalled Good or better today",
       "recitedExcellentToday": "Pages recalled Excellent today",
@@ -1064,7 +1064,7 @@
     },
     "rules": {
       "metricsTitle": "Your numbers right now",
-      "metricsHint": "Live values you can build rewards on.",
+      "metricsHint": "Any Telawa or recitation can earn activity points. Khatmah and in-scope reading goals count only the current next page.",
       "scopeDaily": "Today",
       "scopeOverall": "Overall",
       "yes": "Yes",

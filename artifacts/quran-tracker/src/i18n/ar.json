@@ -1142,10 +1142,10 @@
       "balanceLabel": "الرصيد"
     },
     "metricKey": {
-      "telawaPagesToday": "صفحات التلاوة اليوم",
-      "telawaGoalReached": "تحقيق هدف التلاوة اليومي",
-      "scopePagesToday": "صفحات المقرّر المقروءة اليوم",
-      "scopeGoalReached": "تحقيق هدف قراءة المقرّر",
+      "telawaPagesToday": "جميع صفحات التلاوة المقروءة اليوم",
+      "telawaGoalReached": "تحقيق هدف الختمة اليومي بالترتيب",
+      "scopePagesToday": "صفحات المقرّر المقروءة بالترتيب اليوم",
+      "scopeGoalReached": "تحقيق هدف قراءة المقرّر بالترتيب",
       "recitedPagesToday": "صفحات التسميع اليوم",
       "recitedGoodPlusToday": "صفحات التسميع بتقدير جيّد فأعلى اليوم",
       "recitedExcellentToday": "صفحات التسميع بتقدير مُمتاز اليوم",
@@ -1168,7 +1168,7 @@
     },
     "rules": {
       "metricsTitle": "أرقامك الآن",
-      "metricsHint": "قيم حيّة يمكنك بناء المكافآت عليها.",
+      "metricsHint": "أي تلاوة أو تسميع يمكن أن يكسب نقاط النشاط. أهداف الختمة وقراءة المقرّر تحتسب الصفحة التالية فقط بالترتيب.",
       "scopeDaily": "اليوم",
       "scopeOverall": "إجمالي",
       "yes": "نعم",

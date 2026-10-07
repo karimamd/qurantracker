@@ -34,6 +34,7 @@ import {
   rewardEventsTable,
   rewardRulesTable,
   recitationLogTable,
+  telawaLogTable,
   pageProgressTable,
   type RewardRule,
 } from "@workspace/db";
@@ -124,9 +125,15 @@ export function ruleMetricKey(ruleId: number): string {
 // ---------------------------------------------------------------------------
 
 async function computeTelawa(userId: string) {
-  const t = await getTelawaTodaySnapshot(userId);
+  const [t, [activity]] = await Promise.all([
+    getTelawaTodaySnapshot(userId),
+    db.select({ count: sql<number>`count(*)::int` }).from(telawaLogTable)
+      .where(and(eq(telawaLogTable.userId, userId), gte(telawaLogTable.readAt, startOfLocalDay()))),
+  ]);
   return {
-    telawaPagesToday: t.readToday,
+    // Activity rewards include arbitrary reading. The Khatmah goal uses
+    // only accepted, in-order coverage, independently of activity volume.
+    telawaPagesToday: Number(activity.count),
     telawaGoalReached: t.pagesPerDay > 0 && t.readToday >= t.pagesPerDay ? 1 : 0,
   };
 }
