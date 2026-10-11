@@ -22,7 +22,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { FirstAyahPreview } from "@/components/first-ayah-preview";
 import { useToast } from "@/hooks/use-toast";
 import { SURAHS, JUZ_RANGES } from "@/lib/quran-ref";
@@ -45,7 +44,7 @@ interface Props {
 }
 
 export function OnboardingScopeSetup({ open, onOpenChange }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const recordBatch = useRecordBatchRecitation();
@@ -159,11 +158,11 @@ export function OnboardingScopeSetup({ open, onOpenChange }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-3xl max-h-[90dvh] overflow-hidden flex flex-col p-0 gap-0"
+        className="max-w-3xl h-[100dvh] sm:h-[min(90dvh,880px)] rounded-none sm:rounded-lg border-0 sm:border overflow-hidden flex flex-col p-0 gap-0"
         data-testid="onboarding-scope-dialog"
       >
         {/* Header — always visible */}
-        <DialogHeader className="px-4 pt-4 pb-2 shrink-0">
+        <DialogHeader className="px-4 pt-4 pb-2 pe-12 shrink-0 text-start">
           <DialogTitle className="flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-primary" />
             {t("onboarding.title")}
@@ -181,7 +180,10 @@ export function OnboardingScopeSetup({ open, onOpenChange }: Props) {
         </div>
 
         {/* Tabs — fills remaining space, scrolls internally */}
-        <Tabs defaultValue="surah" className="flex-1 min-h-0 flex flex-col px-4">
+        <Tabs
+          defaultValue="surah"
+          dir={i18n.dir()}
+          className="flex-1 min-h-0 flex flex-col px-4">
           <TabsList className="grid grid-cols-3 w-full shrink-0">
             <TabsTrigger value="surah" data-testid="onboarding-tab-surah">
               {t("onboarding.tabs.surah")}
@@ -202,7 +204,10 @@ export function OnboardingScopeSetup({ open, onOpenChange }: Props) {
               className="mb-2 shrink-0"
               data-testid="onboarding-surah-search"
             />
-            <ScrollArea className="flex-1 min-h-0 rounded-md border">
+            <div
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-md border [-webkit-overflow-scrolling:touch]"
+              data-testid="onboarding-list-scroll"
+            >
                 <ul className="divide-y">
                   {filteredSurahs.map((s) => {
                     const checked = selectedSurahs.has(s.number);
@@ -245,11 +250,14 @@ export function OnboardingScopeSetup({ open, onOpenChange }: Props) {
                     );
                   })}
                 </ul>
-              </ScrollArea>
+            </div>
           </TabsContent>
 
           <TabsContent value="juz" className="flex-1 min-h-0 mt-3 flex flex-col">
-            <ScrollArea className="flex-1 min-h-0 rounded-md border">
+            <div
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-md border [-webkit-overflow-scrolling:touch]"
+              data-testid="onboarding-list-scroll"
+            >
                 <ul className="divide-y">
                   {JUZ_RANGES.map((j) => {
                     const checked = selectedJuz.has(j.juz);
@@ -286,7 +294,7 @@ export function OnboardingScopeSetup({ open, onOpenChange }: Props) {
                     );
                   })}
                 </ul>
-              </ScrollArea>
+            </div>
           </TabsContent>
 
           <TabsContent value="pages" className="flex-1 min-h-0 mt-3 flex flex-col gap-3 overflow-y-auto">
@@ -413,7 +421,7 @@ export function OnboardingScopeSetup({ open, onOpenChange }: Props) {
         </div>
 
         {/* Footer — always visible */}
-        <DialogFooter className="shrink-0 px-4 pb-4 gap-2 flex-row">
+        <DialogFooter className="shrink-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] gap-2 flex-row">
           <Button
             type="button"
             variant="outline"

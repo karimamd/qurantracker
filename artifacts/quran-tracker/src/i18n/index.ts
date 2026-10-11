@@ -52,6 +52,40 @@ export function setLanguage(lang: SupportedLanguage) {
   }
 }
 
+/**
+ * A language picked on a screen that cannot save to the server (the public
+ * landing page, or the tour) is remembered here until the next settings
+ * sync pushes it up. Without this, a brand-new guest/account whose server
+ * settings still hold the default language would be flipped straight back
+ * to it the moment they enter the app.
+ */
+const PENDING_KEY = "qurantracker.language.pending";
+
+export function markLanguageChoicePending(lang: SupportedLanguage) {
+  try {
+    localStorage.setItem(PENDING_KEY, lang);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function readPendingLanguageChoice(): SupportedLanguage | null {
+  try {
+    const v = localStorage.getItem(PENDING_KEY);
+    return v === "en" || v === "ar" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingLanguageChoice() {
+  try {
+    localStorage.removeItem(PENDING_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 applyDocumentLanguage(getInitialLanguage());
 
 export default i18n;

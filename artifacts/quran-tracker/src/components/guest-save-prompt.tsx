@@ -30,6 +30,11 @@ export default function GuestSavePrompt() {
 
   const hasProgress = pagesTracked > 0 || recitations > 0;
 
+  // A brand-new guest has nothing to save yet, and the layout's guest
+  // banner already offers sign-up. Showing this card too would push the
+  // scope-setup prompt (their real first step) below the fold on mobile.
+  if (!hasProgress) return null;
+
   return (
     <Card
       className="border-primary/20 bg-gradient-to-br from-primary/5 to-card shadow-sm"

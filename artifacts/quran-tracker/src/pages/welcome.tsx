@@ -35,7 +35,12 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { setLanguage, SUPPORTED_LANGUAGES, type SupportedLanguage } from "@/i18n";
+import {
+  markLanguageChoicePending,
+  setLanguage,
+  SUPPORTED_LANGUAGES,
+  type SupportedLanguage,
+} from "@/i18n";
 import { enterGuestMode } from "@/lib/guest-mode";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -63,7 +68,10 @@ function LanguageToggle() {
           <button
             key={lang}
             type="button"
-            onClick={() => setLanguage(lang)}
+            onClick={() => {
+              setLanguage(lang);
+              markLanguageChoicePending(lang);
+            }}
             aria-pressed={active}
             data-testid={`welcome-lang-${lang}`}
             className={`px-2.5 py-1 rounded-full font-medium transition-colors ${
@@ -433,11 +441,13 @@ export default function Welcome({ withAuthChrome }: WelcomeProps) {
     >
       {withAuthChrome && (
         <header className="px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between max-w-6xl mx-auto">
-          <div className="flex items-center gap-2">
-            <img src={`${basePath}/logo.svg`} alt="Logo" className="h-9 w-9" />
-            <span className="font-semibold text-foreground text-lg">{t("app.name")}</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <img src={`${basePath}/logo.svg`} alt={t("app.name")} className="h-9 w-9 shrink-0" />
+            <span className="hidden sm:inline font-semibold text-foreground text-lg whitespace-nowrap">
+              {t("app.name")}
+            </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <LanguageToggle />
             <Button
               asChild

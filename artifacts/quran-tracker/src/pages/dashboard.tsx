@@ -1559,8 +1559,8 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-5" data-testid="dashboard-page">
-      <GuestSavePrompt />
       <OnboardingScopeAuto open={showOnboardingCta} />
+      <GuestSavePrompt />
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-semibold">{t("dashboard.title")}</h2>

@@ -38,8 +38,13 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Layout from "@/components/layout";
 import { ErrorBoundary } from "@/components/error-boundary";
-import { useGetSettings, getGetSettingsQueryKey } from "@workspace/api-client-react";
-import { setLanguage, type SupportedLanguage } from "@/i18n";
+import { useGetSettings, useUpdateSettings, getGetSettingsQueryKey } from "@workspace/api-client-react";
+import {
+  setLanguage,
+  readPendingLanguageChoice,
+  clearPendingLanguageChoice,
+  type SupportedLanguage,
+} from "@/i18n";
 import Dashboard from "@/pages/dashboard";
 import JuzList from "@/pages/juz-list";
 import JuzDetail from "@/pages/juz-detail";
@@ -181,11 +186,36 @@ function SettingsSync() {
   const enabled = isLoaded && (isSignedIn || isGuestMode());
   const { data: settings } = useGetSettings({ query: { enabled, queryKey: getGetSettingsQueryKey() } });
 
+  const updateSettings = useUpdateSettings();
+  const pushingLanguage = useRef(false);
+
   useEffect(() => {
     const lang = settings?.language;
-    if (lang === "en" || lang === "ar") {
-      setLanguage(lang as SupportedLanguage);
+    if (lang !== "en" && lang !== "ar") return;
+    // A language picked before the user could save (landing page / tour)
+    // wins over the server value once, and is pushed up so it sticks.
+    const pending = readPendingLanguageChoice();
+    if (pending && pending !== lang) {
+      setLanguage(pending);
+      if (pushingLanguage.current) return;
+      pushingLanguage.current = true;
+      updateSettings.mutate(
+        { data: { language: pending } },
+        {
+          onSuccess: () => {
+            clearPendingLanguageChoice();
+            queryClient.invalidateQueries({ queryKey: getGetSettingsQueryKey() });
+          },
+          onSettled: () => {
+            pushingLanguage.current = false;
+          },
+        },
+      );
+      return;
     }
+    if (pending) clearPendingLanguageChoice();
+    setLanguage(lang as SupportedLanguage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings?.language]);
 
   useEffect(() => {
