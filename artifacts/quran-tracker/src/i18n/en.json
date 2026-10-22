@@ -1064,7 +1064,7 @@
     },
     "rules": {
       "metricsTitle": "Your numbers right now",
-      "metricsHint": "Any Telawa or recitation can earn activity points. Khatmah and in-scope reading goals count only the current next page.",
+      "metricsHint": "Every recorded Telawa read or recall from memory can earn activity points, including repeats of the same page and status. Khatmah and in-scope reading goals count only the current next page.",
       "scopeDaily": "Today",
       "scopeOverall": "Overall",
       "yes": "Yes",

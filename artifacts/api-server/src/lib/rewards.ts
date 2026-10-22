@@ -43,6 +43,7 @@ import { logger } from "./logger";
 import { enrichPageProgress, getSettings } from "./progress-helpers";
 import { getTelawaTodaySnapshot } from "../routes/telawa";
 import { getScopeTodaySnapshot } from "../routes/telawa-scope";
+import { countRecitationActivity } from "./recitation-activity";
 
 export const QUALITY_RANK: Record<string, number> = {
   relearn: 0,
@@ -158,7 +159,8 @@ async function computeRecitation(userId: string) {
     .from(recitationLogTable)
     .where(and(eq(recitationLogTable.userId, userId), gte(recitationLogTable.recitedAt, todayStart)));
 
-  // Latest quality per page today.
+  // Latest quality per page is only for net status improvement. Activity
+  // rewards below count every log, including repeated identical marks.
   const latestToday = new Map<number, { quality: string; at: number; id: number }>();
   for (const r of today) {
     const at = r.recitedAt.getTime();
@@ -183,13 +185,9 @@ async function computeRecitation(userId: string) {
     for (const r of rows.rows) baseline.set(Number(r.page_number), r.quality);
   }
 
-  let goodPlus = 0;
-  let excellent = 0;
   let levels = 0;
   for (const [page, { quality }] of latestToday) {
     const rank = QUALITY_RANK[quality];
-    if (rank >= QUALITY_RANK.good) goodPlus++;
-    if (quality === "excellent") excellent++;
     const base = baseline.get(page);
     if (base !== undefined && QUALITY_RANK[base] !== undefined && rank !== undefined) {
       levels += Math.max(0, rank - QUALITY_RANK[base]);
@@ -197,9 +195,7 @@ async function computeRecitation(userId: string) {
   }
 
   return {
-    recitedPagesToday: latestToday.size,
-    recitedGoodPlusToday: goodPlus,
-    recitedExcellentToday: excellent,
+    ...countRecitationActivity(today),
     levelsClimbedToday: levels,
   };
 }

@@ -8,6 +8,8 @@ Points come from user-editable rules evaluated server-side against live metrics,
 - One-time goals insert once and are never revoked. Deleting a rule keeps earned points; pausing a daily rule removes today's points.
 - Legacy point settings are converted to rules exactly once per user (settings flag), and the legacy ledger metric keys stay as history.
 - Ledger metric for a rule embeds the rule id, so backup import must remap ids; events of deleted rules get a non-numeric key so they can never attach to a future rule.
+- Activity rewards must count every recorded recitation, even when the page and status are identical. Quality-specific activity rewards use each attempt's quality; net status improvement still uses distinct pages.
+  **Why:** the user expects three same-page, same-status Reader marks to earn three activity points, matching homework's three recorded reads.
 
 **Why:** the user wanted rewards "customizable, manageable (add or delete easily)", including goals on overall dashboard metrics (on-track %, overdue pages) that drift with time — so evaluation also runs on rewards-page reads, not just on actions.
 **How to apply:** any new action that changes a metric must call the rules sync and invalidate both the rewards summary and rules queries on the client.
