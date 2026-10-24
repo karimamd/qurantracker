@@ -8,7 +8,7 @@
  * the same page — see DELETE /progress/activity/:id in routes/progress.ts
  * for the locking + recompute logic.
  */
-import { pgTable, serial, integer, text, timestamp, index } from "drizzle-orm/pg-core";
+import { pgTable, serial, integer, text, timestamp, index, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -17,6 +17,8 @@ export const recitationLogTable = pgTable("recitation_log", {
   userId: text("user_id"),
   pageNumber: integer("page_number").notNull(),
   quality: text("quality").notNull(),
+  // Initial scope status is a scheduling baseline, never reward activity.
+  isScopeSetup: boolean("is_scope_setup").notNull().default(false),
   mistakes: integer("mistakes"),
   recitedAt: timestamp("recited_at", { withTimezone: true }).notNull().defaultNow(),
   // The due date assigned to the page at the moment this log was recorded.

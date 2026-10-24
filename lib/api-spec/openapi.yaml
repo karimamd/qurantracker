@@ -2082,6 +2082,9 @@ components:
     BatchRecitationBody:
       type: object
       properties:
+        isScopeSetup:
+          type: boolean
+          description: Initial scope status assignment, excluded from all reward calculations.
         pageNumbers:
           type: array
           items:

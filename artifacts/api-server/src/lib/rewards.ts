@@ -157,7 +157,11 @@ async function computeRecitation(userId: string) {
       id: recitationLogTable.id,
     })
     .from(recitationLogTable)
-    .where(and(eq(recitationLogTable.userId, userId), gte(recitationLogTable.recitedAt, todayStart)));
+    .where(and(
+      eq(recitationLogTable.userId, userId),
+      gte(recitationLogTable.recitedAt, todayStart),
+      eq(recitationLogTable.isScopeSetup, false),
+    ));
 
   // Latest quality per page is only for net status improvement. Activity
   // rewards below count every log, including repeated identical marks.
@@ -203,7 +207,16 @@ async function computeRecitation(userId: string) {
 /** Same definitions as GET /progress/overview (in-scope pages only). */
 async function computePages(userId: string) {
   const rows = await db.select().from(pageProgressTable).where(eq(pageProgressTable.userId, userId));
-  const inScope = rows.map(enrichPageProgress).filter(p => p.inScope);
+  // A scope setup status alone cannot satisfy even an overall/status rule.
+  // Inspect the latest baseline so reopening setup remains an exception too.
+  const latest = await db.selectDistinctOn([recitationLogTable.pageNumber], {
+    pageNumber: recitationLogTable.pageNumber,
+    isScopeSetup: recitationLogTable.isScopeSetup,
+  }).from(recitationLogTable)
+    .where(eq(recitationLogTable.userId, userId))
+    .orderBy(recitationLogTable.pageNumber, sql`${recitationLogTable.recitedAt} desc`, sql`${recitationLogTable.id} desc`);
+  const setupPages = new Set(latest.filter(r => r.isScopeSetup).map(r => r.pageNumber));
+  const inScope = rows.map(enrichPageProgress).filter(p => p.inScope && !setupPages.has(p.pageNumber));
   const onTrack = inScope.filter(p => p.status === "on_track").length;
   return {
     onTrackPercent: inScope.length > 0 ? Math.round((onTrack / inScope.length) * 1000) / 10 : 0,
@@ -220,7 +233,8 @@ async function computeStreak(userId: string) {
   const rows = await db.execute<{ day: string }>(sql`
     select distinct to_char(date_trunc('day', recited_at), 'YYYY-MM-DD') as day
     from ${recitationLogTable}
-    where user_id = ${userId} and recited_at >= now() - interval '400 days'
+    where user_id = ${userId} and is_scope_setup = false
+      and recited_at >= now() - interval '400 days'
   `);
   const days = new Set(rows.rows.map(r => r.day));
   const cursor = startOfLocalDay();

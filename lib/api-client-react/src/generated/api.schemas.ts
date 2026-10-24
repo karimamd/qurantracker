@@ -782,6 +782,8 @@ export const BatchRecitationBodyQuality = {
 } as const;
 
 export interface BatchRecitationBody {
+  /** Initial scope status assignment, excluded from all reward calculations. */
+  isScopeSetup?: boolean;
   pageNumbers: number[];
   quality: BatchRecitationBodyQuality;
   mistakes?: number;

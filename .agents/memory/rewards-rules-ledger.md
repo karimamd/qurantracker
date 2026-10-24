@@ -10,6 +10,9 @@ Points come from user-editable rules evaluated server-side against live metrics,
 - Ledger metric for a rule embeds the rule id, so backup import must remap ids; events of deleted rules get a non-numeric key so they can never attach to a future rule.
 - Activity rewards must count every recorded recitation, even when the page and status are identical. Quality-specific activity rewards use each attempt's quality; net status improvement still uses distinct pages.
   **Why:** the user expects three same-page, same-status Reader marks to earn three activity points, matching homework's three recorded reads.
+- Scope setup is always an exception: assigning initial statuses must never earn rewards, including overall/status thresholds, streaks, or ordered-coverage rewards. Later genuine recitations remain eligible.
+  **Why:** the user explicitly said "setting up scope shouldn't count into rewards points and always should be an exception".
+  **How to apply:** preserve the setup/activity distinction across backups and account migration; merely skipping reward sync on submission is insufficient because later reward reads recalculate eligibility.
 
 **Why:** the user wanted rewards "customizable, manageable (add or delete easily)", including goals on overall dashboard metrics (on-track %, overdue pages) that drift with time — so evaluation also runs on rewards-page reads, not just on actions.
 **How to apply:** any new action that changes a metric must call the rules sync and invalidate both the rewards summary and rules queries on the client.

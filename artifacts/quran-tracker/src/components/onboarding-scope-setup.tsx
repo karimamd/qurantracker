@@ -3,12 +3,6 @@ import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useRecordBatchRecitation,
-  getListPageProgressQueryKey,
-  getGetProgressOverviewQueryKey,
-  getListJuzProgressQueryKey,
-  getListSurahProgressQueryKey,
-  getGetDailyChartQueryKey,
-  getGetProgressChartQueryKey,
 } from "@workspace/api-client-react";
 import {
   Dialog,
@@ -120,12 +114,8 @@ export function OnboardingScopeSetup({ open, onOpenChange }: Props) {
   };
 
   const invalidateAll = () => {
-    queryClient.invalidateQueries({ queryKey: getListPageProgressQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getGetProgressOverviewQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getListJuzProgressQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getListSurahProgressQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getGetDailyChartQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getGetProgressChartQueryKey() });
+    // Scope affects coverage, scheduling, and overall reward-rule eligibility.
+    queryClient.invalidateQueries();
   };
 
   const handleSubmit = () => {
@@ -135,7 +125,7 @@ export function OnboardingScopeSetup({ open, onOpenChange }: Props) {
       return;
     }
     recordBatch.mutate(
-      { data: { pageNumbers, quality } },
+      { data: { pageNumbers, quality, isScopeSetup: true } },
       {
         onSuccess: () => {
           toast({

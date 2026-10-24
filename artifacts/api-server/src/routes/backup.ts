@@ -183,6 +183,7 @@ const PageProgressImport = z.object({
 const RecitationLogImport = z.object({
   pageNumber,
   quality: QualityEnum,
+  isScopeSetup: z.boolean().default(false),
   mistakes: z.number().int().min(0).nullable().optional(),
   recitedAt: ts,
   dueDate: tsNullable.optional(),
@@ -332,6 +333,7 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
     recitationLog: recitationLog.map((r) => ({
       pageNumber: r.pageNumber,
       quality: r.quality,
+      isScopeSetup: r.isScopeSetup,
       mistakes: r.mistakes,
       recitedAt: r.recitedAt,
       dueDate: r.dueDate,
@@ -499,6 +501,7 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
             userId,
             pageNumber: r.pageNumber,
             quality: r.quality,
+            isScopeSetup: r.isScopeSetup,
             mistakes: r.mistakes ?? null,
             recitedAt: r.recitedAt,
             dueDate: r.dueDate ?? null,

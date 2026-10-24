@@ -129,7 +129,11 @@ async function coveredSince(
     tx
       .select({ pageNumber: recitationLogTable.pageNumber, readAt: recitationLogTable.recitedAt, id: recitationLogTable.id })
       .from(recitationLogTable)
-      .where(and(eq(recitationLogTable.userId, userId), gte(recitationLogTable.recitedAt, since))),
+      .where(and(
+        eq(recitationLogTable.userId, userId),
+        gte(recitationLogTable.recitedAt, since),
+        eq(recitationLogTable.isScopeSetup, false),
+      )),
   ]);
   return orderedReading(pages, [...explicit, ...recited].filter(
     (r) => !until || r.readAt < until,

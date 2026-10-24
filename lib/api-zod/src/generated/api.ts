@@ -849,6 +849,12 @@ export const RenamePageResponse = zod.object({
  * @summary Record recitation for multiple pages at once
  */
 export const RecordBatchRecitationBody = zod.object({
+  isScopeSetup: zod
+    .boolean()
+    .optional()
+    .describe(
+      "Initial scope status assignment, excluded from all reward calculations.",
+    ),
   pageNumbers: zod.array(zod.number()),
   quality: zod.enum(["excellent", "good", "hard", "relearn"]),
   mistakes: zod.number().optional(),

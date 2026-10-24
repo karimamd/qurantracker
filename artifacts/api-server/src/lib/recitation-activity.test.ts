@@ -45,3 +45,28 @@ test("no attempts means no activity credit", () => {
     recitedExcellentToday: 0,
   });
 });
+
+test("scope setup never counts, including excellent statuses and repeated setup", () => {
+  assert.deepEqual(countRecitationActivity([
+    { quality: "excellent", isScopeSetup: true },
+    { quality: "excellent", isScopeSetup: true },
+    { quality: "good", isScopeSetup: true },
+  ]), {
+    recitedPagesToday: 0,
+    recitedGoodPlusToday: 0,
+    recitedExcellentToday: 0,
+  });
+});
+
+test("real repeated recitations still count alongside setup baselines", () => {
+  assert.deepEqual(countRecitationActivity([
+    { quality: "excellent", isScopeSetup: true },
+    { quality: "good" },
+    { quality: "good", isScopeSetup: false },
+    { quality: "good", isScopeSetup: false },
+  ]), {
+    recitedPagesToday: 3,
+    recitedGoodPlusToday: 3,
+    recitedExcellentToday: 0,
+  });
+});

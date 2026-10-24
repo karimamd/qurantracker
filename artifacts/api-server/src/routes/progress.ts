@@ -953,7 +953,8 @@ router.post("/progress/recite-batch", async (req, res): Promise<void> => {
     .where(and(eq(pageProgressTable.userId, userId), inArray(pageProgressTable.pageNumber, validPageNumbers)))
     .returning();
 
-  // Bulk-insert all recitation_log rows in one query
+  // Retain setup baselines for scheduling/undo, but never treat them as
+  // actual recitations in reward calculations.
   await db.insert(recitationLogTable).values(
     validPageNumbers.map(pageNumber => ({
       userId,
@@ -962,6 +963,7 @@ router.post("/progress/recite-batch", async (req, res): Promise<void> => {
       mistakes: parsed.data.mistakes ?? null,
       recitedAt,
       dueDate,
+      isScopeSetup: parsed.data.isScopeSetup ?? false,
     }))
   );
 
@@ -970,7 +972,7 @@ router.post("/progress/recite-batch", async (req, res): Promise<void> => {
   }
 
   const results = updatedRows.map(enrichPageProgress);
-  if (validPageNumbers.length > 0) {
+  if (validPageNumbers.length > 0 && !parsed.data.isScopeSetup) {
     const activeSessions = await db
       .select({ id: homeworkSessionsTable.id })
       .from(homeworkSessionsTable)
