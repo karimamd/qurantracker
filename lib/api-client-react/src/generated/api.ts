@@ -20,6 +20,8 @@ import type {
   ActiveAyahMistake,
   ActivityEntry,
   AyahMistakeInput,
+  AyahNote,
+  AyahNoteInput,
   BatchRecitationBody,
   CreateHomeworkBody,
   CreateRewardPrizeBody,
@@ -35,6 +37,7 @@ import type {
   HomeworkSessionDetail,
   JuzDetail,
   JuzProgress,
+  ListAyahNotesParams,
   ListPageProgressParams,
   MistakesResponse,
   PageProgress,
@@ -4677,4 +4680,269 @@ export const useDeleteRewardRule = <
   TContext
 > => {
   return useMutation(getDeleteRewardRuleMutationOptions(options));
+};
+
+/**
+ * @summary List the user's notes for every ayah on a Mushaf page, ordered by ayah
+ */
+export const getListAyahNotesUrl = (params: ListAyahNotesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/ayah-notes?${stringifiedParams}`
+    : `/api/ayah-notes`;
+};
+
+export const listAyahNotes = async (
+  params: ListAyahNotesParams,
+  options?: RequestInit,
+): Promise<AyahNote[]> => {
+  return customFetch<AyahNote[]>(getListAyahNotesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListAyahNotesQueryKey = (params?: ListAyahNotesParams) => {
+  return [`/api/ayah-notes`, ...(params ? [params] : [])] as const;
+};
+
+export const getListAyahNotesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAyahNotes>>,
+  TError = ErrorType<unknown>,
+>(
+  params: ListAyahNotesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAyahNotes>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListAyahNotesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listAyahNotes>>> = ({
+    signal,
+  }) => listAyahNotes(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAyahNotes>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAyahNotesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAyahNotes>>
+>;
+export type ListAyahNotesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List the user's notes for every ayah on a Mushaf page, ordered by ayah
+ */
+
+export function useListAyahNotes<
+  TData = Awaited<ReturnType<typeof listAyahNotes>>,
+  TError = ErrorType<unknown>,
+>(
+  params: ListAyahNotesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAyahNotes>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAyahNotesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create or replace the user's note on an ayah
+ */
+export const getSaveAyahNoteUrl = (globalAyahNumber: number) => {
+  return `/api/ayah-notes/${globalAyahNumber}`;
+};
+
+export const saveAyahNote = async (
+  globalAyahNumber: number,
+  ayahNoteInput: AyahNoteInput,
+  options?: RequestInit,
+): Promise<AyahNote> => {
+  return customFetch<AyahNote>(getSaveAyahNoteUrl(globalAyahNumber), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(ayahNoteInput),
+  });
+};
+
+export const getSaveAyahNoteMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveAyahNote>>,
+    TError,
+    { globalAyahNumber: number; data: BodyType<AyahNoteInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveAyahNote>>,
+  TError,
+  { globalAyahNumber: number; data: BodyType<AyahNoteInput> },
+  TContext
+> => {
+  const mutationKey = ["saveAyahNote"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveAyahNote>>,
+    { globalAyahNumber: number; data: BodyType<AyahNoteInput> }
+  > = (props) => {
+    const { globalAyahNumber, data } = props ?? {};
+
+    return saveAyahNote(globalAyahNumber, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveAyahNoteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveAyahNote>>
+>;
+export type SaveAyahNoteMutationBody = BodyType<AyahNoteInput>;
+export type SaveAyahNoteMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create or replace the user's note on an ayah
+ */
+export const useSaveAyahNote = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveAyahNote>>,
+    TError,
+    { globalAyahNumber: number; data: BodyType<AyahNoteInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveAyahNote>>,
+  TError,
+  { globalAyahNumber: number; data: BodyType<AyahNoteInput> },
+  TContext
+> => {
+  return useMutation(getSaveAyahNoteMutationOptions(options));
+};
+
+/**
+ * @summary Delete the user's note on an ayah (no-op if there is none)
+ */
+export const getDeleteAyahNoteUrl = (globalAyahNumber: number) => {
+  return `/api/ayah-notes/${globalAyahNumber}`;
+};
+
+export const deleteAyahNote = async (
+  globalAyahNumber: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteAyahNoteUrl(globalAyahNumber), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteAyahNoteMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAyahNote>>,
+    TError,
+    { globalAyahNumber: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteAyahNote>>,
+  TError,
+  { globalAyahNumber: number },
+  TContext
+> => {
+  const mutationKey = ["deleteAyahNote"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteAyahNote>>,
+    { globalAyahNumber: number }
+  > = (props) => {
+    const { globalAyahNumber } = props ?? {};
+
+    return deleteAyahNote(globalAyahNumber, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteAyahNoteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteAyahNote>>
+>;
+
+export type DeleteAyahNoteMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete the user's note on an ayah (no-op if there is none)
+ */
+export const useDeleteAyahNote = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAyahNote>>,
+    TError,
+    { globalAyahNumber: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteAyahNote>>,
+  TError,
+  { globalAyahNumber: number },
+  TContext
+> => {
+  return useMutation(getDeleteAyahNoteMutationOptions(options));
 };

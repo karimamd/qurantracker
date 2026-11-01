@@ -70,6 +70,7 @@ import { getDefaultPageName } from "@/lib/page-names";
 import { type Quality, QUALITIES, qualityStyle } from "@/lib/quality";
 import { usePageAyahs, usePrefetchPageAyahs, stripBasmalaText, type ApiAyah } from "@/hooks/use-page-ayahs";
 import { useTranslation } from "react-i18next";
+import { PageNotesSection } from "@/components/ayah-notes";
 
 function clampPage(n: number): number {
   if (Number.isNaN(n)) return 1;
@@ -1551,6 +1552,12 @@ export default function Reader() {
               </Button>
             </div>
           )}
+
+          {/* Personal notes for this page — collapsed at the very bottom so
+              it stays out of the way of normal reading. */}
+          <div className="border-t pt-3">
+            <PageNotesSection pageNumber={pageNumber} />
+          </div>
         </CardContent>
       </Card>
     </div>

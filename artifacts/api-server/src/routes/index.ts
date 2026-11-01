@@ -13,6 +13,7 @@ import telawaScopeRouter from "./telawa-scope";
 import backupRouter from "./backup";
 import rewardsRouter from "./rewards";
 import emailRemindersRouter from "./email-reminders";
+import ayahNotesRouter from "./ayah-notes";
 
 const router: IRouter = Router();
 
@@ -25,5 +26,6 @@ router.use(telawaScopeRouter);
 router.use(backupRouter);
 router.use(rewardsRouter);
 router.use(emailRemindersRouter);
+router.use(ayahNotesRouter);
 
 export default router;

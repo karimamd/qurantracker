@@ -74,6 +74,7 @@ import {
   X,
 } from "lucide-react";
 import { getAyahIndex, type AyahIndexEntry } from "@/lib/ayah-index";
+import { AyahNoteSection } from "@/components/ayah-notes";
 import { getAyahTafsir } from "@/lib/tafsir";
 import { getAyahWbw, type WbwWord } from "@/lib/wbw";
 import { useAuth } from "@clerk/react";
@@ -876,6 +877,12 @@ export default function AyahDetail() {
                 })}
               </p>
             )}
+
+            {/* 7. Personal notes — last, collapsed, so it never competes
+                with the recitation flow above. */}
+            <div className="pt-2 border-t">
+              <AyahNoteSection globalAyahNumber={ayah.globalAyahNumber} pageNumber={ayah.pageNumber} />
+            </div>
           </CardContent>
         </Card>
       )}

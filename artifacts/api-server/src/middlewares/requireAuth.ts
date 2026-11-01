@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction, RequestHandler } from "express";
 import { randomUUID } from "node:crypto";
 import { getAuth, clerkClient } from "@clerk/express";
-import { db, pageProgressTable, recitationLogTable, homeworkSessionsTable, homeworkItemsTable, settingsTable, ayahMistakesTable, telawaLogTable, rewardEventsTable, rewardPrizesTable, rewardRedemptionsTable, rewardRulesTable, emailProgressReminderSendsTable } from "@workspace/db";
+import { db, pageProgressTable, recitationLogTable, homeworkSessionsTable, homeworkItemsTable, settingsTable, ayahMistakesTable, telawaLogTable, rewardEventsTable, rewardPrizesTable, rewardRedemptionsTable, rewardRulesTable, emailProgressReminderSendsTable, ayahNotesTable } from "@workspace/db";
 import { and, eq, exists, isNull, notExists, sql } from "drizzle-orm";
 
 declare global {
@@ -202,6 +202,26 @@ async function migrateGuestData(guestUserId: string, newUserId: string, log: Req
         .set({ userId: newUserId })
         .where(eq(emailProgressReminderSendsTable.userId, guestUserId));
 
+      // ayah_notes: unique(user_id, global_ayah_number) — the signed-in
+      // user's existing note on an ayah wins; the guest's other notes move.
+      const droppedAyahNotes = await tx
+        .delete(ayahNotesTable)
+        .where(
+          and(
+            eq(ayahNotesTable.userId, guestUserId),
+            exists(
+              tx
+                .select({ one: sql`1` })
+                .from(sql`${ayahNotesTable} AS existing`)
+                .where(sql`existing.user_id = ${newUserId} AND existing.global_ayah_number = ${ayahNotesTable.globalAyahNumber}`),
+            ),
+          ),
+        );
+      const ayahNotes = await tx
+        .update(ayahNotesTable)
+        .set({ userId: newUserId })
+        .where(eq(ayahNotesTable.userId, guestUserId));
+
       return {
         settingsDropped: droppedSettings.rowCount ?? 0,
         settingsMoved: updatedSettings.rowCount ?? 0,
@@ -220,6 +240,8 @@ async function migrateGuestData(guestUserId: string, newUserId: string, log: Req
         rewardRulesMoved: rewardRules.rowCount ?? 0,
         reminderSendsDropped: droppedReminderSends.rowCount ?? 0,
         reminderSendsMoved: reminderSends.rowCount ?? 0,
+        ayahNotesDropped: droppedAyahNotes.rowCount ?? 0,
+        ayahNotesMoved: ayahNotes.rowCount ?? 0,
       };
     });
     log?.info({ guestUserId, newUserId, ...counts }, "Migrated guest data to signed-in user");
@@ -299,6 +321,7 @@ async function maybeClaimOrphansForUser(userId: string, log: Request["log"]): Pr
       db.update(rewardRedemptionsTable).set({ userId }).where(isNull(rewardRedemptionsTable.userId)),
       db.update(rewardRulesTable).set({ userId }).where(isNull(rewardRulesTable.userId)),
       db.update(emailProgressReminderSendsTable).set({ userId }).where(isNull(emailProgressReminderSendsTable.userId)),
+      db.update(ayahNotesTable).set({ userId }).where(isNull(ayahNotesTable.userId)),
     ]);
     log?.info(
       {

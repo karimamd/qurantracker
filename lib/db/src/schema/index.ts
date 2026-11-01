@@ -21,6 +21,7 @@ export * from "./recitation-log";
 export * from "./homework";
 export * from "./ayah-mistakes";
 export * from "./ayah-attempts";
+export * from "./ayah-notes";
 export * from "./telawa";
 export * from "./telawa-khatmah";
 export * from "./telawa-scope";

@@ -5,6 +5,23 @@
  * Quran Memorization Tracker API
  * OpenAPI spec version: 0.1.0
  */
+export interface AyahNote {
+  globalAyahNumber: number;
+  pageNumber: number;
+  /** Markdown subset: **bold** spans and lines starting with '- ' as bullets */
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AyahNoteInput {
+  /**
+   * @minLength 1
+   * @maxLength 10000
+   */
+  content: string;
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -1194,5 +1211,13 @@ export const GetMistakesType = {
 
 export type GetRecentActivityParams = {
 limit?: number;
+};
+
+export type ListAyahNotesParams = {
+/**
+ * @minimum 1
+ * @maximum 604
+ */
+pageNumber: number;
 };
 

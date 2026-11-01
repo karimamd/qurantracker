@@ -1217,5 +1217,37 @@
       "saveError": "تعذّر حفظ القاعدة.",
       "arrow": "←"
     }
+  },
+  "notes": {
+    "title": "ملاحظاتي",
+    "ayahSubtitle": "تأملاتك وتعليقاتك الخاصة على هذه الآية",
+    "pageTitle": "ملاحظاتي على هذه الصفحة",
+    "pageSubtitleCount_zero": "لا توجد ملاحظات",
+    "pageSubtitleCount_one": "ملاحظة واحدة",
+    "pageSubtitleCount_two": "ملاحظتان",
+    "pageSubtitleCount_few": "{{count}} ملاحظات",
+    "pageSubtitleCount_many": "{{count}} ملاحظة",
+    "pageSubtitleCount_other": "{{count}} ملاحظة",
+    "pageEmpty": "لا توجد ملاحظات على هذه الصفحة بعد. افتح آية وأضف ملاحظة في أسفل صفحة الآية.",
+    "hasNote": "محفوظة",
+    "placeholder": "اكتب تأملاتك أو فوائد من التفسير أو تذكيرات…",
+    "bold": "عريض",
+    "bullet": "قائمة نقطية",
+    "formatHint": "حدّد الكلمات واضغط «عريض»، أو ابدأ السطر بـ «- » لإضافة نقطة.",
+    "add": "إضافة ملاحظة",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "save": "حفظ الملاحظة",
+    "cancel": "إلغاء",
+    "saved": "تم حفظ الملاحظة",
+    "deleted": "تم حذف الملاحظة",
+    "saveFailed": "تعذّر حفظ الملاحظة",
+    "deleteFailed": "تعذّر حذف الملاحظة",
+    "deleteConfirm": "حذف هذه الملاحظة؟",
+    "loadError": "تعذّر تحميل الملاحظات",
+    "ayahLabel": "{{surah}} · الآية {{n}}",
+    "openAyah": "فتح الآية",
+    "updatedAt": "آخر تعديل {{date}}",
+    "tooLong": "الحد الأقصى للملاحظة {{max}} حرف"
   }
 }

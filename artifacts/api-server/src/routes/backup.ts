@@ -35,6 +35,7 @@ import {
   pageProgressTable,
   recitationLogTable,
   ayahMistakesTable,
+  ayahNotesTable,
   homeworkSessionsTable,
   homeworkItemsTable,
   telawaKhatmahTable,
@@ -45,6 +46,7 @@ import {
   rewardPrizesTable,
   rewardRulesTable,
   rewardRedemptionsTable,
+  AYAH_NOTE_MAX_LENGTH,
 } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
@@ -199,6 +201,14 @@ const AyahMistakeImport = z.object({
   resolvedAt: tsNullable.optional(),
 });
 
+const AyahNoteImport = z.object({
+  globalAyahNumber: z.number().int().min(1).max(6236),
+  pageNumber,
+  content: z.string().min(1).max(AYAH_NOTE_MAX_LENGTH),
+  createdAt: ts.optional(),
+  updatedAt: ts.optional(),
+});
+
 const HomeworkSessionImport = z.object({
   /** Old id from the source database — kept only to remap items. */
   id: z.number().int(),
@@ -272,12 +282,14 @@ const BackupSchema = z.object({
   rewardEvents: z.array(RewardEventImport).default([]),
   rewardPrizes: z.array(RewardPrizeImport).default([]),
   rewardRedemptions: z.array(RewardRedemptionImport).default([]),
+  // Optional for backward compatibility — older backups predate notes.
+  ayahNotes: z.array(AyahNoteImport).default([]),
 });
 
 router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
   const userId = req.userId!;
 
-  const [settings, pageProgress, recitationLog, ayahMistakes, homeworkSessions, homeworkItems, telawaKhatmah, telawaLog, telawaScopeCycle, telawaScopeLog, rewardEvents, rewardPrizes, rewardRedemptions, rewardRules] =
+  const [settings, pageProgress, recitationLog, ayahMistakes, homeworkSessions, homeworkItems, telawaKhatmah, telawaLog, telawaScopeCycle, telawaScopeLog, rewardEvents, rewardPrizes, rewardRedemptions, rewardRules, ayahNotes] =
     await Promise.all([
       getSettings(userId),
       db.select().from(pageProgressTable).where(eq(pageProgressTable.userId, userId)),
@@ -293,6 +305,7 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       db.select().from(rewardPrizesTable).where(eq(rewardPrizesTable.userId, userId)),
       db.select().from(rewardRedemptionsTable).where(eq(rewardRedemptionsTable.userId, userId)),
       db.select().from(rewardRulesTable).where(eq(rewardRulesTable.userId, userId)),
+      db.select().from(ayahNotesTable).where(eq(ayahNotesTable.userId, userId)),
     ]);
 
   const payload = {
@@ -421,6 +434,13 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       cost: r.cost,
       redeemedAt: r.redeemedAt,
     })),
+    ayahNotes: ayahNotes.map((r) => ({
+      globalAyahNumber: r.globalAyahNumber,
+      pageNumber: r.pageNumber,
+      content: r.content,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+    })),
   };
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -470,6 +490,7 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
       await tx.delete(homeworkItemsTable).where(eq(homeworkItemsTable.userId, userId));
       await tx.delete(homeworkSessionsTable).where(eq(homeworkSessionsTable.userId, userId));
       await tx.delete(ayahMistakesTable).where(eq(ayahMistakesTable.userId, userId));
+      await tx.delete(ayahNotesTable).where(eq(ayahNotesTable.userId, userId));
       await tx.delete(recitationLogTable).where(eq(recitationLogTable.userId, userId));
       await tx.delete(pageProgressTable).where(eq(pageProgressTable.userId, userId));
       await tx.delete(settingsTable).where(eq(settingsTable.userId, userId));
@@ -520,6 +541,22 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
             mistakeType: r.mistakeType,
             recitedAt: r.recitedAt,
             resolvedAt: r.resolvedAt ?? null,
+          })),
+        );
+      }
+
+      if (data.ayahNotes.length) {
+        // De-dup on the unique (user, ayah) key — a hand-edited file with
+        // two notes for the same ayah keeps the last one instead of failing.
+        const notesByAyah = new Map(data.ayahNotes.map((r) => [r.globalAyahNumber, r]));
+        await tx.insert(ayahNotesTable).values(
+          [...notesByAyah.values()].map((r) => ({
+            userId,
+            globalAyahNumber: r.globalAyahNumber,
+            pageNumber: r.pageNumber,
+            content: r.content,
+            createdAt: r.createdAt ?? new Date(),
+            updatedAt: r.updatedAt ?? r.createdAt ?? new Date(),
           })),
         );
       }
@@ -692,6 +729,7 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
         rewardEvents: data.rewardEvents.length,
         rewardPrizes: data.rewardPrizes.length,
         rewardRedemptions: data.rewardRedemptions.length,
+        ayahNotes: data.ayahNotes.length,
       };
     });
 

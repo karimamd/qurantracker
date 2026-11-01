@@ -20,6 +20,8 @@ tags:
     description: Recurring read-only Telawa rotation across all 604 pages
   - name: rewards
     description: Reward points, prizes, and redemptions
+  - name: notes
+    description: Personal per-ayah commentary and notes
 paths:
   /healthz:
     get:
@@ -1093,8 +1095,106 @@ paths:
         "404":
           description: Rule not found
 
+  /ayah-notes:
+    get:
+      operationId: listAyahNotes
+      tags: [notes]
+      summary: List the user's notes for every ayah on a Mushaf page, ordered by ayah
+      parameters:
+        - name: pageNumber
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 604
+      responses:
+        "200":
+          description: Notes on this page in ayah order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AyahNote"
+
+  /ayah-notes/{globalAyahNumber}:
+    put:
+      operationId: saveAyahNote
+      tags: [notes]
+      summary: Create or replace the user's note on an ayah
+      parameters:
+        - name: globalAyahNumber
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 6236
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AyahNoteInput"
+      responses:
+        "200":
+          description: The saved note
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AyahNote"
+    delete:
+      operationId: deleteAyahNote
+      tags: [notes]
+      summary: Delete the user's note on an ayah (no-op if there is none)
+      parameters:
+        - name: globalAyahNumber
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 6236
+      responses:
+        "204":
+          description: Deleted
+
 components:
   schemas:
+    AyahNote:
+      type: object
+      properties:
+        globalAyahNumber:
+          type: integer
+        pageNumber:
+          type: integer
+        content:
+          type: string
+          description: "Markdown subset: **bold** spans and lines starting with '- ' as bullets"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - globalAyahNumber
+        - pageNumber
+        - content
+        - createdAt
+        - updatedAt
+
+    AyahNoteInput:
+      type: object
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 10000
+      required:
+        - content
+
     HealthStatus:
       type: object
       properties:

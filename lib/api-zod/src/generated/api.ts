@@ -2558,3 +2558,67 @@ export const UpdateRewardRuleResponse = zod.object({
 export const DeleteRewardRuleParams = zod.object({
   id: zod.coerce.number(),
 });
+
+/**
+ * @summary List the user's notes for every ayah on a Mushaf page, ordered by ayah
+ */
+export const listAyahNotesQueryPageNumberMax = 604;
+
+export const ListAyahNotesQueryParams = zod.object({
+  pageNumber: zod.coerce.number().min(1).max(listAyahNotesQueryPageNumberMax),
+});
+
+export const ListAyahNotesResponseItem = zod.object({
+  globalAyahNumber: zod.number(),
+  pageNumber: zod.number(),
+  content: zod
+    .string()
+    .describe(
+      "Markdown subset: \*\*bold\*\* spans and lines starting with '- ' as bullets",
+    ),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+export const ListAyahNotesResponse = zod.array(ListAyahNotesResponseItem);
+
+/**
+ * @summary Create or replace the user's note on an ayah
+ */
+export const saveAyahNotePathGlobalAyahNumberMax = 6236;
+
+export const SaveAyahNoteParams = zod.object({
+  globalAyahNumber: zod.coerce
+    .number()
+    .min(1)
+    .max(saveAyahNotePathGlobalAyahNumberMax),
+});
+
+export const saveAyahNoteBodyContentMax = 10000;
+
+export const SaveAyahNoteBody = zod.object({
+  content: zod.string().min(1).max(saveAyahNoteBodyContentMax),
+});
+
+export const SaveAyahNoteResponse = zod.object({
+  globalAyahNumber: zod.number(),
+  pageNumber: zod.number(),
+  content: zod
+    .string()
+    .describe(
+      "Markdown subset: \*\*bold\*\* spans and lines starting with '- ' as bullets",
+    ),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete the user's note on an ayah (no-op if there is none)
+ */
+export const deleteAyahNotePathGlobalAyahNumberMax = 6236;
+
+export const DeleteAyahNoteParams = zod.object({
+  globalAyahNumber: zod.coerce
+    .number()
+    .min(1)
+    .max(deleteAyahNotePathGlobalAyahNumberMax),
+});

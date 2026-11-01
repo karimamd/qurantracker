@@ -1113,5 +1113,33 @@
       "saveError": "Couldn't save the rule.",
       "arrow": "→"
     }
+  },
+  "notes": {
+    "title": "My notes",
+    "ayahSubtitle": "Your personal commentary on this ayah",
+    "pageTitle": "My notes on this page",
+    "pageSubtitleCount_one": "{{count}} note",
+    "pageSubtitleCount_other": "{{count}} notes",
+    "pageEmpty": "No notes on this page yet. Open an ayah and add a note at the bottom of the Ayah view.",
+    "hasNote": "Saved",
+    "placeholder": "Write your reflection, tafsir notes or reminders…",
+    "bold": "Bold",
+    "bullet": "Bullet list",
+    "formatHint": "Select words and tap Bold, or start a line with \"- \" for a bullet.",
+    "add": "Add a note",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save note",
+    "cancel": "Cancel",
+    "saved": "Note saved",
+    "deleted": "Note deleted",
+    "saveFailed": "Couldn't save the note",
+    "deleteFailed": "Couldn't delete the note",
+    "deleteConfirm": "Delete this note?",
+    "loadError": "Couldn't load notes",
+    "ayahLabel": "{{surah}} · Ayah {{n}}",
+    "openAyah": "Open ayah",
+    "updatedAt": "Updated {{date}}",
+    "tooLong": "Notes can be at most {{max}} characters"
   }
 }
