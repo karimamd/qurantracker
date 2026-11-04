@@ -82,10 +82,12 @@ import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import GuestSavePrompt from "@/components/guest-save-prompt";
-import { OnboardingScopeSetup } from "@/components/onboarding-scope-setup";
+import { useAuth } from "@clerk/react";
+import { resolveIdentity } from "@/lib/ui-settings-cache";
+import { hasSeenScopeSetup } from "@/lib/scope-builder";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Map as MapIcon } from "lucide-react";
 import { readerUrl } from "@/lib/reader-url";
 import { SURAHS } from "@/lib/quran-ref";
 
@@ -95,44 +97,53 @@ const QUALITY_VALUES: Quality[] = ["excellent", "good", "hard", "relearn"];
 
 function OnboardingTrigger({ variant = "default" }: { variant?: "default" | "link" }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [, setLocation] = useLocation();
   if (variant === "link") {
     return (
-      <>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="text-sm font-medium text-primary hover:underline"
-          data-testid="onboarding-open-link"
-        >
-          {t("onboarding.openCta")}
-        </button>
-        <OnboardingScopeSetup open={open} onOpenChange={setOpen} />
-      </>
+      <button
+        type="button"
+        onClick={() => setLocation("/scope/setup")}
+        className="text-sm font-medium text-primary hover:underline"
+        data-testid="onboarding-open-link"
+      >
+        {t("onboarding.openCta")}
+      </button>
     );
   }
   return (
-    <>
-      <Button
-        type="button"
-        onClick={() => setOpen(true)}
-        size="sm"
-        className="gap-1.5"
-        data-testid="onboarding-open-button"
-      >
-        <Sparkles className="w-4 h-4" />
-        {t("onboarding.openCta")}
-      </Button>
-      <OnboardingScopeSetup open={open} onOpenChange={setOpen} />
-    </>
+    <Button
+      type="button"
+      onClick={() => setLocation("/scope/setup")}
+      size="sm"
+      className="gap-1.5"
+      data-testid="onboarding-open-button"
+    >
+      <Sparkles className="w-4 h-4" />
+      {t("onboarding.openCta")}
+    </Button>
   );
 }
 
+/**
+ * Empty-scope handling. The first time an identity reaches the dashboard
+ * with nothing in scope, send it straight to the scope builder (no button
+ * press). After that — e.g. the user skipped — show a dismissible banner.
+ */
 function OnboardingScopeAuto({ open: shouldShow }: { open: boolean }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [, setLocation] = useLocation();
+  const { userId, isLoaded } = useAuth();
   const [dismissed, setDismissed] = useState(false);
-  if (!shouldShow || dismissed) return null;
+  const identity = resolveIdentity(userId);
+  const seen = isLoaded && hasSeenScopeSetup(identity);
+
+  useEffect(() => {
+    if (shouldShow && isLoaded && !hasSeenScopeSetup(identity)) {
+      setLocation("/scope/setup?welcome=1", { replace: true });
+    }
+  }, [shouldShow, isLoaded, identity, setLocation]);
+
+  if (!shouldShow || dismissed || !seen) return null;
   return (
     <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-none" data-testid="onboarding-banner">
       <CardContent className="py-4 px-5 flex flex-wrap items-center gap-3 justify-between">
@@ -152,11 +163,10 @@ function OnboardingScopeAuto({ open: shouldShow }: { open: boolean }) {
           >
             {t("onboarding.skip")}
           </button>
-          <Button type="button" size="sm" onClick={() => setOpen(true)} className="gap-1.5" data-testid="onboarding-banner-cta">
+          <Button type="button" size="sm" onClick={() => setLocation("/scope/setup")} className="gap-1.5" data-testid="onboarding-banner-cta">
             {t("onboarding.openCta")}
           </Button>
         </div>
-        <OnboardingScopeSetup open={open} onOpenChange={setOpen} />
       </CardContent>
     </Card>
   );
@@ -1561,17 +1571,24 @@ export default function Dashboard() {
     <div className="space-y-5" data-testid="dashboard-page">
       <OnboardingScopeAuto open={showOnboardingCta} />
       <GuestSavePrompt />
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="text-2xl font-semibold">{t("dashboard.title")}</h2>
           <p className="text-sm text-muted-foreground mt-1">{t("dashboard.subtitle")}</p>
         </div>
-        {overview.streakDays > 0 && (
-          <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl" data-testid="streak-counter">
-            <Flame className="w-5 h-5 text-amber-500" />
-            <span className="text-sm font-semibold text-amber-700">{t("dashboard.streak", { count: overview.streakDays })}</span>
-          </div>
-        )}
+        <div className="flex items-center gap-2 shrink-0">
+          {overview.streakDays > 0 && (
+            <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl" data-testid="streak-counter">
+              <Flame className="w-5 h-5 text-amber-500" />
+              <span className="text-sm font-semibold text-amber-700">{t("dashboard.streak", { count: overview.streakDays })}</span>
+            </div>
+          )}
+          <Link href="/scope">
+            <Button variant="outline" size="sm" className="gap-1.5" data-testid="dashboard-my-scope">
+              <MapIcon className="w-4 h-4" /> {t("scopeView.title")}
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

@@ -921,6 +921,88 @@ export const RecordBatchRecitationResponse = zod.array(
 );
 
 /**
+ * Adds every listed page to the memorization scope and sets its status and last-recited date as a scope-setup baseline. Setup entries never earn rewards, never complete homework, and are not shown as recitation activity.
+
+ * @summary Set scope pages with per-page status and approximate last recitation date
+ */
+export const setupScopeBodyEntriesItemPageNumberMax = 604;
+
+export const setupScopeBodyEntriesMax = 604;
+
+export const SetupScopeBody = zod.object({
+  entries: zod
+    .array(
+      zod.object({
+        pageNumber: zod
+          .number()
+          .min(1)
+          .max(setupScopeBodyEntriesItemPageNumberMax),
+        quality: zod.enum(["excellent", "good", "hard", "relearn"]),
+        recitedAt: zod.coerce.date(),
+      }),
+    )
+    .min(1)
+    .max(setupScopeBodyEntriesMax),
+});
+
+export const SetupScopeResponseItem = zod.object({
+  pageNumber: zod.number(),
+  name: zod
+    .string()
+    .describe("Display name (customName if set, otherwise defaultName)"),
+  defaultName: zod
+    .string()
+    .describe("First 6 words of the ayah this page begins with"),
+  customName: zod
+    .string()
+    .nullable()
+    .describe("User-set custom name overriding defaultName"),
+  juzNumber: zod.number(),
+  rob3Number: zod.number(),
+  surahs: zod.string(),
+  inScope: zod.boolean(),
+  quality: zod
+    .union([
+      zod.literal("excellent"),
+      zod.literal("good"),
+      zod.literal("hard"),
+      zod.literal("relearn"),
+      zod.literal(null),
+    ])
+    .nullable(),
+  mistakes: zod.number().nullable(),
+  lastRecited: zod.coerce.date().nullable(),
+  dueDate: zod.coerce.date().nullable(),
+  daysSinceRecited: zod.number().nullable(),
+  daysUntilDue: zod.number().nullable(),
+  status: zod.enum([
+    "overdue",
+    "due_soon",
+    "on_track",
+    "not_started",
+    "out_of_scope",
+  ]),
+  effectiveQuality: zod
+    .union([
+      zod.literal("excellent"),
+      zod.literal("good"),
+      zod.literal("hard"),
+      zod.literal("relearn"),
+      zod.literal(null),
+    ])
+    .nullable()
+    .describe(
+      "Display-only quality after auto-downgrade. Drops one level (excellent → good → hard → relearn) for every full 14 days a page is overdue. Equals quality when the page is not overdue. Does NOT affect history, due date, or status.",
+    ),
+  qualityDowngrades: zod
+    .number()
+    .describe(
+      "Number of 14-day overdue periods that have downgraded the quality (0 when not overdue, capped so effectiveQuality does not pass relearn).",
+    ),
+});
+export const SetupScopeResponse = zod.array(SetupScopeResponseItem);
+
+/**
  * @summary Add pages to memorization scope
  */
 export const AddToScopeBody = zod.object({

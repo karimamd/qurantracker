@@ -214,7 +214,8 @@ async function computePages(userId: string) {
     isScopeSetup: recitationLogTable.isScopeSetup,
   }).from(recitationLogTable)
     .where(eq(recitationLogTable.userId, userId))
-    .orderBy(recitationLogTable.pageNumber, sql`${recitationLogTable.recitedAt} desc`, sql`${recitationLogTable.id} desc`);
+    // Latest *written* log decides: a re-run setup may be backdated before a real recitation.
+    .orderBy(recitationLogTable.pageNumber, sql`${recitationLogTable.id} desc`);
   const setupPages = new Set(latest.filter(r => r.isScopeSetup).map(r => r.pageNumber));
   const inScope = rows.map(enrichPageProgress).filter(p => p.inScope && !setupPages.has(p.pageNumber));
   const onTrack = inScope.filter(p => p.status === "on_track").length;

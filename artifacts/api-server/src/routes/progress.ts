@@ -55,6 +55,8 @@ import {
   RenamePageResponse,
   RecordBatchRecitationBody,
   RecordBatchRecitationResponse,
+  SetupScopeBody,
+  SetupScopeResponse,
   AddToScopeBody,
   AddToScopeResponse,
   RemoveFromScopeBody,
@@ -113,8 +115,9 @@ router.get("/progress/overview", async (req, res): Promise<void> => {
   const now = new Date();
   let streakDays = 0;
   if (allPages.length > 0) {
+    // Scope-setup baselines are backdated estimates, not real recitations.
     const logs = await db.select().from(recitationLogTable)
-      .where(eq(recitationLogTable.userId, userId))
+      .where(and(eq(recitationLogTable.userId, userId), eq(recitationLogTable.isScopeSetup, false)))
       .orderBy(desc(recitationLogTable.recitedAt));
     if (logs.length > 0) {
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1015,6 +1018,89 @@ router.post("/progress/recite-batch", async (req, res): Promise<void> => {
   res.json(RecordBatchRecitationResponse.parse(results));
 });
 
+/**
+ * Scope setup with a per-page baseline. Each entry carries its own status and
+ * approximate last-recited date, so a new user's schedule immediately spreads
+ * across overdue / due soon / on track. Baselines are logged with
+ * isScopeSetup=true: excluded from rewards, homework, streaks and activity.
+ */
+router.post("/progress/scope-setup", async (req, res): Promise<void> => {
+  const userId = req.userId!;
+  const parsed = SetupScopeBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const now = new Date();
+  // Last entry per page wins; the client already resolved overlaps.
+  const byPage = new Map<number, { quality: string; recitedAt: Date }>();
+  for (const entry of parsed.data.entries) {
+    if (entry.pageNumber < 1 || entry.pageNumber > TOTAL_PAGES) continue;
+    const at = new Date(entry.recitedAt);
+    if (Number.isNaN(at.getTime())) continue;
+    byPage.set(entry.pageNumber, {
+      quality: entry.quality,
+      recitedAt: at > now ? now : at,
+    });
+  }
+  if (byPage.size === 0) {
+    res.json(SetupScopeResponse.parse([]));
+    return;
+  }
+
+  const settings = await getSettings(userId);
+  const groups = new Map<string, { quality: string; recitedAt: Date; pages: number[] }>();
+  for (const [pageNumber, v] of byPage) {
+    const key = `${v.quality}|${v.recitedAt.toISOString()}`;
+    const g = groups.get(key) ?? { quality: v.quality, recitedAt: v.recitedAt, pages: [] };
+    g.pages.push(pageNumber);
+    groups.set(key, g);
+  }
+
+  const pageNumbers = [...byPage.keys()];
+  const updatedRows = await db.transaction(async (tx) => {
+    await tx.insert(pageProgressTable)
+      .values(pageNumbers.map(pageNumber => ({ userId, pageNumber })))
+      .onConflictDoNothing();
+    const rows: (typeof pageProgressTable.$inferSelect)[] = [];
+    for (const g of groups.values()) {
+      const dueDate = calculateDueDate(g.recitedAt, g.quality, settings);
+      const updated = await tx
+        .update(pageProgressTable)
+        .set({
+          quality: g.quality,
+          mistakes: null,
+          lastRecited: g.recitedAt,
+          dueDate,
+          inScope: true,
+        })
+        .where(and(eq(pageProgressTable.userId, userId), inArray(pageProgressTable.pageNumber, g.pages)))
+        .returning();
+      rows.push(...updated);
+      await tx.insert(recitationLogTable).values(
+        g.pages.map(pageNumber => ({
+          userId,
+          pageNumber,
+          quality: g.quality,
+          mistakes: null,
+          recitedAt: g.recitedAt,
+          dueDate,
+          isScopeSetup: true,
+        })),
+      );
+    }
+    return rows;
+  });
+
+  await syncRewardRules(userId);
+
+  const results = updatedRows
+    .sort((a, b) => a.pageNumber - b.pageNumber)
+    .map(enrichPageProgress);
+  res.json(SetupScopeResponse.parse(results));
+});
+
 router.post("/progress/scope", async (req, res): Promise<void> => {
   const userId = req.userId!;
   const parsed = AddToScopeBody.safeParse(req.body);
@@ -1087,7 +1173,11 @@ router.get("/progress/daily-chart", async (req, res): Promise<void> => {
       pages: sql<number>`COUNT(DISTINCT ${recitationLogTable.pageNumber})`.as("pages"),
     })
     .from(recitationLogTable)
-    .where(and(eq(recitationLogTable.userId, userId), gte(recitationLogTable.recitedAt, since)))
+    .where(and(
+      eq(recitationLogTable.userId, userId),
+      gte(recitationLogTable.recitedAt, since),
+      eq(recitationLogTable.isScopeSetup, false),
+    ))
     .groupBy(sql`DATE(${recitationLogTable.recitedAt} AT TIME ZONE 'UTC')`)
     .orderBy(sql`DATE(${recitationLogTable.recitedAt} AT TIME ZONE 'UTC')`);
 
@@ -1239,7 +1329,7 @@ router.get("/progress/activity", async (req, res): Promise<void> => {
   const logs = await db
     .select()
     .from(recitationLogTable)
-    .where(eq(recitationLogTable.userId, userId))
+    .where(and(eq(recitationLogTable.userId, userId), eq(recitationLogTable.isScopeSetup, false)))
     .orderBy(desc(recitationLogTable.recitedAt))
     .limit(limit);
 

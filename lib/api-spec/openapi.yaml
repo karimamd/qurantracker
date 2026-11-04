@@ -275,6 +275,33 @@ paths:
                 items:
                   $ref: "#/components/schemas/PageProgress"
 
+  /progress/scope-setup:
+    post:
+      operationId: setupScope
+      tags: [progress]
+      summary: Set scope pages with per-page status and approximate last recitation date
+      description: >
+        Adds every listed page to the memorization scope and sets its status and
+        last-recited date as a scope-setup baseline. Setup entries never earn
+        rewards, never complete homework, and are not shown as recitation activity.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScopeSetupBody"
+      responses:
+        "200":
+          description: Updated pages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PageProgress"
+        "400":
+          description: Invalid body
+
   /progress/scope:
     post:
       operationId: addToScope
@@ -2200,6 +2227,36 @@ components:
       required:
         - pageNumbers
         - quality
+
+    ScopeSetupEntry:
+      type: object
+      properties:
+        pageNumber:
+          type: integer
+          minimum: 1
+          maximum: 604
+        quality:
+          type: string
+          enum: [excellent, good, hard, relearn]
+        recitedAt:
+          type: string
+          format: date-time
+      required:
+        - pageNumber
+        - quality
+        - recitedAt
+
+    ScopeSetupBody:
+      type: object
+      properties:
+        entries:
+          type: array
+          minItems: 1
+          maxItems: 604
+          items:
+            $ref: "#/components/schemas/ScopeSetupEntry"
+      required:
+        - entries
 
     ScopeBody:
       type: object

@@ -58,6 +58,7 @@ import type {
   RewardsSummary,
   Rob3ProgressItem,
   ScopeBody,
+  ScopeSetupBody,
   Settings,
   StartKhatmahBody,
   SurahDetail,
@@ -1149,6 +1150,94 @@ export const useRecordBatchRecitation = <
   TContext
 > => {
   return useMutation(getRecordBatchRecitationMutationOptions(options));
+};
+
+/**
+ * Adds every listed page to the memorization scope and sets its status and last-recited date as a scope-setup baseline. Setup entries never earn rewards, never complete homework, and are not shown as recitation activity.
+
+ * @summary Set scope pages with per-page status and approximate last recitation date
+ */
+export const getSetupScopeUrl = () => {
+  return `/api/progress/scope-setup`;
+};
+
+export const setupScope = async (
+  scopeSetupBody: ScopeSetupBody,
+  options?: RequestInit,
+): Promise<PageProgress[]> => {
+  return customFetch<PageProgress[]>(getSetupScopeUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(scopeSetupBody),
+  });
+};
+
+export const getSetupScopeMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setupScope>>,
+    TError,
+    { data: BodyType<ScopeSetupBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setupScope>>,
+  TError,
+  { data: BodyType<ScopeSetupBody> },
+  TContext
+> => {
+  const mutationKey = ["setupScope"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setupScope>>,
+    { data: BodyType<ScopeSetupBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return setupScope(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetupScopeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setupScope>>
+>;
+export type SetupScopeMutationBody = BodyType<ScopeSetupBody>;
+export type SetupScopeMutationError = ErrorType<void>;
+
+/**
+ * @summary Set scope pages with per-page status and approximate last recitation date
+ */
+export const useSetupScope = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setupScope>>,
+    TError,
+    { data: BodyType<ScopeSetupBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof setupScope>>,
+  TError,
+  { data: BodyType<ScopeSetupBody> },
+  TContext
+> => {
+  return useMutation(getSetupScopeMutationOptions(options));
 };
 
 /**

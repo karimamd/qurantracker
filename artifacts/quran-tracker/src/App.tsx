@@ -64,6 +64,8 @@ import HomeworkDetail from "@/pages/homework-detail";
 import MistakesPage from "@/pages/mistakes";
 import SettingsPage from "@/pages/settings-page";
 import Welcome from "@/pages/welcome";
+import ScopeSetupPage from "@/pages/scope-setup";
+import ScopeViewPage from "@/pages/scope-view";
 import NotFound from "@/pages/not-found";
 import { isGuestMode } from "@/lib/guest-mode";
 import { queryClient } from "@/lib/query-client";
@@ -259,6 +261,8 @@ function ProtectedApp() {
         <Switch>
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/welcome">{() => <Welcome withAuthChrome={false} />}</Route>
+          <Route path="/scope/setup" component={ScopeSetupPage} />
+          <Route path="/scope" component={ScopeViewPage} />
           <Route path="/juz" component={JuzList} />
           <Route path="/juz/:id" component={JuzDetail} />
           <Route path="/rub" component={Rob3List} />

@@ -412,7 +412,9 @@ export default function Welcome({ withAuthChrome }: WelcomeProps) {
 
   const handleTryAsGuest = () => {
     enterGuestMode();
-    setLocation("/dashboard");
+    // New guests land straight on the scope builder (it hands off to the
+    // dashboard itself, or immediately if this guest already has a scope).
+    setLocation("/scope/setup?welcome=1");
   };
 
   const features: FeatureSection[] = [

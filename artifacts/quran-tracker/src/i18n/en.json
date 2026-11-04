@@ -19,7 +19,8 @@
     "settings": "Settings",
     "rewards": "Rewards",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "scope": "My scope"
   },
   "auth": {
     "signIn": "Sign in",
@@ -1141,5 +1142,84 @@
     "openAyah": "Open ayah",
     "updatedAt": "Updated {{date}}",
     "tooLong": "Notes can be at most {{max}} characters"
+  },
+  "scopeSetup": {
+    "editTitle": "Add or update your scope",
+    "pickSubtitle": "Step 1: choose what you've memorized. Add as many surahs, juz, rub's or page ranges as you like.",
+    "detailsSubtitle": "Step 2: for each item, pick how well you know it and roughly when you last recited it.",
+    "steps": "Setup steps",
+    "step": {
+      "pick": "Choose",
+      "details": "Status & last review"
+    },
+    "tabs": {
+      "surah": "Surah",
+      "juz": "Juz",
+      "rub": "Rub'",
+      "pages": "Pages"
+    },
+    "surah": "Surah",
+    "rubShort": "Rub' {{rub}}",
+    "rubTitle": "Rub' {{rub}} · Juz {{juz}}",
+    "pagesTitle": "Pages {{start}}–{{end}}",
+    "pageTitle": "Page {{page}}",
+    "pageCount_one": "1 page (p. {{start}})",
+    "pageCount_other": "{{count}} pages (p. {{start}}–{{end}})",
+    "pagesHint": "Enter a range (1–604), or just a 'From' page for a single page. Each range becomes its own item.",
+    "selectionSummary_one": "1 item · {{pages}} pages",
+    "selectionSummary_other": "{{count}} items · {{pages}} pages",
+    "next": "Next",
+    "back": "Back",
+    "applyAll": "Set all items at once",
+    "statusLabel": "How well do you know it?",
+    "recencyLabel": "Last time you recited it",
+    "recency": {
+      "days": "Last few days",
+      "week": "About a week",
+      "month": "About a month",
+      "months3": "3+ months"
+    },
+    "addMore": "Add another item",
+    "overlapTitle_one": "1 page is in more than one item",
+    "overlapTitle_other": "{{count}} pages are in more than one item",
+    "overlapBody": "Which one should those pages follow?",
+    "overlap": {
+      "recent": "Most recent date",
+      "recentHint": "Use the item you recited most recently",
+      "best": "Best status",
+      "bestHint": "Use the item you know best"
+    },
+    "previewTitle": "Your dashboard will start with",
+    "alreadyInScope_one": "1 of these pages is already in your scope — its status and date will be updated.",
+    "alreadyInScope_other": "{{count}} of these pages are already in your scope — their status and dates will be updated.",
+    "save_one": "Save 1 page to my scope",
+    "save_other": "Save {{count}} pages to my scope",
+    "savedToast_one": "1 page saved to your scope",
+    "savedToast_other": "{{count}} pages saved to your scope",
+    "remove": "Remove"
+  },
+  "scopeView": {
+    "title": "My scope",
+    "subtitle_one": "1 page in scope · {{pct}}% of the Quran",
+    "subtitle_other": "{{count}} pages in scope · {{pct}}% of the Quran",
+    "edit": "Edit",
+    "doneEditing": "Done",
+    "add": "Add items",
+    "mode": {
+      "schedule": "Schedule",
+      "status": "Status"
+    },
+    "notStarted": "Not started",
+    "notInScope": "Not in scope",
+    "editHint": "Tap pages (or a juz label) to select them, then remove them or update their status.",
+    "juzShort": "J{{juz}}",
+    "surahsTitle": "Surahs in your scope",
+    "removedToast_one": "Removed 1 page from your scope",
+    "removedToast_other": "Removed {{count}} pages from your scope",
+    "selected_one": "1 page selected",
+    "selected_other": "{{count}} pages selected",
+    "updateStatus": "Update status",
+    "remove_one": "Remove 1",
+    "remove_other": "Remove {{count}}"
   }
 }

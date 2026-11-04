@@ -20,3 +20,4 @@
 - [Rewards rules ledger](rewards-rules-ledger.md) — points come from user rules; today-only upserts, frozen past, once-goals never revoked; sync after every metric-changing action.
 - [Ordered reading goals](ordered-reading-goals.md) — scope and Telawa goals count only the moving next page, ensuring coverage and freshness; early reads get no deferred credit.
 - [Radix RTL & dialog scrolling](radix-rtl-and-onboarding-scroll.md) — Radix defaults to ltr (pass dir); ScrollArea in max-h dialogs never scrolls; dir=auto list quirk; CDP testing tips.
+- [Scope-setup baselines](scope-setup-baselines.md) — backdated isScopeSetup logs are never activity; filter them from streak/charts/feed; use id order for latest-write checks.

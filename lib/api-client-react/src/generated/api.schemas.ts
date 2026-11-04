@@ -807,6 +807,34 @@ export interface BatchRecitationBody {
   recitedAt?: string;
 }
 
+export type ScopeSetupEntryQuality = typeof ScopeSetupEntryQuality[keyof typeof ScopeSetupEntryQuality];
+
+
+export const ScopeSetupEntryQuality = {
+  excellent: 'excellent',
+  good: 'good',
+  hard: 'hard',
+  relearn: 'relearn',
+} as const;
+
+export interface ScopeSetupEntry {
+  /**
+   * @minimum 1
+   * @maximum 604
+   */
+  pageNumber: number;
+  quality: ScopeSetupEntryQuality;
+  recitedAt: string;
+}
+
+export interface ScopeSetupBody {
+  /**
+   * @minItems 1
+   * @maxItems 604
+   */
+  entries: ScopeSetupEntry[];
+}
+
 export interface ScopeBody {
   pageNumbers: number[];
 }
@@ -1160,7 +1188,7 @@ export type TelawaHomeworkAyahCorrectness = {
   correctAyahs: number;
   /** Global ayah number of the first ayah that is not correct, or null if all are correct. */
   firstIncorrectAyahNumber: number | null;
-} | null;
+} | null
 
 /**
  * Homework reading-goal progress across active homework pages.
