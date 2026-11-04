@@ -262,7 +262,7 @@ export default function ScopeSetupPage() {
                 onChange={e => setSurahSearch(e.target.value)}
                 data-testid="scope-surah-search"
               />
-              <ul className="divide-y rounded-md border">
+              <ul className="max-h-[min(40dvh,24rem)] overflow-y-auto overscroll-contain divide-y rounded-md border">
                 {filteredSurahs.map(s => (
                   <PickRow
                     key={s.number}
@@ -284,7 +284,7 @@ export default function ScopeSetupPage() {
             </TabsContent>
 
             <TabsContent value="juz" className="mt-3">
-              <ul className="divide-y rounded-md border">
+              <ul className="max-h-[min(40dvh,24rem)] overflow-y-auto overscroll-contain divide-y rounded-md border">
                 {JUZ_RANGES.map(j => (
                   <PickRow
                     key={j.juz}
@@ -299,7 +299,7 @@ export default function ScopeSetupPage() {
               </ul>
             </TabsContent>
 
-            <TabsContent value="rub" className="mt-3 space-y-3">
+            <TabsContent value="rub" className="mt-3 max-h-[min(40dvh,24rem)] overflow-y-auto overscroll-contain space-y-3">
               {JUZ_RANGES.map(j => (
                 <div key={j.juz}>
                   <div className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1.5">
