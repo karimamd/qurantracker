@@ -1196,7 +1196,38 @@
     "save_other": "Save {{count}} pages to my scope",
     "savedToast_one": "1 page saved to your scope",
     "savedToast_other": "{{count}} pages saved to your scope",
-    "remove": "Remove"
+    "remove": "Remove",
+    "schedule": {
+      "lastRecited": "Last recited",
+      "interval": "{{quality}} interval",
+      "dueDate": "Next due",
+      "days_one": "1 day",
+      "days_other": "{{count}} days",
+      "dueIn_one": "due in 1 day",
+      "dueIn_other": "due in {{count}} days",
+      "dueToday": "due today",
+      "overdueBy_one": "was due 1 day ago",
+      "overdueBy_other": "was due {{count}} days ago",
+      "status": {
+        "overdue": "Overdue",
+        "due_soon": "Due soon",
+        "on_track": "On track"
+      },
+      "overridden_one": "1 page here follows another item because of the overlap choice below.",
+      "overridden_other": "{{count}} pages here follow another item because of the overlap choice below."
+    },
+    "how": {
+      "title": "How your due dates work",
+      "formula": "Each status has a review interval. Your next due date = the day you last recited it + the interval for its status:",
+      "overdue": "the due date has passed; review it first",
+      "due_soon": "due within the next {{days}} days",
+      "on_track": "due in more than {{days}} days",
+      "afterwards": "Every time you recite a page later, you rate it again and its due date restarts from that day. You can change the intervals any time in Settings."
+    },
+    "example": {
+      "pickNote": "We've added Al-Fatiha to start, since most Muslims recite it every day in prayer. Add what else you've memorized, or remove it.",
+      "itemNote": "Example: you recite Al-Fatiha in every prayer, so it's set to Excellent and the most recent date. Change it if that's not right for you."
+    }
   },
   "scopeView": {
     "title": "My scope",

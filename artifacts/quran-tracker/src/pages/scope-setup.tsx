@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FirstAyahPreview } from "@/components/first-ayah-preview";
 import { Rob3FirstAyahPreview } from "@/components/rob3-first-ayah-preview";
+import { ScheduleEquation, ScheduleHowItWorks } from "@/components/scope-schedule-explainer";
 import { useToast } from "@/hooks/use-toast";
 import { SURAHS, JUZ_RANGES, getRob3Range, ROB3S_PER_JUZ } from "@/lib/quran-ref";
 import { qualityStyle, type Quality } from "@/lib/quality";
@@ -37,6 +38,7 @@ import {
   countOverlapPages,
   itemId,
   itemPageRange,
+  itemPages,
   markScopeSetupSeen,
   previewStatus,
   resolvePages,
@@ -46,13 +48,26 @@ import {
   type ScopeItemKind,
   type ScheduleStatus,
 } from "@/lib/scope-builder";
-import { ArrowLeft, ArrowRight, BookOpen, Check, Info, Layers, Plus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, Info, Layers, Plus, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Step = "pick" | "details";
 
 const DEFAULT_QUALITY: Quality = "good";
 const DEFAULT_RECENCY: Recency = "week";
+
+/**
+ * Onboarding starts with Al-Fatihah pre-added as a worked example: nearly
+ * every Muslim recites it daily in prayer, so Excellent + most recent date
+ * is a safe default that demonstrates how the due date is calculated.
+ */
+const FATIHAH_EXAMPLE: ScopeItem = {
+  id: itemId("surah", 1),
+  kind: "surah",
+  ref: 1,
+  quality: "excellent",
+  recency: "days",
+};
 
 export default function ScopeSetupPage() {
   const { t, i18n } = useTranslation();
@@ -69,8 +84,9 @@ export default function ScopeSetupPage() {
   // "/scope/setup?pages=1-20,31" (from My Scope edit) preselects page ranges
   // and opens straight on the details step.
   const [initialItems] = useState<ScopeItem[]>(() => parsePagesParam(new URLSearchParams(search).get("pages")));
+  const [startItems] = useState<ScopeItem[]>(() => (initialItems.length === 0 && welcome ? [FATIHAH_EXAMPLE] : initialItems));
   const [step, setStep] = useState<Step>(initialItems.length > 0 ? "details" : "pick");
-  const [items, setItems] = useState<ScopeItem[]>(initialItems);
+  const [items, setItems] = useState<ScopeItem[]>(startItems);
   const [rule, setRule] = useState<OverlapRule>("recent");
   const [surahSearch, setSurahSearch] = useState("");
   const [pageStart, setPageStart] = useState("");
@@ -185,6 +201,16 @@ export default function ScopeSetupPage() {
     }
   };
 
+  /** Pages of an item whose final status/date comes from another overlapping item. */
+  const overriddenCount = (item: ScopeItem) => {
+    let n = 0;
+    for (const p of itemPages(item)) {
+      const r = resolved.get(p);
+      if (r && (r.quality !== item.quality || r.recency !== item.recency)) n++;
+    }
+    return n;
+  };
+
   const itemSubtitle = (item: ScopeItem) => {
     const [s, e] = itemPageRange(item);
     return t("scopeSetup.pageCount", { count: e - s + 1, start: s, end: e });
@@ -239,9 +265,17 @@ export default function ScopeSetupPage() {
       </ol>
 
       {welcome && step === "pick" && (
-        <div className="flex rounded-lg border bg-muted/30 p-3 text-sm gap-2">
-          <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-          <p className="text-muted-foreground">{t("onboarding.scopeMeaning")}</p>
+        <div className="rounded-lg border bg-muted/30 p-3 text-sm space-y-2">
+          <div className="flex gap-2">
+            <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+            <p className="text-muted-foreground">{t("onboarding.scopeMeaning")}</p>
+          </div>
+          {selectedIds.has(FATIHAH_EXAMPLE.id) && (
+            <div className="flex gap-2" data-testid="scope-fatihah-note">
+              <Sparkles className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+              <p className="text-muted-foreground">{t("scopeSetup.example.pickNote")}</p>
+            </div>
+          )}
         </div>
       )}
 
@@ -384,7 +418,7 @@ export default function ScopeSetupPage() {
           )}
 
           <ul className="space-y-3" data-testid="scope-items">
-            {items.map(item => (
+            {items.map((item, index) => (
               <li key={item.id} className="rounded-lg border bg-card p-3 space-y-3" data-testid={`scope-item-${item.id}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -409,6 +443,22 @@ export default function ScopeSetupPage() {
                   <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{t("scopeSetup.recencyLabel")}</p>
                   <RecencyChips value={item.recency} onPick={r => updateItem(item.id, { recency: r })} testPrefix={`scope-item-recency-${item.id}`} />
                 </div>
+                {welcome && item.id === FATIHAH_EXAMPLE.id && (
+                  <p className="flex gap-1.5 text-xs text-muted-foreground" data-testid="scope-fatihah-example">
+                    <Sparkles className="w-3.5 h-3.5 text-primary shrink-0 mt-px" />
+                    {t("scopeSetup.example.itemNote")}
+                  </p>
+                )}
+                {settings && (
+                  <ScheduleEquation
+                    quality={item.quality}
+                    recency={item.recency}
+                    settings={settings}
+                    overriddenPages={overriddenCount(item)}
+                    testId={`scope-item-schedule-${item.id}`}
+                  />
+                )}
+                {index === 0 && settings && <ScheduleHowItWorks settings={settings} />}
               </li>
             ))}
           </ul>

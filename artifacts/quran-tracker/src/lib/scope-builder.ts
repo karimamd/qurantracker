@@ -117,19 +117,43 @@ export interface IntervalSettings {
 
 export type ScheduleStatus = "overdue" | "due_soon" | "on_track";
 
-/** Mirrors the server's calculateDueDate + enrichPageProgress status rules. */
-export function previewStatus(page: ResolvedPage, settings: IntervalSettings, now: Date = new Date()): ScheduleStatus {
-  const interval =
-    page.quality === "excellent" ? settings.excellentDays
-    : page.quality === "good" ? settings.goodDays
-    : page.quality === "hard" ? settings.hardDays
+/** Pages due within this many days count as "due soon" (server rule). */
+export const DUE_SOON_DAYS = 3;
+
+export function intervalDays(quality: Quality, settings: IntervalSettings): number {
+  return quality === "excellent" ? settings.excellentDays
+    : quality === "good" ? settings.goodDays
+    : quality === "hard" ? settings.hardDays
     : settings.relearnDays;
+}
+
+export interface SchedulePreview {
+  recitedAt: Date;
+  intervalDays: number;
+  dueDate: Date;
+  status: ScheduleStatus;
+  /** Negative when overdue (whole days, floored like the server). */
+  daysUntilDue: number;
+}
+
+/**
+ * Mirrors the server's calculateDueDate + enrichPageProgress status rules:
+ * due = last recited + interval for the status; overdue once due has passed,
+ * due soon within DUE_SOON_DAYS, otherwise on track.
+ */
+export function previewSchedule(page: ResolvedPage, settings: IntervalSettings, now: Date = new Date()): SchedulePreview {
+  const interval = intervalDays(page.quality, settings);
   const recitedAt = recencyToDate(page.recency, now);
-  const due = new Date(recitedAt);
-  due.setDate(due.getDate() + interval);
-  if (due <= now) return "overdue";
-  const daysUntilDue = Math.floor((due.getTime() - now.getTime()) / (24 * 60 * 60 * 1000));
-  return daysUntilDue <= 3 ? "due_soon" : "on_track";
+  const dueDate = new Date(recitedAt);
+  dueDate.setDate(dueDate.getDate() + interval);
+  const daysUntilDue = Math.floor((dueDate.getTime() - now.getTime()) / (24 * 60 * 60 * 1000));
+  const status: ScheduleStatus =
+    dueDate <= now ? "overdue" : daysUntilDue <= DUE_SOON_DAYS ? "due_soon" : "on_track";
+  return { recitedAt, intervalDays: interval, dueDate, status, daysUntilDue };
+}
+
+export function previewStatus(page: ResolvedPage, settings: IntervalSettings, now: Date = new Date()): ScheduleStatus {
+  return previewSchedule(page, settings, now).status;
 }
 
 export function buildEntries(resolved: Map<number, ResolvedPage>, now: Date = new Date()) {
