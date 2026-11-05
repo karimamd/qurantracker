@@ -125,15 +125,24 @@ router.get("/progress/day-goal", async (req, res): Promise<void> => {
       .from(rewardEventsTable)
       .where(and(eq(rewardEventsTable.userId, userId), gte(rewardEventsTable.earnedAt, todayStart))),
     db
-      .select({ id: rewardRulesTable.id })
+      .select({ id: rewardRulesTable.id, metric: rewardRulesTable.metric })
       .from(rewardRulesTable)
-      .where(and(eq(rewardRulesTable.userId, userId), eq(rewardRulesTable.metric, "dayGoalReached"))),
+      .where(and(
+        eq(rewardRulesTable.userId, userId),
+        inArray(rewardRulesTable.metric, ["dayGoalReached", "telawaGoalReached", "scopeGoalReached"]),
+      )),
   ]);
-  const bonusKeys = new Set(bonusRules.map(r => ruleMetricKey(r.id)));
+  // Event metric (rule:<id>, or the pre-rules legacy "telawaGoal") → goal metric.
+  const goalMetricByEvent = new Map<string, string>(bonusRules.map(r => [ruleMetricKey(r.id), r.metric]));
+  goalMetricByEvent.set("telawaGoal", "telawaGoalReached");
+  const bonusFor = (metric: string) =>
+    events.filter(e => goalMetricByEvent.get(e.metric) === metric).reduce((sum, e) => sum + e.points, 0);
   const todayPoints = events.reduce((sum, e) => sum + e.points, 0);
-  const bonusPoints = events.filter(e => bonusKeys.has(e.metric)).reduce((sum, e) => sum + e.points, 0);
+  const bonusPoints = bonusFor("dayGoalReached");
+  const trackMetric: Record<string, string | null> = { telawa: "telawaGoalReached", scope: "scopeGoalReached", homework: null };
+  const tracks = goal.tracks.map(t => ({ ...t, bonusPoints: trackMetric[t.key] ? bonusFor(trackMetric[t.key]!) : 0 }));
 
-  res.json(GetDayGoalResponse.parse({ ...goal, todayPoints, bonusPoints }));
+  res.json(GetDayGoalResponse.parse({ ...goal, tracks, todayPoints, bonusPoints }));
 });
 
 router.get("/progress/overview", async (req, res): Promise<void> => {

@@ -1222,6 +1222,8 @@ export interface DayGoalTrack {
   done: number;
   /** The next page in line on this track, if any. */
   nextPage: number | null;
+  /** Today's points from rules on this track's goal-reached metric (telawaGoalReached / scopeGoalReached; always 0 for homework). */
+  bonusPoints: number;
 }
 
 /**

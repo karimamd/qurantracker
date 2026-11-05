@@ -2377,6 +2377,11 @@ export const GetDayGoalResponse = zod.object({
         .number()
         .nullable()
         .describe("The next page in line on this track, if any."),
+      bonusPoints: zod
+        .number()
+        .describe(
+          "Today's points from rules on this track's goal-reached metric (telawaGoalReached \/ scopeGoalReached; always 0 for homework).",
+        ),
     }),
   ),
   nextTrack: zod

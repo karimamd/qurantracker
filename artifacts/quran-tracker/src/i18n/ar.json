@@ -1463,9 +1463,30 @@
       "chartLabel": "تقدّم هدف اليوم: {{done}} من {{goal}} صفحة"
     },
     "toast": {
-      "title": "تحقّق هدف اليوم!",
-      "points": "أنجزت {{goal}} صفحة. +{{points}} نقطة اليوم.",
-      "pointsWithBonus": "أنجزت {{goal}} صفحة. +{{points}} نقطة اليوم: {{activity}} للقراءة والتسميع + {{bonus}} مكافأة هدف اليوم."
+      "title": {
+        "day": "تحقّق هدف اليوم!",
+        "telawa": "تحقّق هدف الختمة اليومي!",
+        "scope": "تحقّق هدف قراءة المقرّر!",
+        "multiple": "تحقّقت أهدافك!"
+      },
+      "goalName": {
+        "day": "هدف اليوم",
+        "telawa": "هدف الختمة اليومي",
+        "scope": "هدف قراءة المقرّر"
+      },
+      "pagesDone": "أنجزت {{done}} من {{goal}} صفحة.",
+      "pointsToday_zero": "+{{count}} نقطة اليوم",
+      "pointsToday_one": "+نقطة واحدة اليوم",
+      "pointsToday_two": "+نقطتان اليوم",
+      "pointsToday_few": "+{{count}} نقاط اليوم",
+      "pointsToday_many": "+{{count}} نقطة اليوم",
+      "pointsToday_other": "+{{count}} نقطة اليوم",
+      "activity": "{{count}} للقراءة والتسميع",
+      "bonus": {
+        "day": "{{count}} مكافأة هدف اليوم",
+        "telawa": "{{count}} مكافأة هدف الختمة",
+        "scope": "{{count}} مكافأة هدف المقرّر"
+      }
     }
   }
 }

@@ -1291,9 +1291,26 @@
       "chartLabel": "Day goal progress: {{done}} of {{goal}} pages"
     },
     "toast": {
-      "title": "Day goal reached!",
-      "points": "{{goal}} pages done. +{{points}} points today.",
-      "pointsWithBonus": "{{goal}} pages done. +{{points}} points today: {{activity}} for reading and reciting + {{bonus}} day-goal bonus."
+      "title": {
+        "day": "Day goal reached!",
+        "telawa": "Khatmah daily goal reached!",
+        "scope": "In-scope reading goal reached!",
+        "multiple": "Goals reached!"
+      },
+      "goalName": {
+        "day": "Day goal",
+        "telawa": "Khatmah daily goal",
+        "scope": "In-scope reading goal"
+      },
+      "pagesDone": "{{done}} of {{goal}} pages done.",
+      "pointsToday_one": "+{{count}} point today",
+      "pointsToday_other": "+{{count}} points today",
+      "activity": "{{count}} for reading and reciting",
+      "bonus": {
+        "day": "{{count}} day-goal bonus",
+        "telawa": "{{count}} Khatmah goal bonus",
+        "scope": "{{count}} in-scope goal bonus"
+      }
     }
   }
 }
