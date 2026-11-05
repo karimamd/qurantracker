@@ -6,6 +6,7 @@
   "nav": {
     "homework": "Homework",
     "dashboard": "Dashboard",
+    "actions": "Actions",
     "telawa": "Telawa",
     "reader": "Reader",
     "juz": "Juz",
@@ -383,6 +384,10 @@
       "label": "Homework weekly read goal",
       "description": "How many times to read or recite each active homework page per week. Either reading or reciting counts.",
       "unit": "× / week"
+    },
+    "dailyGoalMinimum": {
+      "label": "Daily goal minimum",
+      "description": "Smallest day goal on the Actions tab. Your Khatmah, in-scope and homework reading targets add up to the day goal; if they add up to less, extra pages on any of them fill the gap. 0 turns the minimum off."
     },
     "mistakeThresholds": {
       "title": "Mistake thresholds",
@@ -1053,7 +1058,9 @@
       "pagesInScope": "Pages in scope",
       "excellentPages": "Excellent pages",
       "goodPlusPages": "Good or better pages",
-      "streakDays": "Recitation streak (days)"
+      "streakDays": "Recitation streak (days)",
+      "dayGoalPagesToday": "Day goal pages done today",
+      "dayGoalReached": "Day goal reached"
     },
     "metricUnit": {
       "telawaPagesToday": "Telawa page read",
@@ -1061,7 +1068,8 @@
       "recitedPagesToday": "page recalled from memory",
       "recitedGoodPlusToday": "page recalled Good or better",
       "recitedExcellentToday": "page recalled Excellent",
-      "levelsClimbedToday": "status level climbed"
+      "levelsClimbedToday": "status level climbed",
+      "dayGoalPagesToday": "day goal page"
     },
     "rules": {
       "metricsTitle": "Your numbers right now",
@@ -1252,5 +1260,40 @@
     "updateStatus": "Update status",
     "remove_one": "Remove 1",
     "remove_other": "Remove {{count}}"
+  },
+  "actions": {
+    "title": "Actions",
+    "subtitle": "What to do next today",
+    "dayGoal": {
+      "title": "Today's goal",
+      "progress": "{{done}} of {{goal}} pages",
+      "left_one": "{{count}} page left",
+      "left_other": "{{count}} pages left",
+      "reached": "Day goal reached",
+      "goTo": "Go to page {{page}}",
+      "nextIn": "Next: {{track}}",
+      "keepGoing": "Keep reading: page {{page}}",
+      "trackProgress": "{{done}}/{{target}}",
+      "trackDone": "Done",
+      "open": "Page {{page}}",
+      "tracks": {
+        "telawa": "Khatmah reading",
+        "scope": "In-scope reading",
+        "homework": "Homework reading",
+        "extra": "Extra pages (daily minimum)"
+      },
+      "minimumNote": "Your daily minimum is {{count}} pages. Extra pages on any track count toward it.",
+      "empty": "Nothing is planned for today. Set a daily minimum to give yourself a goal.",
+      "changeMinimum": "Change minimum",
+      "pointsToday_one": "{{count}} point earned today",
+      "pointsToday_other": "{{count}} points earned today",
+      "bonusIncluded": "including a {{count}}-point day-goal bonus",
+      "chartLabel": "Day goal progress: {{done}} of {{goal}} pages"
+    },
+    "toast": {
+      "title": "Day goal reached!",
+      "points": "{{goal}} pages done. +{{points}} points today.",
+      "pointsWithBonus": "{{goal}} pages done. +{{points}} points today: {{activity}} for reading and reciting + {{bonus}} day-goal bonus."
+    }
   }
 }

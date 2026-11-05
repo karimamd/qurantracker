@@ -144,9 +144,16 @@ async function coveredSince(
  * Public snapshot of today's in-scope reading state for callers outside
  * this router (reward-rule evaluation).
  */
-export async function getScopeTodaySnapshot(userId: string): Promise<{ readToday: number; pagesPerDay: number }> {
+export async function getScopeTodaySnapshot(
+  userId: string,
+): Promise<{ readToday: number; pagesPerDay: number; totalInScope: number; nextPage: number | null }> {
   const today = await buildScopeToday(userId);
-  return { readToday: today.readToday, pagesPerDay: today.pagesPerDay };
+  return {
+    readToday: today.readToday,
+    pagesPerDay: today.pagesPerDay,
+    totalInScope: today.totalInScope,
+    nextPage: today.upcomingPages[0] ?? null,
+  };
 }
 
 async function buildScopeToday(userId: string) {
@@ -436,8 +443,15 @@ router.get("/telawa/homework-ayah-correctness", async (req, res): Promise<void> 
   );
 });
 
-router.get("/telawa/homework-reading", async (req, res): Promise<void> => {
-  const userId = req.userId!;
+/**
+ * Distinct pages from the user's active (not yet overdue) homework sessions
+ * with their trailing-7-day read counts. Shared by the Homework reading feed
+ * and the combined day goal.
+ */
+export async function getHomeworkReadingSnapshot(userId: string): Promise<{
+  weeklyGoal: number;
+  pages: Array<{ pageNumber: number; name: string; weekCount: number }>;
+}> {
   const settings = await getSettings(userId);
   const now = new Date();
 
@@ -484,12 +498,11 @@ router.get("/telawa/homework-reading", async (req, res): Promise<void> => {
     }));
   }
 
-  res.json(
-    GetTelawaHomeworkReadingResponse.parse({
-      weeklyGoal: settings.homeworkWeeklyReadGoal,
-      pages,
-    }),
-  );
+  return { weeklyGoal: settings.homeworkWeeklyReadGoal, pages };
+}
+
+router.get("/telawa/homework-reading", async (req, res): Promise<void> => {
+  res.json(GetTelawaHomeworkReadingResponse.parse(await getHomeworkReadingSnapshot(req.userId!)));
 });
 
 export default router;

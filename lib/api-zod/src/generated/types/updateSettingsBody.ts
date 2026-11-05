@@ -48,6 +48,11 @@ export interface UpdateSettingsBody {
    * @maximum 50
    */
   homeworkWeeklyReadGoal?: number;
+  /**
+   * @minimum 0
+   * @maximum 200
+   */
+  dailyGoalMinimum?: number;
   duePagesSectionCollapsed?: boolean;
   hideReaderOnJump?: boolean;
   emailProgressRemindersEnabled?: boolean;

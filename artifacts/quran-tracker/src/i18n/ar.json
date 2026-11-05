@@ -6,6 +6,7 @@
   "nav": {
     "homework": "الواجب",
     "dashboard": "اللوحة الرئيسية",
+    "actions": "المهام",
     "telawa": "التلاوة",
     "reader": "المصحف",
     "juz": "الأجزاء",
@@ -391,6 +392,10 @@
       "label": "هدف قراءة الواجب الأسبوعي",
       "description": "كم مرة تقرأ أو تتلو كل صفحة من صفحات الواجب النشط أسبوعيًا. تُحتسب القراءة أو التلاوة.",
       "unit": "× / أسبوع"
+    },
+    "dailyGoalMinimum": {
+      "label": "الحد الأدنى لهدف اليوم",
+      "description": "أقل حجم لهدف اليوم في تبويب المهام. يُجمع هدف اليوم من أهداف الختمة وقراءة المقرّر وقراءة الواجب؛ فإن كان مجموعها أقل، تُكمل الفرقَ صفحاتٌ إضافية من أيٍّ منها. 0 يلغي الحد الأدنى."
     },
     "mistakeThresholds": {
       "title": "عتبات الأخطاء",
@@ -1157,7 +1162,9 @@
       "pagesInScope": "صفحات ضمن النطاق",
       "excellentPages": "صفحات مُمتازة",
       "goodPlusPages": "صفحات جيّد فأعلى",
-      "streakDays": "أيام التسميع المتتالية"
+      "streakDays": "أيام التسميع المتتالية",
+      "dayGoalPagesToday": "صفحات هدف اليوم المنجزة",
+      "dayGoalReached": "تحقيق هدف اليوم"
     },
     "metricUnit": {
       "telawaPagesToday": "صفحة تلاوة مقروءة",
@@ -1165,7 +1172,8 @@
       "recitedPagesToday": "صفحة تسميع",
       "recitedGoodPlusToday": "صفحة تسميع بتقدير جيّد فأعلى",
       "recitedExcellentToday": "صفحة تسميع بتقدير مُمتاز",
-      "levelsClimbedToday": "مستوى تحسّن في الحالة"
+      "levelsClimbedToday": "مستوى تحسّن في الحالة",
+      "dayGoalPagesToday": "صفحة من هدف اليوم"
     },
     "rules": {
       "metricsTitle": "أرقامك الآن",
@@ -1416,5 +1424,48 @@
     "remove_few": "إزالة {{count}}",
     "remove_many": "إزالة {{count}}",
     "remove_other": "إزالة {{count}}"
+  },
+  "actions": {
+    "title": "المهام",
+    "subtitle": "ما الذي تفعله الآن اليوم",
+    "dayGoal": {
+      "title": "هدف اليوم",
+      "progress": "{{done}} من {{goal}} صفحة",
+      "left_zero": "لا يتبقّى شيء",
+      "left_one": "بقيت صفحة واحدة",
+      "left_two": "بقيت صفحتان",
+      "left_few": "بقيت {{count}} صفحات",
+      "left_many": "بقيت {{count}} صفحة",
+      "left_other": "بقيت {{count}} صفحة",
+      "reached": "تحقّق هدف اليوم",
+      "goTo": "انتقل إلى صفحة {{page}}",
+      "nextIn": "التالي: {{track}}",
+      "keepGoing": "تابع القراءة: صفحة {{page}}",
+      "trackProgress": "{{done}}/{{target}}",
+      "trackDone": "تم",
+      "open": "صفحة {{page}}",
+      "tracks": {
+        "telawa": "قراءة الختمة",
+        "scope": "قراءة المقرّر",
+        "homework": "قراءة الواجب",
+        "extra": "صفحات إضافية (الحد الأدنى)"
+      },
+      "minimumNote": "الحد الأدنى اليومي {{count}} صفحة، وتُحتسب له الصفحات الإضافية من أي مسار.",
+      "empty": "لا شيء مخطط لليوم. حدّد حدًا أدنى يوميًا ليكون لك هدف.",
+      "changeMinimum": "تغيير الحد الأدنى",
+      "pointsToday_zero": "لا نقاط اليوم بعد",
+      "pointsToday_one": "نقطة واحدة اليوم",
+      "pointsToday_two": "نقطتان اليوم",
+      "pointsToday_few": "{{count}} نقاط اليوم",
+      "pointsToday_many": "{{count}} نقطة اليوم",
+      "pointsToday_other": "{{count}} نقطة اليوم",
+      "bonusIncluded": "منها {{count}} مكافأة هدف اليوم",
+      "chartLabel": "تقدّم هدف اليوم: {{done}} من {{goal}} صفحة"
+    },
+    "toast": {
+      "title": "تحقّق هدف اليوم!",
+      "points": "أنجزت {{goal}} صفحة. +{{points}} نقطة اليوم.",
+      "pointsWithBonus": "أنجزت {{goal}} صفحة. +{{points}} نقطة اليوم: {{activity}} للقراءة والتسميع + {{bonus}} مكافأة هدف اليوم."
+    }
   }
 }

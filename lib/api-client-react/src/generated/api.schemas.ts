@@ -40,6 +40,7 @@ export type SettingsBottomNavKeysItem = typeof SettingsBottomNavKeysItem[keyof t
 export const SettingsBottomNavKeysItem = {
   homework: 'homework',
   dashboard: 'dashboard',
+  actions: 'actions',
   telawa: 'telawa',
   reader: 'reader',
   mistakes: 'mistakes',
@@ -94,6 +95,12 @@ export interface Settings {
    * @maximum 50
    */
   homeworkWeeklyReadGoal: number;
+  /**
+   * Minimum combined day goal in pages (Telawa + in-scope reading + homework reading). When the tracks' own daily targets add up to less, extra pages on any track fill the gap. 0 disables. Default 5.
+   * @minimum 0
+   * @maximum 200
+   */
+  dailyGoalMinimum: number;
   /** When true (default), surah groups in the "Pages Requiring Attention" dashboard section start collapsed. When false, they start expanded (legacy behavior). */
   duePagesSectionCollapsed: boolean;
   /** When true (default), opening the Reader from the Dashboard due-pages section or from the Homework screen automatically enters hide/practice mode. */
@@ -124,6 +131,7 @@ export type UpdateSettingsBodyBottomNavKeysItem = typeof UpdateSettingsBodyBotto
 export const UpdateSettingsBodyBottomNavKeysItem = {
   homework: 'homework',
   dashboard: 'dashboard',
+  actions: 'actions',
   telawa: 'telawa',
   reader: 'reader',
   mistakes: 'mistakes',
@@ -178,6 +186,11 @@ export interface UpdateSettingsBody {
    * @maximum 50
    */
   homeworkWeeklyReadGoal?: number;
+  /**
+   * @minimum 0
+   * @maximum 200
+   */
+  dailyGoalMinimum?: number;
   duePagesSectionCollapsed?: boolean;
   hideReaderOnJump?: boolean;
   emailProgressRemindersEnabled?: boolean;
@@ -249,6 +262,8 @@ export const RewardMetricKey = {
   excellentPages: 'excellentPages',
   goodPlusPages: 'goodPlusPages',
   streakDays: 'streakDays',
+  dayGoalPagesToday: 'dayGoalPagesToday',
+  dayGoalReached: 'dayGoalReached',
 } as const;
 
 export type RewardMetricValueScope = typeof RewardMetricValueScope[keyof typeof RewardMetricValueScope];
@@ -1189,6 +1204,61 @@ export type TelawaHomeworkAyahCorrectness = {
   /** Global ayah number of the first ayah that is not correct, or null if all are correct. */
   firstIncorrectAyahNumber: number | null;
 } | null
+
+export type DayGoalTrackKey = typeof DayGoalTrackKey[keyof typeof DayGoalTrackKey];
+
+
+export const DayGoalTrackKey = {
+  telawa: 'telawa',
+  scope: 'scope',
+  homework: 'homework',
+} as const;
+
+export interface DayGoalTrack {
+  key: DayGoalTrackKey;
+  /** Today's target for this track (0 = nothing to do on this track today). */
+  target: number;
+  /** Accepted pages today on this track (may exceed target). */
+  done: number;
+  /** The next page in line on this track, if any. */
+  nextPage: number | null;
+}
+
+/**
+ * Which part of the goal the next action moves forward ("none" when reached or nothing to do).
+ */
+export type DayGoalNextTrack = typeof DayGoalNextTrack[keyof typeof DayGoalNextTrack];
+
+
+export const DayGoalNextTrack = {
+  telawa: 'telawa',
+  scope: 'scope',
+  homework: 'homework',
+  extra: 'extra',
+  none: 'none',
+} as const;
+
+export interface DayGoal {
+  /** Total pages in today's goal = max(minimum, sum of track targets). */
+  goal: number;
+  /** Pages counted toward the goal (each track up to its target, plus extra pages filling the minimum gap). Never exceeds goal. */
+  progress: number;
+  reached: boolean;
+  minimum: number;
+  /** Pages the minimum adds on top of the track targets. */
+  extraNeeded: number;
+  /** Extra pages (beyond track targets) counted toward extraNeeded. */
+  extraDone: number;
+  tracks: DayGoalTrack[];
+  /** Which part of the goal the next action moves forward ("none" when reached or nothing to do). */
+  nextTrack: DayGoalNextTrack;
+  /** The page to open next for nextTrack. */
+  nextPage: number | null;
+  /** Reward points earned today. */
+  todayPoints: number;
+  /** Today's points from rules on the dayGoalReached metric. */
+  bonusPoints: number;
+}
 
 /**
  * Homework reading-goal progress across active homework pages.

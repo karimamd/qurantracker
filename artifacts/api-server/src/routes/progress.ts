@@ -37,9 +37,10 @@
  * Logging: use `req.log` (pino-http child) — never `console.log`.
  */
 import { Router, type IRouter } from "express";
-import { db, pageProgressTable, recitationLogTable, homeworkItemsTable, homeworkSessionsTable, ayahMistakesTable, ayahAttemptsTable, telawaLogTable } from "@workspace/db";
+import { db, pageProgressTable, recitationLogTable, homeworkItemsTable, homeworkSessionsTable, ayahMistakesTable, ayahAttemptsTable, telawaLogTable, rewardEventsTable, rewardRulesTable } from "@workspace/db";
 import { eq, and, inArray, desc, sql, gte } from "drizzle-orm";
 import {
+  GetDayGoalResponse,
   GetProgressOverviewResponse,
   ListJuzProgressResponse,
   GetJuzDetailParams,
@@ -99,12 +100,41 @@ import {
 } from "../lib/quran-data";
 import { enrichPageProgress, getSettings, calculateDueDate, ensurePageExists, getDefaultPageName, aggregateQuality } from "../lib/progress-helpers";
 import { maybeAutoAssignPageRecitation } from "../lib/auto-assign-page";
-import { syncRewardRules } from "../lib/rewards";
+import { syncRewardRules, ruleMetricKey } from "../lib/rewards";
+import { computeDayGoal } from "../lib/day-goal";
 import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
 router.use(requireAuth);
+
+/**
+ * Combined day goal (Telawa + in-scope reading + homework reading, raised to
+ * the user's minimum) plus today's reward points, so the client can announce
+ * "goal reached, +N points" without a second request.
+ */
+router.get("/progress/day-goal", async (req, res): Promise<void> => {
+  const userId = req.userId!;
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+
+  const [goal, events, bonusRules] = await Promise.all([
+    computeDayGoal(userId),
+    db
+      .select({ metric: rewardEventsTable.metric, points: rewardEventsTable.points })
+      .from(rewardEventsTable)
+      .where(and(eq(rewardEventsTable.userId, userId), gte(rewardEventsTable.earnedAt, todayStart))),
+    db
+      .select({ id: rewardRulesTable.id })
+      .from(rewardRulesTable)
+      .where(and(eq(rewardRulesTable.userId, userId), eq(rewardRulesTable.metric, "dayGoalReached"))),
+  ]);
+  const bonusKeys = new Set(bonusRules.map(r => ruleMetricKey(r.id)));
+  const todayPoints = events.reduce((sum, e) => sum + e.points, 0);
+  const bonusPoints = events.filter(e => bonusKeys.has(e.metric)).reduce((sum, e) => sum + e.points, 0);
+
+  res.json(GetDayGoalResponse.parse({ ...goal, todayPoints, bonusPoints }));
+});
 
 router.get("/progress/overview", async (req, res): Promise<void> => {
   const userId = req.userId!;

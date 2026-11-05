@@ -75,6 +75,10 @@ export const settingsTable = pgTable("settings", {
   // 7-day window. Used by the Homework Reading goal card and the per-page
   // progress bars on the homework detail screen.
   homeworkWeeklyReadGoal: integer("homework_weekly_read_goal").notNull().default(3),
+  // Minimum size of the combined day goal (Telawa + in-scope reading +
+  // homework reading). When the three tracks' own daily targets add up to
+  // less than this, extra pages on any track fill the gap. 0 disables.
+  dailyGoalMinimum: integer("daily_goal_minimum").notNull().default(5),
   // Controls the default expand/collapse state for the "Pages Requiring
   // Attention" surah groups on the Dashboard. When true (default), all surah
   // groups start collapsed and the user expands the one they want to work on.

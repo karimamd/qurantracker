@@ -28,6 +28,9 @@ export const getSettingsResponseMistakesHardMaxMax = 100;
 
 export const getSettingsResponseHomeworkWeeklyReadGoalMax = 50;
 
+export const getSettingsResponseDailyGoalMinimumMin = 0;
+export const getSettingsResponseDailyGoalMinimumMax = 200;
+
 export const GetSettingsResponse = zod.object({
   id: zod.number(),
   excellentDays: zod.number(),
@@ -55,6 +58,7 @@ export const GetSettingsResponse = zod.object({
       zod.enum([
         "homework",
         "dashboard",
+        "actions",
         "telawa",
         "reader",
         "mistakes",
@@ -103,6 +107,13 @@ export const GetSettingsResponse = zod.object({
     .max(getSettingsResponseHomeworkWeeklyReadGoalMax)
     .describe(
       "Global weekly per-page read target for Homework pages. A page's weekly progress counts both quality recitations and explicit Telawa reads in the trailing 7 days. Default 3.",
+    ),
+  dailyGoalMinimum: zod
+    .number()
+    .min(getSettingsResponseDailyGoalMinimumMin)
+    .max(getSettingsResponseDailyGoalMinimumMax)
+    .describe(
+      "Minimum combined day goal in pages (Telawa + in-scope reading + homework reading). When the tracks' own daily targets add up to less, extra pages on any track fill the gap. 0 disables. Default 5.",
     ),
   duePagesSectionCollapsed: zod
     .boolean()
@@ -160,6 +171,9 @@ export const updateSettingsBodyMistakesHardMaxMax = 100;
 
 export const updateSettingsBodyHomeworkWeeklyReadGoalMax = 50;
 
+export const updateSettingsBodyDailyGoalMinimumMin = 0;
+export const updateSettingsBodyDailyGoalMinimumMax = 200;
+
 export const updateSettingsBodyPointsRecitationMin = 0;
 export const updateSettingsBodyPointsRecitationMax = 1000;
 
@@ -198,6 +212,7 @@ export const UpdateSettingsBody = zod.object({
       zod.enum([
         "homework",
         "dashboard",
+        "actions",
         "telawa",
         "reader",
         "mistakes",
@@ -230,6 +245,11 @@ export const UpdateSettingsBody = zod.object({
     .number()
     .min(1)
     .max(updateSettingsBodyHomeworkWeeklyReadGoalMax)
+    .optional(),
+  dailyGoalMinimum: zod
+    .number()
+    .min(updateSettingsBodyDailyGoalMinimumMin)
+    .max(updateSettingsBodyDailyGoalMinimumMax)
     .optional(),
   duePagesSectionCollapsed: zod.boolean().optional(),
   hideReaderOnJump: zod.boolean().optional(),
@@ -266,6 +286,9 @@ export const updateSettingsResponseMistakesHardMaxMax = 100;
 
 export const updateSettingsResponseHomeworkWeeklyReadGoalMax = 50;
 
+export const updateSettingsResponseDailyGoalMinimumMin = 0;
+export const updateSettingsResponseDailyGoalMinimumMax = 200;
+
 export const UpdateSettingsResponse = zod.object({
   id: zod.number(),
   excellentDays: zod.number(),
@@ -293,6 +316,7 @@ export const UpdateSettingsResponse = zod.object({
       zod.enum([
         "homework",
         "dashboard",
+        "actions",
         "telawa",
         "reader",
         "mistakes",
@@ -341,6 +365,13 @@ export const UpdateSettingsResponse = zod.object({
     .max(updateSettingsResponseHomeworkWeeklyReadGoalMax)
     .describe(
       "Global weekly per-page read target for Homework pages. A page's weekly progress counts both quality recitations and explicit Telawa reads in the trailing 7 days. Default 3.",
+    ),
+  dailyGoalMinimum: zod
+    .number()
+    .min(updateSettingsResponseDailyGoalMinimumMin)
+    .max(updateSettingsResponseDailyGoalMinimumMax)
+    .describe(
+      "Minimum combined day goal in pages (Telawa + in-scope reading + homework reading). When the tracks' own daily targets add up to less, extra pages on any track fill the gap. 0 disables. Default 5.",
     ),
   duePagesSectionCollapsed: zod
     .boolean()
@@ -2305,6 +2336,65 @@ export const GetTelawaHomeworkReadingResponse = zod
   .describe("Homework reading-goal progress across active homework pages.");
 
 /**
+ * Combines the three reading tracks' daily targets into one day goal,
+raised to settings.dailyGoalMinimum when they add up to less (extra
+pages on any track fill that gap). Returns per-track progress, the
+next page to act on, and today's reward points.
+
+ * @summary Today's combined day goal (Telawa + in-scope reading + homework reading)
+ */
+export const GetDayGoalResponse = zod.object({
+  goal: zod
+    .number()
+    .describe(
+      "Total pages in today's goal = max(minimum, sum of track targets).",
+    ),
+  progress: zod
+    .number()
+    .describe(
+      "Pages counted toward the goal (each track up to its target, plus extra pages filling the minimum gap). Never exceeds goal.",
+    ),
+  reached: zod.boolean(),
+  minimum: zod.number(),
+  extraNeeded: zod
+    .number()
+    .describe("Pages the minimum adds on top of the track targets."),
+  extraDone: zod
+    .number()
+    .describe("Extra pages (beyond track targets) counted toward extraNeeded."),
+  tracks: zod.array(
+    zod.object({
+      key: zod.enum(["telawa", "scope", "homework"]),
+      target: zod
+        .number()
+        .describe(
+          "Today's target for this track (0 = nothing to do on this track today).",
+        ),
+      done: zod
+        .number()
+        .describe("Accepted pages today on this track (may exceed target)."),
+      nextPage: zod
+        .number()
+        .nullable()
+        .describe("The next page in line on this track, if any."),
+    }),
+  ),
+  nextTrack: zod
+    .enum(["telawa", "scope", "homework", "extra", "none"])
+    .describe(
+      'Which part of the goal the next action moves forward (\"none\" when reached or nothing to do).',
+    ),
+  nextPage: zod
+    .number()
+    .nullable()
+    .describe("The page to open next for nextTrack."),
+  todayPoints: zod.number().describe("Reward points earned today."),
+  bonusPoints: zod
+    .number()
+    .describe("Today's points from rules on the dayGoalReached metric."),
+});
+
+/**
  * @summary Reward points balance, today's points, daily history, and metric breakdown
  */
 export const GetRewardsSummaryResponse = zod.object({
@@ -2460,6 +2550,8 @@ export const ListRewardRulesResponse = zod.object({
           "excellentPages",
           "goodPlusPages",
           "streakDays",
+          "dayGoalPagesToday",
+          "dayGoalReached",
         ]),
         comparator: zod.enum(["gte", "lte"]),
         target: zod.number(),
@@ -2505,6 +2597,8 @@ export const ListRewardRulesResponse = zod.object({
         "excellentPages",
         "goodPlusPages",
         "streakDays",
+        "dayGoalPagesToday",
+        "dayGoalReached",
       ]),
       scope: zod.enum(["daily", "overall"]),
       valueType: zod.enum(["count", "percent", "boolean"]),
@@ -2542,6 +2636,8 @@ export const CreateRewardRuleBody = zod.object({
     "excellentPages",
     "goodPlusPages",
     "streakDays",
+    "dayGoalPagesToday",
+    "dayGoalReached",
   ]),
   comparator: zod.enum(["gte", "lte"]).optional(),
   target: zod
@@ -2588,6 +2684,8 @@ export const UpdateRewardRuleBody = zod.object({
       "excellentPages",
       "goodPlusPages",
       "streakDays",
+      "dayGoalPagesToday",
+      "dayGoalReached",
     ])
     .optional(),
   comparator: zod.enum(["gte", "lte"]).optional(),
@@ -2626,6 +2724,8 @@ export const UpdateRewardRuleResponse = zod.object({
     "excellentPages",
     "goodPlusPages",
     "streakDays",
+    "dayGoalPagesToday",
+    "dayGoalReached",
   ]),
   comparator: zod.enum(["gte", "lte"]),
   target: zod.number(),

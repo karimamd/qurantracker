@@ -12,6 +12,7 @@ export type UpdateSettingsBodyBottomNavKeysItem =
 export const UpdateSettingsBodyBottomNavKeysItem = {
   homework: "homework",
   dashboard: "dashboard",
+  actions: "actions",
   telawa: "telawa",
   reader: "reader",
   mistakes: "mistakes",

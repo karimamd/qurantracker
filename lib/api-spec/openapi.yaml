@@ -918,6 +918,24 @@ paths:
               schema:
                 $ref: "#/components/schemas/TelawaHomeworkReading"
 
+  /progress/day-goal:
+    get:
+      operationId: getDayGoal
+      tags: [progress]
+      summary: Today's combined day goal (Telawa + in-scope reading + homework reading)
+      description: |
+        Combines the three reading tracks' daily targets into one day goal,
+        raised to settings.dailyGoalMinimum when they add up to less (extra
+        pages on any track fill that gap). Returns per-track progress, the
+        next page to act on, and today's reward points.
+      responses:
+        "200":
+          description: Day goal progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DayGoal"
+
   /rewards/summary:
     get:
       operationId: getRewardsSummary
@@ -1261,7 +1279,7 @@ components:
           maxItems: 5
           items:
             type: string
-            enum: [homework, dashboard, telawa, reader, mistakes, juz, rub, surah, pages, ayahs, recite, welcome, settings, rewards]
+            enum: [homework, dashboard, actions, telawa, reader, mistakes, juz, rub, surah, pages, ayahs, recite, welcome, settings, rewards]
         autoAssignPageFromAyahs:
           type: boolean
           description: When true, the server automatically records a page recitation once every ayah on that page has been marked (cleared or with mistake types) today. Default false.
@@ -1283,6 +1301,11 @@ components:
           minimum: 1
           maximum: 50
           description: Global weekly per-page read target for Homework pages. A page's weekly progress counts both quality recitations and explicit Telawa reads in the trailing 7 days. Default 3.
+        dailyGoalMinimum:
+          type: integer
+          minimum: 0
+          maximum: 200
+          description: Minimum combined day goal in pages (Telawa + in-scope reading + homework reading). When the tracks' own daily targets add up to less, extra pages on any track fill the gap. 0 disables. Default 5.
         duePagesSectionCollapsed:
           type: boolean
           description: When true (default), surah groups in the "Pages Requiring Attention" dashboard section start collapsed. When false, they start expanded (legacy behavior).
@@ -1320,6 +1343,7 @@ components:
         - mistakesHardMax
         - autoExpireAyahMarks
         - homeworkWeeklyReadGoal
+        - dailyGoalMinimum
         - duePagesSectionCollapsed
         - hideReaderOnJump
         - emailProgressRemindersEnabled
@@ -1359,7 +1383,7 @@ components:
           maxItems: 5
           items:
             type: string
-            enum: [homework, dashboard, telawa, reader, mistakes, juz, rub, surah, pages, ayahs, recite, welcome, settings, rewards]
+            enum: [homework, dashboard, actions, telawa, reader, mistakes, juz, rub, surah, pages, ayahs, recite, welcome, settings, rewards]
         autoAssignPageFromAyahs:
           type: boolean
         mistakesGoodMax:
@@ -1376,6 +1400,10 @@ components:
           type: integer
           minimum: 1
           maximum: 50
+        dailyGoalMinimum:
+          type: integer
+          minimum: 0
+          maximum: 200
         duePagesSectionCollapsed:
           type: boolean
         hideReaderOnJump:
@@ -1467,6 +1495,8 @@ components:
         - excellentPages
         - goodPlusPages
         - streakDays
+        - dayGoalPagesToday
+        - dayGoalReached
 
     RewardMetricValue:
       type: object
@@ -2805,6 +2835,63 @@ components:
         - totalAyahs
         - correctAyahs
         - firstIncorrectAyahNumber
+
+    DayGoalTrack:
+      type: object
+      properties:
+        key:
+          type: string
+          enum: [telawa, scope, homework]
+        target:
+          type: integer
+          description: Today's target for this track (0 = nothing to do on this track today).
+        done:
+          type: integer
+          description: Accepted pages today on this track (may exceed target).
+        nextPage:
+          type: integer
+          nullable: true
+          description: The next page in line on this track, if any.
+      required: [key, target, done, nextPage]
+
+    DayGoal:
+      type: object
+      properties:
+        goal:
+          type: integer
+          description: Total pages in today's goal = max(minimum, sum of track targets).
+        progress:
+          type: integer
+          description: Pages counted toward the goal (each track up to its target, plus extra pages filling the minimum gap). Never exceeds goal.
+        reached:
+          type: boolean
+        minimum:
+          type: integer
+        extraNeeded:
+          type: integer
+          description: Pages the minimum adds on top of the track targets.
+        extraDone:
+          type: integer
+          description: Extra pages (beyond track targets) counted toward extraNeeded.
+        tracks:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayGoalTrack"
+        nextTrack:
+          type: string
+          enum: [telawa, scope, homework, extra, none]
+          description: Which part of the goal the next action moves forward ("none" when reached or nothing to do).
+        nextPage:
+          type: integer
+          nullable: true
+          description: The page to open next for nextTrack.
+        todayPoints:
+          type: integer
+          description: Reward points earned today.
+        bonusPoints:
+          type: integer
+          description: Today's points from rules on the dayGoalReached metric.
+      required: [goal, progress, reached, minimum, extraNeeded, extraDone, tracks, nextTrack, nextPage, todayPoints, bonusPoints]
 
     TelawaHomeworkReading:
       type: object

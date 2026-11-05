@@ -26,6 +26,7 @@ import type {
   CreateHomeworkBody,
   CreateRewardPrizeBody,
   DailyChartEntry,
+  DayGoal,
   GetDailyChartParams,
   GetMistakesParams,
   GetProgressChartParams,
@@ -3862,6 +3863,84 @@ export function useGetTelawaHomeworkReading<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetTelawaHomeworkReadingQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Combines the three reading tracks' daily targets into one day goal,
+raised to settings.dailyGoalMinimum when they add up to less (extra
+pages on any track fill that gap). Returns per-track progress, the
+next page to act on, and today's reward points.
+
+ * @summary Today's combined day goal (Telawa + in-scope reading + homework reading)
+ */
+export const getGetDayGoalUrl = () => {
+  return `/api/progress/day-goal`;
+};
+
+export const getDayGoal = async (options?: RequestInit): Promise<DayGoal> => {
+  return customFetch<DayGoal>(getGetDayGoalUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDayGoalQueryKey = () => {
+  return [`/api/progress/day-goal`] as const;
+};
+
+export const getGetDayGoalQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDayGoal>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getDayGoal>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDayGoalQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDayGoal>>> = ({
+    signal,
+  }) => getDayGoal({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDayGoal>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDayGoalQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDayGoal>>
+>;
+export type GetDayGoalQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Today's combined day goal (Telawa + in-scope reading + homework reading)
+ */
+
+export function useGetDayGoal<
+  TData = Awaited<ReturnType<typeof getDayGoal>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getDayGoal>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDayGoalQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

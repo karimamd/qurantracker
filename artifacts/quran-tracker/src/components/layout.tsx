@@ -15,7 +15,7 @@
  * here for guest exit) so the next user's data starts cold.
  */
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, BookOpen, BookMarked, Layers, Grid3x3, FileText, PenLine, ClipboardList, Settings, LogOut, LogIn, UserPlus, Info, AlertTriangle, Repeat, Sparkles, Compass, WifiOff, Trophy, Map as MapIcon } from "lucide-react";
+import { LayoutDashboard, BookOpen, BookMarked, Layers, Grid3x3, FileText, PenLine, ClipboardList, Settings, LogOut, LogIn, UserPlus, Info, AlertTriangle, Repeat, Sparkles, Compass, WifiOff, Trophy, Map as MapIcon, Target } from "lucide-react";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { UserButton, useUser, useClerk, useAuth } from "@clerk/react";
@@ -30,6 +30,7 @@ import { readCachedUiSettings, resolveIdentity } from "@/lib/ui-settings-cache";
 const navItems = [
   { href: "/homework", key: "homework", testId: "homework", icon: ClipboardList },
   { href: "/dashboard", key: "dashboard", testId: "dashboard", icon: LayoutDashboard },
+  { href: "/actions", key: "actions", testId: "actions", icon: Target },
   { href: "/telawa", key: "telawa", testId: "telawa", icon: Repeat },
   { href: "/scope", key: "scope", testId: "scope", icon: MapIcon },
   { href: "/reader", key: "reader", testId: "reader", icon: BookMarked },

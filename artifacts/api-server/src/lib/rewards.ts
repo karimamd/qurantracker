@@ -44,6 +44,7 @@ import { enrichPageProgress, getSettings } from "./progress-helpers";
 import { getTelawaTodaySnapshot } from "../routes/telawa";
 import { getScopeTodaySnapshot } from "../routes/telawa-scope";
 import { countRecitationActivity } from "./recitation-activity";
+import { computeDayGoal } from "./day-goal";
 
 export const QUALITY_RANK: Record<string, number> = {
   relearn: 0,
@@ -69,9 +70,11 @@ export type RewardMetricKey =
   | "pagesInScope"
   | "excellentPages"
   | "goodPlusPages"
-  | "streakDays";
+  | "streakDays"
+  | "dayGoalPagesToday"
+  | "dayGoalReached";
 
-type MetricSource = "telawa" | "scope" | "recitation" | "pages" | "streak";
+type MetricSource = "telawa" | "scope" | "recitation" | "pages" | "streak" | "dayGoal";
 
 export const METRIC_DEFS: Record<
   RewardMetricKey,
@@ -92,6 +95,8 @@ export const METRIC_DEFS: Record<
   excellentPages: { scope: "overall", valueType: "count", source: "pages" },
   goodPlusPages: { scope: "overall", valueType: "count", source: "pages" },
   streakDays: { scope: "overall", valueType: "count", source: "streak" },
+  dayGoalPagesToday: { scope: "daily", valueType: "count", source: "dayGoal" },
+  dayGoalReached: { scope: "daily", valueType: "boolean", source: "dayGoal" },
 };
 
 export const METRIC_KEYS = Object.keys(METRIC_DEFS) as RewardMetricKey[];
@@ -248,12 +253,18 @@ async function computeStreak(userId: string) {
   return { streakDays: streak };
 }
 
+async function computeDayGoalMetrics(userId: string) {
+  const g = await computeDayGoal(userId);
+  return { dayGoalPagesToday: g.progress, dayGoalReached: g.reached ? 1 : 0 };
+}
+
 const SOURCE_FNS: Record<MetricSource, (userId: string) => Promise<Partial<Record<RewardMetricKey, number>>>> = {
   telawa: computeTelawa,
   scope: computeScope,
   recitation: computeRecitation,
   pages: computePages,
   streak: computeStreak,
+  dayGoal: computeDayGoalMetrics,
 };
 
 /** Compute the requested metrics (only the sources they need). */

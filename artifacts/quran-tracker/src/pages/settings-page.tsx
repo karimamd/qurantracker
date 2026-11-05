@@ -1,4 +1,4 @@
-import { useGetSettings, useUpdateSettings, getGetSettingsQueryKey } from "@workspace/api-client-react";
+import { useGetSettings, useUpdateSettings, getGetSettingsQueryKey, getGetDayGoalQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +42,7 @@ export default function SettingsPage() {
   const [relearnDays, setRelearnDays] = useState("");
   const [telawaPagesPerDay, setTelawaPagesPerDay] = useState("");
   const [homeworkWeeklyReadGoal, setHomeworkWeeklyReadGoal] = useState("");
+  const [dailyGoalMinimum, setDailyGoalMinimum] = useState("");
   const [readerFontSize, setReaderFontSize] = useState("");
   const [ayahViewFontSize, setAyahViewFontSize] = useState("");
   const [language, setLanguageState] = useState<SupportedLanguage>("en");
@@ -77,6 +78,7 @@ export default function SettingsPage() {
       setRelearnDays(String(settings.relearnDays));
       setTelawaPagesPerDay(String(settings.telawaPagesPerDay));
       setHomeworkWeeklyReadGoal(String(settings.homeworkWeeklyReadGoal));
+      setDailyGoalMinimum(String(settings.dailyGoalMinimum));
       setReaderFontSize(String(settings.readerFontSize));
       setAyahViewFontSize(String(settings.ayahViewFontSize));
       setBottomNavKeys([...resolveBottomNavKeys(settings.bottomNavKeys)]);
@@ -190,6 +192,7 @@ export default function SettingsPage() {
   const handleSave = () => {
     const tppd = parseInt(telawaPagesPerDay, 10);
     const hwrg = parseInt(homeworkWeeklyReadGoal, 10);
+    const dgm = parseInt(dailyGoalMinimum, 10);
     const rfs = parseInt(readerFontSize, 10);
     const avfs = parseInt(ayahViewFontSize, 10);
     const mgm = parseInt(mistakesGoodMax, 10);
@@ -216,6 +219,7 @@ export default function SettingsPage() {
           // OpenAPI schema (1-50); out-of-range drops the field so the rest of
           // the form still saves.
           homeworkWeeklyReadGoal: Number.isFinite(hwrg) && hwrg >= 1 && hwrg <= 50 ? hwrg : undefined,
+          dailyGoalMinimum: Number.isFinite(dgm) && dgm >= 0 && dgm <= 200 ? dgm : undefined,
           // Bounds match the OpenAPI schema (14-64). Drop the field when
           // the user typed something out of range so the server keeps the
           // existing value rather than 400'ing the whole save.
@@ -236,6 +240,7 @@ export default function SettingsPage() {
           // data that an invalidate-then-refetch produces.
           queryClient.setQueryData(getGetSettingsQueryKey(), data);
           queryClient.invalidateQueries({ queryKey: getGetSettingsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetDayGoalQueryKey() });
           toast({ title: t("settings.intervals.saved") });
         },
       }
@@ -347,6 +352,25 @@ export default function SettingsPage() {
                 data-testid="input-homework-weekly-read-goal"
               />
               <span className="text-sm text-muted-foreground">{t("settings.homeworkReadGoal.unit")}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-daily-goal-minimum">
+            <div>
+              <div className="font-medium text-sm">{t("settings.dailyGoalMinimum.label")}</div>
+              <div className="text-xs text-muted-foreground">{t("settings.dailyGoalMinimum.description")}</div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                min={0}
+                max={200}
+                className="w-20 text-center"
+                value={dailyGoalMinimum}
+                onChange={(e) => setDailyGoalMinimum(e.target.value)}
+                data-testid="input-daily-goal-minimum"
+              />
+              <span className="text-sm text-muted-foreground">{t("settings.telawa.pagesUnit")}</span>
             </div>
           </div>
 

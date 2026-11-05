@@ -168,9 +168,11 @@ async function ensureActiveKhatmah(tx: Tx, userId: string) {
  * Public snapshot of today's Telawa state (goal + read count) for callers
  * outside this router (e.g. settings PATCH resyncing the goal bonus).
  */
-export async function getTelawaTodaySnapshot(userId: string): Promise<{ readToday: number; pagesPerDay: number }> {
+export async function getTelawaTodaySnapshot(
+  userId: string,
+): Promise<{ readToday: number; pagesPerDay: number; nextPage: number }> {
   const today = await buildToday(userId);
-  return { readToday: today.readToday, pagesPerDay: today.pagesPerDay };
+  return { readToday: today.readToday, pagesPerDay: today.pagesPerDay, nextPage: today.nextPage };
 }
 
 async function buildToday(userId: string) {

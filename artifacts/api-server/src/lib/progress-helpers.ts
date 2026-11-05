@@ -244,6 +244,8 @@ export async function getWeeklyReadCounts(
           eq(recitationLogTable.userId, userId),
           inArray(recitationLogTable.pageNumber, pageNumbers),
           gte(recitationLogTable.recitedAt, weekStart),
+          // Backdated scope-setup estimates are not reads.
+          eq(recitationLogTable.isScopeSetup, false),
         ),
       )
       .groupBy(recitationLogTable.pageNumber),

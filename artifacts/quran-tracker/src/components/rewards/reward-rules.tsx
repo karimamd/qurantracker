@@ -80,6 +80,7 @@ const IDEAS: Array<Omit<Draft, "name">> = [
   { kind: "threshold", metric: "telawaPagesToday", comparator: "gte", target: "5", points: "5", frequency: "daily" },
   { kind: "perUnit", metric: "recitedPagesToday", comparator: "gte", target: "", points: "2", frequency: "daily" },
   { kind: "perUnit", metric: "recitedGoodPlusToday", comparator: "gte", target: "", points: "2", frequency: "daily" },
+  { kind: "threshold", metric: "dayGoalReached", comparator: "gte", target: "1", points: "5", frequency: "daily" },
   { kind: "threshold", metric: "scopeGoalReached", comparator: "gte", target: "1", points: "5", frequency: "daily" },
   { kind: "threshold", metric: "telawaGoalReached", comparator: "gte", target: "1", points: "5", frequency: "daily" },
   { kind: "threshold", metric: "onTrackPercent", comparator: "gte", target: "80", points: "10", frequency: "daily" },

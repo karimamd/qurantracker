@@ -48,6 +48,12 @@ export interface Settings {
    * @maximum 50
    */
   homeworkWeeklyReadGoal: number;
+  /**
+   * Minimum combined day goal in pages (Telawa + in-scope reading + homework reading). When the tracks' own daily targets add up to less, extra pages on any track fill the gap. 0 disables. Default 5.
+   * @minimum 0
+   * @maximum 200
+   */
+  dailyGoalMinimum: number;
   /** When true (default), surah groups in the "Pages Requiring Attention" dashboard section start collapsed. When false, they start expanded (legacy behavior). */
   duePagesSectionCollapsed: boolean;
   /** When true (default), opening the Reader from the Dashboard due-pages section or from the Homework screen automatically enters hide/practice mode. */

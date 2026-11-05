@@ -71,6 +71,7 @@ import { type Quality, QUALITIES, qualityStyle } from "@/lib/quality";
 import { usePageAyahs, usePrefetchPageAyahs, stripBasmalaText, type ApiAyah } from "@/hooks/use-page-ayahs";
 import { useTranslation } from "react-i18next";
 import { PageNotesSection } from "@/components/ayah-notes";
+import { useDayGoalCelebration } from "@/hooks/use-day-goal-celebration";
 
 function clampPage(n: number): number {
   if (Number.isNaN(n)) return 1;
@@ -196,8 +197,12 @@ export default function Reader() {
   const isTelawaPage = telawaToday?.upcomingPages.includes(pageNumber) ?? false;
   const homeworkItem = activeHomeworkDetail?.items.find(item => item.pageNumber === pageNumber) ?? null;
   const { toast } = useToast();
+  // Day-goal toast: refreshDayGoal() refetches the combined goal after every
+  // recorded read/recitation and announces it once it is first reached.
+  const refreshDayGoal = useDayGoalCelebration();
 
   const invalidateTelawa = () => {
+    refreshDayGoal();
     queryClient.invalidateQueries({ queryKey: getGetTelawaTodayQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
@@ -456,6 +461,7 @@ export default function Reader() {
   }, [ayahs]);
 
   const invalidateProgressData = () => {
+    refreshDayGoal();
     queryClient.invalidateQueries({ queryKey: getListPageProgressQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetProgressOverviewQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListJuzProgressQueryKey() });

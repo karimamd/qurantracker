@@ -14,6 +14,7 @@
 export const ALLOWED_BOTTOM_NAV_KEYS = [
   "homework",
   "dashboard",
+  "actions",
   "telawa",
   "reader",
   "mistakes",

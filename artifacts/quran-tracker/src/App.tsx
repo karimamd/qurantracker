@@ -46,6 +46,7 @@ import {
   type SupportedLanguage,
 } from "@/i18n";
 import Dashboard from "@/pages/dashboard";
+import ActionsPage from "@/pages/actions";
 import JuzList from "@/pages/juz-list";
 import JuzDetail from "@/pages/juz-detail";
 import Rob3List from "@/pages/rob3-list";
@@ -260,6 +261,7 @@ function ProtectedApp() {
       <ErrorBoundary>
         <Switch>
           <Route path="/dashboard" component={Dashboard} />
+          <Route path="/actions" component={ActionsPage} />
           <Route path="/welcome">{() => <Welcome withAuthChrome={false} />}</Route>
           <Route path="/scope/setup" component={ScopeSetupPage} />
           <Route path="/scope" component={ScopeViewPage} />
