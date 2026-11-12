@@ -89,6 +89,81 @@ type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
+ * @summary Daily note goal and next in-scope ayah without a note or oldest updated note
+ */
+export const getGetTadabborTodayUrl = () => {
+  return `/api/tadabbor/today`;
+};
+
+export const getTadabborToday = async (
+  options?: RequestInit,
+): Promise<TafsirToday> => {
+  return customFetch<TafsirToday>(getGetTadabborTodayUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTadabborTodayQueryKey = () => {
+  return [`/api/tadabbor/today`] as const;
+};
+
+export const getGetTadabborTodayQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTadabborToday>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getTadabborToday>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTadabborTodayQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getTadabborToday>>
+  > = ({ signal }) => getTadabborToday({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTadabborToday>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTadabborTodayQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTadabborToday>>
+>;
+export type GetTadabborTodayQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Daily note goal and next in-scope ayah without a note or oldest updated note
+ */
+
+export function useGetTadabborToday<
+  TData = Awaited<ReturnType<typeof getTadabborToday>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getTadabborToday>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTadabborTodayQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
  * @summary Daily tafseer goal and the next in-scope ayah to study
  */
 export const getGetTafsirTodayUrl = () => {

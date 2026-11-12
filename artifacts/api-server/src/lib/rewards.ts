@@ -46,6 +46,7 @@ import { getScopeTodaySnapshot } from "../routes/telawa-scope";
 import { countRecitationActivity } from "./recitation-activity";
 import { computeDayGoal } from "./day-goal";
 import { getTafsirProgress } from "./tafsir-progress";
+import { getTadabborProgress } from "./tadabbor-progress";
 
 export const QUALITY_RANK: Record<string, number> = {
   relearn: 0,
@@ -57,6 +58,8 @@ export const QUALITY_RANK: Record<string, number> = {
 export const LEGACY_METRICS = ["recitation", "statusUpgrade", "telawaRead", "telawaGoal"] as const;
 
 export type RewardMetricKey =
+  | "tadabborNotesToday"
+  | "tadabborGoalReached"
   | "tafsirAyahsToday"
   | "tafsirGoalReached"
   | "telawaPagesToday"
@@ -77,12 +80,14 @@ export type RewardMetricKey =
   | "dayGoalPagesToday"
   | "dayGoalReached";
 
-type MetricSource = "telawa" | "scope" | "recitation" | "pages" | "streak" | "dayGoal" | "tafsir";
+type MetricSource = "telawa" | "scope" | "recitation" | "pages" | "streak" | "dayGoal" | "tafsir" | "tadabbor";
 
 export const METRIC_DEFS: Record<
   RewardMetricKey,
   { scope: "daily" | "overall"; valueType: "count" | "percent" | "boolean"; source: MetricSource }
 > = {
+  tadabborNotesToday: { scope: "daily", valueType: "count", source: "tadabbor" },
+  tadabborGoalReached: { scope: "daily", valueType: "boolean", source: "tadabbor" },
   tafsirAyahsToday: { scope: "daily", valueType: "count", source: "tafsir" },
   tafsirGoalReached: { scope: "daily", valueType: "boolean", source: "tafsir" },
   telawaPagesToday: { scope: "daily", valueType: "count", source: "telawa" },
@@ -264,6 +269,10 @@ async function computeDayGoalMetrics(userId: string) {
 }
 
 const SOURCE_FNS: Record<MetricSource, (userId: string) => Promise<Partial<Record<RewardMetricKey, number>>>> = {
+  tadabbor: async (userId) => {
+    const progress = await getTadabborProgress(userId);
+    return { tadabborNotesToday: progress.todayCount, tadabborGoalReached: progress.goalReached ? 1 : 0 };
+  },
   tafsir: async (userId) => {
     const progress = await getTafsirProgress(userId);
     return { tafsirAyahsToday: progress.todayCount, tafsirGoalReached: progress.goalReached ? 1 : 0 };
@@ -305,12 +314,30 @@ export function rulePointsFor(rule: RewardRule, value: number): number {
   return ruleConditionMet(rule, value) ? rule.points : 0;
 }
 
+/** User-requested note and goal defaults; deletion or disabling is permanent. */
+async function ensureTadabborRulesSeeded(userId: string): Promise<void> {
+  const settings = await getSettings(userId);
+  if (!settings.tadabborRewardsSeeded) {
+    await db.transaction(async tx => {
+      const [claimed] = await tx.update(settingsTable).set({ tadabborRewardsSeeded: true })
+        .where(and(eq(settingsTable.userId, userId), eq(settingsTable.tadabborRewardsSeeded, false)))
+        .returning();
+      if (!claimed) return;
+      const existing = await tx.select({ metric: rewardRulesTable.metric }).from(rewardRulesTable)
+        .where(and(eq(rewardRulesTable.userId, userId),
+          inArray(rewardRulesTable.metric, ["tadabborNotesToday", "tadabborGoalReached"])));
+      const seeds = [
+        { userId, kind: "perUnit", metric: "tadabborNotesToday", points: 1 },
+        { userId, kind: "threshold", metric: "tadabborGoalReached", comparator: "gte", target: 1, frequency: "daily", points: 5 },
+      ].filter(seed => !existing.some(rule => rule.metric === seed.metric));
+      if (seeds.length) await tx.insert(rewardRulesTable).values(seeds);
+    });
+  }
+}
+
 /**
- * Convert legacy per-metric point settings into editable rules, exactly
- * once per user. The flag flip and the inserts share one transaction, and
- * a user who already has rules (e.g. migrated from a guest) is never
- * re-seeded. Legacy events from today are removed so the new rules can
- * recompute today without double counting; earlier days stay as history.
+ * Convert legacy settings once. Run before adding Tadabbor defaults so the
+ * newly seeded note rules cannot accidentally suppress legacy conversion.
  */
 export async function ensureRulesSeeded(userId: string): Promise<void> {
   const settings = await getSettings(userId);
@@ -374,6 +401,7 @@ export async function evaluateRewardRules(
   opts: { allMetrics?: boolean } = {},
 ): Promise<{ rules: RewardRule[]; metrics: Record<RewardMetricKey, number> }> {
   await ensureRulesSeeded(userId);
+  await ensureTadabborRulesSeeded(userId);
   const rules = await db
     .select()
     .from(rewardRulesTable)

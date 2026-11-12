@@ -118,6 +118,8 @@ const SettingsImport = z.object({
   // schema default (5).
   dailyGoalMinimum: z.number().int().min(0).max(200).optional(),
   tafsirDailyGoal: z.number().int().min(0).max(6236).optional(),
+  tadabborDailyGoal: z.number().int().min(0).max(6236).optional(),
+  tadabborRewardsSeeded: z.boolean().optional(),
   // Optional for backward compatibility — older backups omit this field
   // and restore with the schema default (true).
   duePagesSectionCollapsed: z.boolean().optional(),
@@ -339,6 +341,8 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       homeworkWeeklyReadGoal: settings.homeworkWeeklyReadGoal,
       dailyGoalMinimum: settings.dailyGoalMinimum,
       tafsirDailyGoal: settings.tafsirDailyGoal,
+      tadabborDailyGoal: settings.tadabborDailyGoal,
+      tadabborRewardsSeeded: settings.tadabborRewardsSeeded,
       duePagesSectionCollapsed: settings.duePagesSectionCollapsed,
       emailProgressRemindersEnabled: settings.emailProgressRemindersEnabled,
       pointsRecitation: settings.pointsRecitation,

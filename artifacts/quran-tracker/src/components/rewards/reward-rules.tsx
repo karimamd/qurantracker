@@ -76,6 +76,8 @@ const EMPTY_DRAFT: Draft = {
 
 /** Quick-add ideas; opened prefilled in the dialog so values can be tuned. */
 const IDEAS: Array<Omit<Draft, "name">> = [
+  { kind: "perUnit", metric: "tadabborNotesToday", comparator: "gte", target: "", points: "1", frequency: "daily" },
+  { kind: "threshold", metric: "tadabborGoalReached", comparator: "gte", target: "1", points: "5", frequency: "daily" },
   { kind: "perUnit", metric: "tafsirAyahsToday", comparator: "gte", target: "", points: "1", frequency: "daily" },
   { kind: "threshold", metric: "tafsirGoalReached", comparator: "gte", target: "1", points: "5", frequency: "daily" },
   { kind: "perUnit", metric: "telawaPagesToday", comparator: "gte", target: "", points: "1", frequency: "daily" },

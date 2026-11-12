@@ -1,24 +1,31 @@
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { useGetTafsirToday, getGetTafsirTodayQueryKey } from "@workspace/api-client-react";
-import { BookOpen, CheckCircle2, Settings } from "lucide-react";
+import { useGetTafsirToday, getGetTafsirTodayQueryKey, useGetTadabborToday, getGetTadabborTodayQueryKey } from "@workspace/api-client-react";
+import { BookOpen, NotebookPen, CheckCircle2, Settings } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function TafsirGoalWidget() {
-  const { t, i18n } = useTranslation();
-  const { data, isLoading, isError, refetch } = useGetTafsirToday({
-    query: { queryKey: getGetTafsirTodayQueryKey(), staleTime: 0, refetchOnMount: "always" },
+export function TafsirGoalWidget({ mode = "tafsir" }: { mode?: "tafsir" | "tadabbor" }) {
+  const { t: translate, i18n } = useTranslation();
+  const t = (key: string, options?: Record<string, unknown>) =>
+    translate(key.replace("actions.tafsir", `actions.${mode}`), options);
+  const tafsir = useGetTafsirToday({
+    query: { queryKey: getGetTafsirTodayQueryKey(), enabled: mode === "tafsir", staleTime: 0, refetchOnMount: "always" },
   });
+  const tadabbor = useGetTadabborToday({
+    query: { queryKey: getGetTadabborTodayQueryKey(), enabled: mode === "tadabbor", staleTime: 0, refetchOnMount: "always" },
+  });
+  const { data, isLoading, isError, refetch } = mode === "tafsir" ? tafsir : tadabbor;
+  const Icon = mode === "tafsir" ? BookOpen : NotebookPen;
 
   return (
-    <Card data-testid="tafsir-goal-widget">
+    <Card data-testid={`${mode}-goal-widget`}>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-3">
           <CardTitle className="text-lg flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-primary" />
+            <Icon className="w-5 h-5 text-primary" />
             {t("actions.tafsir.title")}
           </CardTitle>
           <Link href="/settings" aria-label={t("actions.tafsir.settings")}>
@@ -35,7 +42,7 @@ export function TafsirGoalWidget() {
           </div>
         ) : (
           <>
-            <p className="text-2xl font-bold" data-testid="tafsir-goal-progress">
+            <p className="text-2xl font-bold" data-testid={`${mode}-goal-progress`}>
               {data.dailyGoal > 0
                 ? t("actions.tafsir.progress", { done: data.todayCount, goal: data.dailyGoal })
                 : t("actions.tafsir.count", { count: data.todayCount })}
@@ -48,6 +55,12 @@ export function TafsirGoalWidget() {
                 <CheckCircle2 className="w-4 h-4" />{t("actions.tafsir.reached")}
               </p>
             )}
+            {mode === "tadabbor" && (
+              <p className="text-xs text-muted-foreground">
+                {t("actions.tafsir.rewardHint")}{" "}
+                <Link href="/rewards" className="text-primary underline">{t("actions.tafsir.configureRewards")}</Link>
+              </p>
+            )}
             {data.nextAyahNumber == null ? (
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">{t("actions.tafsir.empty")}</p>
@@ -55,17 +68,17 @@ export function TafsirGoalWidget() {
               </div>
             ) : (
               <>
-                <p className="text-sm text-muted-foreground" data-testid="tafsir-scope-coverage">
+                <p className="text-sm text-muted-foreground" data-testid={`${mode}-scope-coverage`}>
                   {t("actions.tafsir.coverage", { done: data.scopeAyahs - data.unreadAyahs, total: data.scopeAyahs })}
                 </p>
-                <p className="text-sm text-muted-foreground" data-testid="tafsir-next-reason">
+                <p className="text-sm text-muted-foreground" data-testid={`${mode}-next-reason`}>
                   {data.nextIsReread
                     ? t("actions.tafsir.reread", { date: data.nextLastReadAt ? new Date(data.nextLastReadAt).toLocaleString(i18n.language) : "" })
                     : t("actions.tafsir.unread")}
                 </p>
-                <Link href={`/ayahs/${data.nextAyahNumber}?tafsir=1`} className="block">
-                  <Button className="w-full gap-2" data-testid="tafsir-goal-next">
-                    <BookOpen className="w-4 h-4" />
+                <Link href={`/ayahs/${data.nextAyahNumber}?${mode === "tafsir" ? "tafsir" : "notes"}=1`} className="block">
+                  <Button className="w-full gap-2" data-testid={`${mode}-goal-next`}>
+                    <Icon className="w-4 h-4" />
                     {t(data.nextIsReread ? "actions.tafsir.reviewNext" : "actions.tafsir.readNext")}
                   </Button>
                 </Link>

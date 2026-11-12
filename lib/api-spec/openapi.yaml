@@ -23,6 +23,18 @@ tags:
   - name: notes
     description: Personal per-ayah commentary and notes
 paths:
+  /tadabbor/today:
+    get:
+      operationId: getTadabborToday
+      tags: [progress]
+      summary: Daily note goal and next in-scope ayah without a note or oldest updated note
+      responses:
+        "200":
+          description: Daily notes count and scope recommendation; read fields refer to note updates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TafsirToday"
   /tafsir/today:
     get:
       operationId: getTafsirToday
@@ -1352,6 +1364,11 @@ components:
           minimum: 0
           maximum: 6236
           description: Distinct ayah tafseers to read daily. Default 5; 0 disables the goal.
+        tadabborDailyGoal:
+          type: integer
+          minimum: 0
+          maximum: 6236
+          description: Ayah notes written or changed daily, once per ayah per day. Default 5; 0 disables.
         duePagesSectionCollapsed:
           type: boolean
           description: When true (default), surah groups in the "Pages Requiring Attention" dashboard section start collapsed. When false, they start expanded (legacy behavior).
@@ -1391,6 +1408,7 @@ components:
         - homeworkWeeklyReadGoal
         - dailyGoalMinimum
         - tafsirDailyGoal
+        - tadabborDailyGoal
         - duePagesSectionCollapsed
         - hideReaderOnJump
         - emailProgressRemindersEnabled
@@ -1452,6 +1470,10 @@ components:
           minimum: 0
           maximum: 200
         tafsirDailyGoal:
+          type: integer
+          minimum: 0
+          maximum: 6236
+        tadabborDailyGoal:
           type: integer
           minimum: 0
           maximum: 6236
@@ -1550,6 +1572,8 @@ components:
         - dayGoalReached
         - tafsirAyahsToday
         - tafsirGoalReached
+        - tadabborNotesToday
+        - tadabborGoalReached
 
     TafsirToday:
       type: object

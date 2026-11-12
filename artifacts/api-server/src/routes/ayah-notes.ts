@@ -8,16 +8,20 @@
  * client renders as React elements); the server never interprets it.
  */
 import { Router, type IRouter } from "express";
-import { db, ayahNotesTable } from "@workspace/db";
+import { db, ayahNotesTable, pageProgressTable } from "@workspace/db";
 import { and, asc, eq, sql } from "drizzle-orm";
 import {
   ListAyahNotesQueryParams,
   SaveAyahNoteParams,
   SaveAyahNoteBody,
   DeleteAyahNoteParams,
+  GetTadabborTodayResponse,
 } from "@workspace/api-zod";
 import pageAyahsData from "../lib/page-ayahs.json" with { type: "json" };
 import { requireAuth } from "../middlewares/requireAuth";
+import { getTadabborProgress } from "../lib/tadabbor-progress";
+import { selectNextTafsir } from "../lib/tafsir-queue";
+import { syncRewardRules } from "../lib/rewards";
 
 const router: IRouter = Router();
 
@@ -35,6 +39,19 @@ function toDto(row: typeof ayahNotesTable.$inferSelect) {
     updatedAt: row.updatedAt.toISOString(),
   };
 }
+
+router.get("/tadabbor/today", requireAuth, async (req, res): Promise<void> => {
+  const userId = req.userId!;
+  const [progress, pages, notes] = await Promise.all([
+    getTadabborProgress(userId),
+    db.select({ pageNumber: pageProgressTable.pageNumber }).from(pageProgressTable)
+      .where(and(eq(pageProgressTable.userId, userId), eq(pageProgressTable.inScope, true))),
+    db.select({ globalAyahNumber: ayahNotesTable.globalAyahNumber, lastReadAt: ayahNotesTable.updatedAt })
+      .from(ayahNotesTable).where(eq(ayahNotesTable.userId, userId)),
+  ]);
+  const scopeAyahs = pages.flatMap(p => (pageAyahsData as Record<string, number[]>)[String(p.pageNumber)] ?? []);
+  res.json(GetTadabborTodayResponse.parse({ ...progress, ...selectNextTafsir(scopeAyahs, notes) }));
+});
 
 router.get("/ayah-notes", requireAuth, async (req, res): Promise<void> => {
   const parsed = ListAyahNotesQueryParams.safeParse(req.query);
@@ -73,9 +90,16 @@ router.put("/ayah-notes/:globalAyahNumber", requireAuth, async (req, res): Promi
     .values({ userId: req.userId!, globalAyahNumber, pageNumber, content })
     .onConflictDoUpdate({
       target: [ayahNotesTable.userId, ayahNotesTable.globalAyahNumber],
-      set: { content, pageNumber, updatedAt: sql`now()` },
+      set: {
+        content,
+        pageNumber,
+        // A retry or unchanged save must not create today's activity.
+        updatedAt: sql`case when ${ayahNotesTable.content} is distinct from ${content}
+          then now() else ${ayahNotesTable.updatedAt} end`,
+      },
     })
     .returning();
+  await syncRewardRules(req.userId!);
   res.json(toDto(row));
 });
 
@@ -88,6 +112,7 @@ router.delete("/ayah-notes/:globalAyahNumber", requireAuth, async (req, res): Pr
   await db
     .delete(ayahNotesTable)
     .where(and(eq(ayahNotesTable.userId, req.userId!), eq(ayahNotesTable.globalAyahNumber, params.data.globalAyahNumber)));
+  await syncRewardRules(req.userId!);
   res.status(204).end();
 });
 

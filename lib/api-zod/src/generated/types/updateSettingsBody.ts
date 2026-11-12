@@ -58,6 +58,11 @@ export interface UpdateSettingsBody {
    * @maximum 6236
    */
   tafsirDailyGoal?: number;
+  /**
+   * @minimum 0
+   * @maximum 6236
+   */
+  tadabborDailyGoal?: number;
   duePagesSectionCollapsed?: boolean;
   hideReaderOnJump?: boolean;
   emailProgressRemindersEnabled?: boolean;

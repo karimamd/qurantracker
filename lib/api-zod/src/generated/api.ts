@@ -8,6 +8,20 @@
 import * as zod from "zod";
 
 /**
+ * @summary Daily note goal and next in-scope ayah without a note or oldest updated note
+ */
+export const GetTadabborTodayResponse = zod.object({
+  todayCount: zod.number(),
+  dailyGoal: zod.number(),
+  goalReached: zod.boolean(),
+  scopeAyahs: zod.number(),
+  unreadAyahs: zod.number(),
+  nextAyahNumber: zod.number().nullable(),
+  nextIsReread: zod.boolean(),
+  nextLastReadAt: zod.coerce.date().nullable(),
+});
+
+/**
  * @summary Daily tafseer goal and the next in-scope ayah to study
  */
 export const GetTafsirTodayResponse = zod.object({
@@ -83,6 +97,9 @@ export const getSettingsResponseDailyGoalMinimumMax = 200;
 
 export const getSettingsResponseTafsirDailyGoalMin = 0;
 export const getSettingsResponseTafsirDailyGoalMax = 6236;
+
+export const getSettingsResponseTadabborDailyGoalMin = 0;
+export const getSettingsResponseTadabborDailyGoalMax = 6236;
 
 export const GetSettingsResponse = zod.object({
   id: zod.number(),
@@ -175,6 +192,13 @@ export const GetSettingsResponse = zod.object({
     .describe(
       "Distinct ayah tafseers to read daily. Default 5; 0 disables the goal.",
     ),
+  tadabborDailyGoal: zod
+    .number()
+    .min(getSettingsResponseTadabborDailyGoalMin)
+    .max(getSettingsResponseTadabborDailyGoalMax)
+    .describe(
+      "Ayah notes written or changed daily, once per ayah per day. Default 5; 0 disables.",
+    ),
   duePagesSectionCollapsed: zod
     .boolean()
     .describe(
@@ -236,6 +260,9 @@ export const updateSettingsBodyDailyGoalMinimumMax = 200;
 
 export const updateSettingsBodyTafsirDailyGoalMin = 0;
 export const updateSettingsBodyTafsirDailyGoalMax = 6236;
+
+export const updateSettingsBodyTadabborDailyGoalMin = 0;
+export const updateSettingsBodyTadabborDailyGoalMax = 6236;
 
 export const updateSettingsBodyPointsRecitationMin = 0;
 export const updateSettingsBodyPointsRecitationMax = 1000;
@@ -319,6 +346,11 @@ export const UpdateSettingsBody = zod.object({
     .min(updateSettingsBodyTafsirDailyGoalMin)
     .max(updateSettingsBodyTafsirDailyGoalMax)
     .optional(),
+  tadabborDailyGoal: zod
+    .number()
+    .min(updateSettingsBodyTadabborDailyGoalMin)
+    .max(updateSettingsBodyTadabborDailyGoalMax)
+    .optional(),
   duePagesSectionCollapsed: zod.boolean().optional(),
   hideReaderOnJump: zod.boolean().optional(),
   emailProgressRemindersEnabled: zod.boolean().optional(),
@@ -359,6 +391,9 @@ export const updateSettingsResponseDailyGoalMinimumMax = 200;
 
 export const updateSettingsResponseTafsirDailyGoalMin = 0;
 export const updateSettingsResponseTafsirDailyGoalMax = 6236;
+
+export const updateSettingsResponseTadabborDailyGoalMin = 0;
+export const updateSettingsResponseTadabborDailyGoalMax = 6236;
 
 export const UpdateSettingsResponse = zod.object({
   id: zod.number(),
@@ -450,6 +485,13 @@ export const UpdateSettingsResponse = zod.object({
     .max(updateSettingsResponseTafsirDailyGoalMax)
     .describe(
       "Distinct ayah tafseers to read daily. Default 5; 0 disables the goal.",
+    ),
+  tadabborDailyGoal: zod
+    .number()
+    .min(updateSettingsResponseTadabborDailyGoalMin)
+    .max(updateSettingsResponseTadabborDailyGoalMax)
+    .describe(
+      "Ayah notes written or changed daily, once per ayah per day. Default 5; 0 disables.",
     ),
   duePagesSectionCollapsed: zod
     .boolean()
@@ -2637,6 +2679,8 @@ export const ListRewardRulesResponse = zod.object({
           "dayGoalReached",
           "tafsirAyahsToday",
           "tafsirGoalReached",
+          "tadabborNotesToday",
+          "tadabborGoalReached",
         ]),
         comparator: zod.enum(["gte", "lte"]),
         target: zod.number(),
@@ -2686,6 +2730,8 @@ export const ListRewardRulesResponse = zod.object({
         "dayGoalReached",
         "tafsirAyahsToday",
         "tafsirGoalReached",
+        "tadabborNotesToday",
+        "tadabborGoalReached",
       ]),
       scope: zod.enum(["daily", "overall"]),
       valueType: zod.enum(["count", "percent", "boolean"]),
@@ -2727,6 +2773,8 @@ export const CreateRewardRuleBody = zod.object({
     "dayGoalReached",
     "tafsirAyahsToday",
     "tafsirGoalReached",
+    "tadabborNotesToday",
+    "tadabborGoalReached",
   ]),
   comparator: zod.enum(["gte", "lte"]).optional(),
   target: zod
@@ -2777,6 +2825,8 @@ export const UpdateRewardRuleBody = zod.object({
       "dayGoalReached",
       "tafsirAyahsToday",
       "tafsirGoalReached",
+      "tadabborNotesToday",
+      "tadabborGoalReached",
     ])
     .optional(),
   comparator: zod.enum(["gte", "lte"]).optional(),
@@ -2819,6 +2869,8 @@ export const UpdateRewardRuleResponse = zod.object({
     "dayGoalReached",
     "tafsirAyahsToday",
     "tafsirGoalReached",
+    "tadabborNotesToday",
+    "tadabborGoalReached",
   ]),
   comparator: zod.enum(["gte", "lte"]),
   target: zod.number(),

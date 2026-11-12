@@ -436,6 +436,7 @@ export default function AyahDetail() {
   // first-ever load with no bundle.
   const [tafsir, setTafsir] = useState<string | null | undefined>(undefined);
   const tafsirRequested = new URLSearchParams(useSearch()).get("tafsir") === "1";
+  const notesRequested = new URLSearchParams(useSearch()).get("notes") === "1";
   const [tafsirOpen, setTafsirOpen] = useState(tafsirRequested);
   useEffect(() => {
     if (!tafsirRequested || !ayah) return;
@@ -939,7 +940,7 @@ export default function AyahDetail() {
             {/* 7. Personal notes — last, collapsed, so it never competes
                 with the recitation flow above. */}
             <div className="pt-2 border-t">
-              <AyahNoteSection globalAyahNumber={ayah.globalAyahNumber} pageNumber={ayah.pageNumber} />
+              <AyahNoteSection globalAyahNumber={ayah.globalAyahNumber} pageNumber={ayah.pageNumber} focusEditor={notesRequested} />
             </div>
           </CardContent>
         </Card>

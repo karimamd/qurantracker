@@ -25,6 +25,8 @@ import {
   useDeleteAyahNote,
   getListAyahNotesQueryKey,
   isOfflineQueued,
+  getGetRewardsSummaryQueryKey,
+  getListRewardRulesQueryKey,
 } from "@workspace/api-client-react";
 import type { AyahNote } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -280,7 +282,7 @@ function NoteEditor({
 
 // ── Ayah view section ──────────────────────────────────────────────────
 
-export function AyahNoteSection({ globalAyahNumber, pageNumber }: { globalAyahNumber: number; pageNumber: number }) {
+export function AyahNoteSection({ globalAyahNumber, pageNumber, focusEditor = false }: { globalAyahNumber: number; pageNumber: number; focusEditor?: boolean }) {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -289,17 +291,29 @@ export function AyahNoteSection({ globalAyahNumber, pageNumber }: { globalAyahNu
   const notesQuery = useListAyahNotes(params, { query: { queryKey, enabled: pageNumber > 0 } });
   const note = notesQuery.data?.find((n) => n.globalAyahNumber === globalAyahNumber) ?? null;
 
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(focusEditor);
+  const [editing, setEditing] = useState(focusEditor);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // Reset local UI state when navigating to another ayah.
   useEffect(() => {
-    setEditing(false);
+    setEditing(focusEditor);
     setConfirmDelete(false);
-  }, [globalAyahNumber]);
+    setOpen(focusEditor);
+    if (!focusEditor) return;
+    const timer = window.setTimeout(() => {
+      document.querySelector('[data-testid="ayah-note-section"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [globalAyahNumber, focusEditor]);
 
   const saveNote = useSaveAyahNote();
   const deleteNote = useDeleteAyahNote();
+
+  const refreshTadabbor = () => {
+    queryClient.invalidateQueries({ queryKey: ["/api/tadabbor/today"] });
+    queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
+  };
 
   const writeCache = (updater: (list: AyahNote[]) => AyahNote[]) => {
     queryClient.setQueryData<AyahNote[]>(queryKey, (prev) => updater(prev ?? []));
@@ -318,6 +332,7 @@ export function AyahNoteSection({ globalAyahNumber, pageNumber }: { globalAyahNu
             ),
           );
           queryClient.invalidateQueries({ queryKey });
+          refreshTadabbor();
           setEditing(false);
           toast({ title: t("notes.saved") });
         },
@@ -347,6 +362,7 @@ export function AyahNoteSection({ globalAyahNumber, pageNumber }: { globalAyahNu
         onSuccess: () => {
           writeCache((list) => list.filter((n) => n.globalAyahNumber !== globalAyahNumber));
           queryClient.invalidateQueries({ queryKey });
+          refreshTadabbor();
           setConfirmDelete(false);
           toast({ title: t("notes.deleted") });
         },

@@ -80,6 +80,10 @@ export const settingsTable = pgTable("settings", {
   // less than this, extra pages on any track fill the gap. 0 disables.
   dailyGoalMinimum: integer("daily_goal_minimum").notNull().default(5),
   tafsirDailyGoal: integer("tafsir_daily_goal").notNull().default(5),
+  tadabborDailyGoal: integer("tadabbor_daily_goal").notNull().default(5),
+  // Seed the explicitly requested editable note/goal rewards once, never
+  // recreating rewards the user later deletes or disables.
+  tadabborRewardsSeeded: boolean("tadabbor_rewards_seeded").notNull().default(false),
   // Controls the default expand/collapse state for the "Pages Requiring
   // Attention" surah groups on the Dashboard. When true (default), all surah
   // groups start collapsed and the user expands the one they want to work on.

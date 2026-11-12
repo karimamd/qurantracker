@@ -44,6 +44,7 @@ export default function SettingsPage() {
   const [homeworkWeeklyReadGoal, setHomeworkWeeklyReadGoal] = useState("");
   const [dailyGoalMinimum, setDailyGoalMinimum] = useState("");
   const [tafsirDailyGoal, setTafsirDailyGoal] = useState("");
+  const [tadabborDailyGoal, setTadabborDailyGoal] = useState("");
   const [readerFontSize, setReaderFontSize] = useState("");
   const [ayahViewFontSize, setAyahViewFontSize] = useState("");
   const [language, setLanguageState] = useState<SupportedLanguage>("en");
@@ -81,6 +82,7 @@ export default function SettingsPage() {
       setHomeworkWeeklyReadGoal(String(settings.homeworkWeeklyReadGoal));
       setDailyGoalMinimum(String(settings.dailyGoalMinimum));
       setTafsirDailyGoal(String(settings.tafsirDailyGoal));
+      setTadabborDailyGoal(String(settings.tadabborDailyGoal));
       setReaderFontSize(String(settings.readerFontSize));
       setAyahViewFontSize(String(settings.ayahViewFontSize));
       setBottomNavKeys([...resolveBottomNavKeys(settings.bottomNavKeys)]);
@@ -196,6 +198,11 @@ export default function SettingsPage() {
     const hwrg = parseInt(homeworkWeeklyReadGoal, 10);
     const dgm = parseInt(dailyGoalMinimum, 10);
     const tdg = Number(tafsirDailyGoal);
+    const ndg = Number(tadabborDailyGoal);
+    if (tadabborDailyGoal.trim() === "" || !Number.isInteger(ndg) || ndg < 0 || ndg > 6236) {
+      toast({ title: t("settings.tadabborDailyGoal.invalid"), variant: "destructive" });
+      return;
+    }
     if (tafsirDailyGoal.trim() === "" || !Number.isInteger(tdg) || tdg < 0 || tdg > 6236) {
       toast({ title: t("settings.tafsirDailyGoal.invalid"), variant: "destructive" });
       return;
@@ -228,6 +235,7 @@ export default function SettingsPage() {
           homeworkWeeklyReadGoal: Number.isFinite(hwrg) && hwrg >= 1 && hwrg <= 50 ? hwrg : undefined,
           dailyGoalMinimum: Number.isFinite(dgm) && dgm >= 0 && dgm <= 200 ? dgm : undefined,
           tafsirDailyGoal: tdg,
+          tadabborDailyGoal: ndg,
           // Bounds match the OpenAPI schema (14-64). Drop the field when
           // the user typed something out of range so the server keeps the
           // existing value rather than 400'ing the whole save.
@@ -252,6 +260,7 @@ export default function SettingsPage() {
           queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
           queryClient.invalidateQueries({ predicate: q => q.queryKey.some(k => typeof k === "string" && k.startsWith("/api/tafsir/")) });
+          queryClient.invalidateQueries({ queryKey: ["/api/tadabbor/today"] });
           toast({ title: t("settings.intervals.saved") });
         },
       }
@@ -400,6 +409,24 @@ export default function SettingsPage() {
               value={tafsirDailyGoal}
               onChange={e => setTafsirDailyGoal(e.target.value)}
               data-testid="input-tafsir-daily-goal"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-3 p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-tadabbor-daily-goal">
+            <div>
+              <label htmlFor="tadabbor-daily-goal" className="font-medium text-sm">{t("settings.tadabborDailyGoal.label")}</label>
+              <div className="text-xs text-muted-foreground">{t("settings.tadabborDailyGoal.description")}</div>
+            </div>
+            <Input
+              id="tadabbor-daily-goal"
+              type="number"
+              min={0}
+              max={6236}
+              step={1}
+              className="w-20 shrink-0 text-center"
+              value={tadabborDailyGoal}
+              onChange={e => setTadabborDailyGoal(e.target.value)}
+              data-testid="input-tadabbor-daily-goal"
             />
           </div>
 

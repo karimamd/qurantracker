@@ -216,6 +216,7 @@ export default function ActionsPage() {
       </div>
       <DayGoalWidget />
       <TafsirGoalWidget />
+      <TafsirGoalWidget mode="tadabbor" />
     </div>
   );
 }

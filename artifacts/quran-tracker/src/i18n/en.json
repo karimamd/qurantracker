@@ -389,6 +389,11 @@
       "label": "Daily goal minimum",
       "description": "Smallest day goal on the Actions tab. Your Khatmah, in-scope and homework reading targets add up to the day goal; if they add up to less, extra pages on any of them fill the gap. 0 turns the minimum off."
     },
+    "tadabborDailyGoal": {
+      "label": "Daily Tadabbor goal",
+      "description": "Ayah notes (reflections and questions) to write or expand each day. Each ayah counts once per day; unchanged saves do not count. Default 5; 0 turns the goal off. Edit note points and goal bonuses in Rewards.",
+      "invalid": "Enter a whole number from 0 to 6236 for the Tadabbor goal."
+    },
     "tafsirDailyGoal": {
       "label": "Daily tafseer goal",
       "description": "Number of different ayah tafseers to read each day. Default 5; 0 turns the goal off. Add points per tafseer or a goal bonus in Rewards.",
@@ -1059,6 +1064,8 @@
     },
     "metricKey": {
       "tafsirAyahsToday": "Ayah tafseers read today",
+      "tadabborNotesToday": "Tadabbor notes written today",
+      "tadabborGoalReached": "Daily Tadabbor goal reached",
       "tafsirGoalReached": "Daily tafseer goal reached",
       "telawaPagesToday": "All Telawa pages read today",
       "telawaGoalReached": "Ordered Khatmah daily goal reached",
@@ -1080,6 +1087,7 @@
     },
     "metricUnit": {
       "tafsirAyahsToday": "different ayah tafseer read today",
+      "tadabborNotesToday": "ayah note written or changed today",
       "telawaPagesToday": "Telawa page read",
       "scopePagesToday": "in-scope page read",
       "recitedPagesToday": "page recalled from memory",
@@ -1279,6 +1287,26 @@
     "remove_other": "Remove {{count}}"
   },
   "actions": {
+    "tadabbor": {
+      "title": "Daily Tadabbor goal",
+      "description": "Write reflections and questions under ayahs in your scope. Each ayah note counts once per day when written or changed.",
+      "settings": "Change the daily Tadabbor goal",
+      "progress": "{{done}} of {{goal}} notes today",
+      "count": "{{count}} notes written today",
+      "disabled": "The daily goal is off. You can still write reflections and earn note points.",
+      "reached": "Daily Tadabbor goal reached!",
+      "coverage": "{{done}} of {{total}} in-scope ayahs have notes",
+      "unread": "Next: an ayah without a note, in Quran order.",
+      "reread": "All in-scope ayahs have notes. Expand the least recently updated reflection. Last updated: {{date}}.",
+      "readNext": "Write the next reflection",
+      "reviewNext": "Expand the oldest reflection",
+      "empty": "Add pages to your scope for reflection recommendations. Notes on any ayah count toward your daily goal.",
+      "setScope": "Set up my scope",
+      "failed": "Could not load your Tadabbor goal.",
+      "retry": "Try again",
+      "rewardHint": "Default rewards: 1 point per note and 5 points for reaching the daily goal. Both are configurable.",
+      "configureRewards": "Manage rewards"
+    },
     "tafsir": {
       "title": "Daily tafseer goal",
       "description": "Study the tafseers of all ayahs in your memorization scope.",
