@@ -51,6 +51,24 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Toolti
 import { Trophy, Gift, Star, Plus, Pencil, Trash2, History, Settings2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
+function BalanceSection() {
+  const { t } = useTranslation();
+  const { data, isLoading } = useGetRewardsSummary();
+
+  if (isLoading) return <Skeleton className="h-24 rounded-xl" />;
+  if (!data) return null;
+
+  return (
+    <Card className="border shadow-sm" data-testid="rewards-balance-card">
+      <CardContent className="py-4 px-4 text-center">
+        <Star className="w-5 h-5 mx-auto text-amber-500 mb-1" />
+        <p className="text-2xl font-bold" data-testid="rewards-balance-value">{data.balance}</p>
+        <p className="text-xs text-muted-foreground">{t("rewards.balance")}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
 function SummarySection() {
   const { t } = useTranslation();
   const { data, isLoading } = useGetRewardsSummary();
@@ -75,14 +93,7 @@ function SummarySection() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-3">
-        <Card className="border shadow-sm" data-testid="rewards-balance-card">
-          <CardContent className="py-4 px-4 text-center">
-            <Star className="w-5 h-5 mx-auto text-amber-500 mb-1" />
-            <p className="text-2xl font-bold" data-testid="rewards-balance-value">{data.balance}</p>
-            <p className="text-xs text-muted-foreground">{t("rewards.balance")}</p>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-2 gap-3">
         <Card className="border shadow-sm">
           <CardContent className="py-4 px-4 text-center">
             <Trophy className="w-5 h-5 mx-auto text-primary mb-1" />
@@ -414,9 +425,10 @@ export default function RewardsPage() {
         <Trophy className="w-6 h-6 text-primary" />
         <h1 className="text-xl font-bold">{t("rewards.title")}</h1>
       </div>
-      <SummarySection />
-      <RewardRulesSection />
+      <BalanceSection />
       <PrizesSection />
+      <RewardRulesSection />
+      <SummarySection />
       <RedemptionsSection />
     </div>
   );

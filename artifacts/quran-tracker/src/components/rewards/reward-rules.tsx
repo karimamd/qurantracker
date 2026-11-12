@@ -564,8 +564,6 @@ export function RewardRulesSection() {
 
   return (
     <>
-      <MetricsPanel metrics={data.metrics} />
-
       <Card className="border shadow-sm" data-testid="rewards-rules-section">
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between gap-2">
@@ -630,6 +628,8 @@ export function RewardRulesSection() {
           )}
         </CardContent>
       </Card>
+
+      <MetricsPanel metrics={data.metrics} />
 
       <RuleDialog
         open={dialogOpen}
