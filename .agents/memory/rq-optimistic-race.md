@@ -41,7 +41,7 @@ Reader statuses should remain visible until explicitly cleared or replaced with 
 
 **Why:** The user explicitly requested that marking one mistake must not remove other Ayahs' green checks and that each Ayah's latest status remains visible unless cleared.
 
-**How to apply:** Re-tapping a status records it again, rather than implicitly removing it. A correctness change affects only that Ayah; clearing a page must share the mark queue so older pending saves cannot restore cleared statuses.
+**How to apply:** Re-tapping a correctness status records it again. Linking is the explicit exception: the user requires a second click/touch to remove its color and active mistake entry. A correctness change affects only that Ayah; link toggles and page clearing must share the mark queue so older pending saves cannot restore cleared statuses.
 
 **Why not `isPending` on the mutation hook?** `useMutation`'s `isPending` reflects only the most-recent call on that hook instance. With rapid calls, it drops to `false` when the first call resolves, even if subsequent calls are still in-flight. A ref counter is reliable across all concurrent calls.
 

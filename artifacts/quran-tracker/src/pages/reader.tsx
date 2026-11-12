@@ -10,7 +10,7 @@
  *     useListPageProgress in batches; we update via useUpdatePageProgress
  *     which optimistically refreshes the dashboard cache.
  *   - Active per-ayah statuses are saved in tap order. Re-applying a status
- *     records another attempt; only explicit clearing removes marks.
+ *     records another attempt; linking toggles off when tapped again.
  *
  * URL params:
  *   - :page (1..604) — selected page
@@ -22,6 +22,7 @@ import {
   useUpdatePageProgress,
   useListActivePageMistakes,
   useAddActivePageMistake,
+  useRemoveActivePageMistake,
   useClearAllActivePageMistakes,
   useRecordTelawaRead,
   useStartKhatmah,
@@ -173,6 +174,7 @@ export default function Reader() {
   // One queue for marks and explicit clears: server writes follow tap order.
   const markScope = { id: `reader-ayah-marks:${practiceIdentity}` };
   const addActiveMistake = useAddActivePageMistake({ mutation: { scope: markScope } });
+  const removeActiveMistake = useRemoveActivePageMistake({ mutation: { scope: markScope } });
   const clearAllMistakes = useClearAllActivePageMistakes({ mutation: { scope: markScope } });
   // Tracks the number of mark mutations currently in-flight. The seed
   // effect must not overwrite a page's optimistic state while its count is > 0 —
@@ -541,6 +543,7 @@ export default function Reader() {
   const persistAdd = (
     globalAyahNumber: number,
     mistakeType: "memorization" | "link" | "cleared",
+    remove = false,
   ) => {
     const meta = ayahMeta(globalAyahNumber);
     if (!meta) return;
@@ -558,11 +561,12 @@ export default function Reader() {
       getListActivePageMistakesQueryKey(targetPage),
       (previous = []) => {
         const next = [
-        ...(pendingMarkSnapshots.current.get(targetMarkKey) ?? previous).filter(am =>
-          am.globalAyahNumber !== globalAyahNumber ||
-          (mistakeType === "link" ? am.mistakeType !== "link" : am.mistakeType === "link"),
-        ),
-        { ...meta, globalAyahNumber, mistakeType },
+          ...(pendingMarkSnapshots.current.get(targetMarkKey) ?? previous).filter(am =>
+            am.globalAyahNumber !== globalAyahNumber ||
+            (remove ? am.mistakeType !== mistakeType :
+              mistakeType === "link" ? am.mistakeType !== "link" : am.mistakeType === "link"),
+          ),
+          ...(remove ? [] : [{ ...meta, globalAyahNumber, mistakeType }]),
         ];
         pendingMarkSnapshots.current.set(targetMarkKey, next);
         return next;
@@ -570,7 +574,12 @@ export default function Reader() {
     );
     // Promise callbacks settle for every tap, unlike per-call mutate callbacks
     // which only run for the most recent observer when saves overlap.
-    void addActiveMistake.mutateAsync(
+    const save = remove
+      ? removeActiveMistake.mutateAsync({
+          pageNumber: targetPage,
+          data: { globalAyahNumber, mistakeType },
+        })
+      : addActiveMistake.mutateAsync(
       {
         pageNumber: targetPage,
         data: {
@@ -580,7 +589,8 @@ export default function Reader() {
           mistakeType,
         },
       },
-    ).then((data) => {
+    );
+    void save.then((data) => {
           const remaining = Math.max(0, (pendingMarkCount.current.get(targetMarkKey) ?? 1) - 1);
           pendingMarkCount.current.set(targetMarkKey, remaining);
           if (markIdentityRef.current !== practiceIdentity) return;
@@ -637,10 +647,20 @@ export default function Reader() {
   };
 
   const handleAyahLink = (ayahNumber: number) => {
-    // Record again rather than implicitly erasing the latest status.
-    // Linking stays independent of text correctness.
-    setLinkAyahs(prev => new Set(prev).add(ayahNumber));
-    persistAdd(ayahNumber, "link");
+    // Read the synchronous optimistic snapshot so even two taps before the
+    // next render toggle in order. Correctness marks are left untouched.
+    const marks = pendingMarkSnapshots.current.get(`${practiceIdentity}:${pageNumber}`)
+      ?? queryClient.getQueryData<ActiveAyahMistake[]>(getListActivePageMistakesQueryKey(pageNumber));
+    const remove = marks
+      ? marks.some(am => am.globalAyahNumber === ayahNumber && am.mistakeType === "link")
+      : linkAyahs.has(ayahNumber);
+    setLinkAyahs(prev => {
+      const next = new Set(prev);
+      if (remove) next.delete(ayahNumber);
+      else next.add(ayahNumber);
+      return next;
+    });
+    persistAdd(ayahNumber, "link", remove);
   };
 
   const handleAyahMark = (ayahNumber: number, mark: "clear" | "mistake", isLatest: boolean) => {
