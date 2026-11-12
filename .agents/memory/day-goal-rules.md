@@ -9,5 +9,5 @@ Day goal = max(minimum, Khatmah target + in-scope target + homework daily share)
 **How to apply:**
 - Homework daily share = min(reads still missing before today, ceil(pages × weekly goal ÷ 7)). Today's homework done counts only reads a page still needed.
 - No day-goal bonus rule is auto-seeded. The toast shows a bonus only if the user created a `dayGoalReached` rule.
-- The Reader toast fires only on a false→true flip after an action on that screen, never on load. The baseline must come from a fresh fetch because the persisted cache can hold an older day's state.
+- The Reader toast covers the Khatmah, in-scope and day goals (user asked for all three). It fires only on a false→true flip after an action on that screen, never on load; several flips in one action merge into one toast. The baseline must come from a fresh fetch because the persisted cache can hold an older day's state.
 - The day-goal query isn't invalidated by every screen, so consumers use staleTime 0 / refetchOnMount "always".
