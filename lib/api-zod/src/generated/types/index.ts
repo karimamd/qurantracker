@@ -96,6 +96,7 @@ export * from "./settingsLanguage";
 export * from "./startKhatmahBody";
 export * from "./surahDetail";
 export * from "./surahProgress";
+export * from "./tafsirReadStatus";
 export * from "./telawaDailyCount";
 export * from "./telawaHomeworkAyahCorrectness";
 export * from "./telawaHomeworkReading";

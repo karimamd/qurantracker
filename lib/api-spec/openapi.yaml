@@ -23,6 +23,35 @@ tags:
   - name: notes
     description: Personal per-ayah commentary and notes
 paths:
+  /tafsir/reads/{globalAyahNumber}:
+    parameters:
+      - name: globalAyahNumber
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 6236
+    get:
+      operationId: getTafsirRead
+      tags: [progress]
+      responses:
+        "200":
+          description: Last tafsir reading and daily progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TafsirReadStatus"
+    post:
+      operationId: markTafsirRead
+      tags: [progress]
+      responses:
+        "200":
+          description: Tafsir marked as read for today
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TafsirReadStatus"
   /healthz:
     get:
       operationId: healthCheck
@@ -1306,6 +1335,11 @@ components:
           minimum: 0
           maximum: 200
           description: Minimum combined day goal in pages (Telawa + in-scope reading + homework reading). When the tracks' own daily targets add up to less, extra pages on any track fill the gap. 0 disables. Default 5.
+        tafsirDailyGoal:
+          type: integer
+          minimum: 0
+          maximum: 6236
+          description: Distinct ayah tafseers to read daily. Default 5; 0 disables the goal.
         duePagesSectionCollapsed:
           type: boolean
           description: When true (default), surah groups in the "Pages Requiring Attention" dashboard section start collapsed. When false, they start expanded (legacy behavior).
@@ -1344,6 +1378,7 @@ components:
         - autoExpireAyahMarks
         - homeworkWeeklyReadGoal
         - dailyGoalMinimum
+        - tafsirDailyGoal
         - duePagesSectionCollapsed
         - hideReaderOnJump
         - emailProgressRemindersEnabled
@@ -1404,6 +1439,10 @@ components:
           type: integer
           minimum: 0
           maximum: 200
+        tafsirDailyGoal:
+          type: integer
+          minimum: 0
+          maximum: 6236
         duePagesSectionCollapsed:
           type: boolean
         hideReaderOnJump:
@@ -1497,6 +1536,26 @@ components:
         - streakDays
         - dayGoalPagesToday
         - dayGoalReached
+        - tafsirAyahsToday
+        - tafsirGoalReached
+
+    TafsirReadStatus:
+      type: object
+      required: [globalAyahNumber, lastReadAt, readToday, todayCount, dailyGoal, goalReached]
+      properties:
+        globalAyahNumber:
+          type: integer
+        lastReadAt:
+          type: ["string", "null"]
+          format: date-time
+        readToday:
+          type: boolean
+        todayCount:
+          type: integer
+        dailyGoal:
+          type: integer
+        goalReached:
+          type: boolean
 
     RewardMetricValue:
       type: object

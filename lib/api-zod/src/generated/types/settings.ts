@@ -54,6 +54,12 @@ export interface Settings {
    * @maximum 200
    */
   dailyGoalMinimum: number;
+  /**
+   * Distinct ayah tafseers to read daily. Default 5; 0 disables the goal.
+   * @minimum 0
+   * @maximum 6236
+   */
+  tafsirDailyGoal: number;
   /** When true (default), surah groups in the "Pages Requiring Attention" dashboard section start collapsed. When false, they start expanded (legacy behavior). */
   duePagesSectionCollapsed: boolean;
   /** When true (default), opening the Reader from the Dashboard due-pages section or from the Homework screen automatically enters hide/practice mode. */

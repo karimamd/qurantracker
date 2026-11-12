@@ -79,6 +79,7 @@ export const settingsTable = pgTable("settings", {
   // homework reading). When the three tracks' own daily targets add up to
   // less than this, extra pages on any track fill the gap. 0 disables.
   dailyGoalMinimum: integer("daily_goal_minimum").notNull().default(5),
+  tafsirDailyGoal: integer("tafsir_daily_goal").notNull().default(5),
   // Controls the default expand/collapse state for the "Pages Requiring
   // Attention" surah groups on the Dashboard. When true (default), all surah
   // groups start collapsed and the user expands the one they want to work on.

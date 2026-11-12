@@ -21,6 +21,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   useGetSettings,
+  useGetTafsirRead,
+  useMarkTafsirRead,
+  getGetTafsirReadQueryKey,
   useUpdateSettings,
   getGetSettingsQueryKey,
   useListActivePageMistakes,
@@ -432,6 +435,23 @@ export default function AyahDetail() {
   // instant on warm IDB and only ever waits for the network on a cold
   // first-ever load with no bundle.
   const [tafsir, setTafsir] = useState<string | null | undefined>(undefined);
+  const { data: tafsirRead, isError: tafsirReadError } = useGetTafsirRead(target ?? 1, {
+    query: { queryKey: getGetTafsirReadQueryKey(target ?? 1), enabled: target != null, staleTime: 0, refetchOnMount: "always" },
+  });
+  const markTafsirRead = useMarkTafsirRead();
+  const recordTafsirRead = () => {
+    if (target == null || markTafsirRead.isPending) return;
+    const ayahNumber = target;
+    markTafsirRead.mutate({ globalAyahNumber: ayahNumber }, {
+      onSuccess: data => {
+        queryClient.invalidateQueries({ predicate: q => q.queryKey.some(k => typeof k === "string" && k.startsWith("/api/tafsir/reads/")) });
+        queryClient.setQueryData(getGetTafsirReadQueryKey(ayahNumber), data);
+        queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
+      },
+      onError: () => toast({ title: t("ayahDetail.tafsirReadFailed"), variant: "destructive" }),
+    });
+  };
   useEffect(() => {
     if (target == null) return;
     let cancelled = false;
@@ -751,6 +771,34 @@ export default function AyahDetail() {
                 </span>
                 <ChevronDown className="w-4 h-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180 shrink-0" />
               </CollapsibleTrigger>
+              <div className="border border-t-0 rounded-b-md px-3 py-3 space-y-2" data-testid="tafsir-reading-status">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-muted-foreground" data-testid="tafsir-last-read">
+                    {tafsirReadError ? t("ayahDetail.tafsirStatusFailed") : !tafsirRead ? t("ayahDetail.tafsirLoading") :
+                      tafsirRead.lastReadAt
+                        ? t("ayahDetail.tafsirLastRead", { date: new Date(tafsirRead.lastReadAt).toLocaleString(i18n.language) })
+                        : t("ayahDetail.tafsirNeverRead")}
+                  </p>
+                  <Button
+                    size="sm"
+                    variant={tafsirRead?.readToday ? "secondary" : "default"}
+                    disabled={!tafsir || !tafsirRead || markTafsirRead.isPending}
+                    onClick={recordTafsirRead}
+                    data-testid="mark-tafsir-read"
+                  >
+                    <Check className="w-4 h-4 me-1" />
+                    {tafsirRead?.readToday ? t("ayahDetail.tafsirReadToday") : t("ayahDetail.markTafsirRead")}
+                  </Button>
+                </div>
+                {tafsirRead && (
+                  <p className="text-xs" data-testid="tafsir-daily-progress">
+                    {tafsirRead.dailyGoal > 0
+                      ? t("ayahDetail.tafsirDailyProgress", { count: tafsirRead.todayCount, goal: tafsirRead.dailyGoal })
+                      : t("ayahDetail.tafsirDailyCount", { count: tafsirRead.todayCount })}
+                    {tafsirRead.goalReached && <span className="ms-2 text-primary font-medium">{t("ayahDetail.tafsirGoalReached")}</span>}
+                  </p>
+                )}
+              </div>
               <CollapsibleContent
                 className="rounded-md border border-t-0 px-4 py-3 -mt-px bg-background"
                 data-testid="ayah-detail-tafsir-content"

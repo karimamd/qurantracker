@@ -27,4 +27,6 @@ export const RewardMetricKey = {
   streakDays: "streakDays",
   dayGoalPagesToday: "dayGoalPagesToday",
   dayGoalReached: "dayGoalReached",
+  tafsirAyahsToday: "tafsirAyahsToday",
+  tafsirGoalReached: "tafsirGoalReached",
 } as const;

@@ -14,6 +14,7 @@ import backupRouter from "./backup";
 import rewardsRouter from "./rewards";
 import emailRemindersRouter from "./email-reminders";
 import ayahNotesRouter from "./ayah-notes";
+import tafsirRouter from "./tafsir";
 
 const router: IRouter = Router();
 
@@ -27,5 +28,6 @@ router.use(backupRouter);
 router.use(rewardsRouter);
 router.use(emailRemindersRouter);
 router.use(ayahNotesRouter);
+router.use(tafsirRouter);
 
 export default router;

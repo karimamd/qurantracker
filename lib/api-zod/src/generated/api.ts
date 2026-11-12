@@ -7,6 +7,42 @@
  */
 import * as zod from "zod";
 
+export const getTafsirReadPathGlobalAyahNumberMax = 6236;
+
+export const GetTafsirReadParams = zod.object({
+  globalAyahNumber: zod.coerce
+    .number()
+    .min(1)
+    .max(getTafsirReadPathGlobalAyahNumberMax),
+});
+
+export const GetTafsirReadResponse = zod.object({
+  globalAyahNumber: zod.number(),
+  lastReadAt: zod.coerce.date().nullable(),
+  readToday: zod.boolean(),
+  todayCount: zod.number(),
+  dailyGoal: zod.number(),
+  goalReached: zod.boolean(),
+});
+
+export const markTafsirReadPathGlobalAyahNumberMax = 6236;
+
+export const MarkTafsirReadParams = zod.object({
+  globalAyahNumber: zod.coerce
+    .number()
+    .min(1)
+    .max(markTafsirReadPathGlobalAyahNumberMax),
+});
+
+export const MarkTafsirReadResponse = zod.object({
+  globalAyahNumber: zod.number(),
+  lastReadAt: zod.coerce.date().nullable(),
+  readToday: zod.boolean(),
+  todayCount: zod.number(),
+  dailyGoal: zod.number(),
+  goalReached: zod.boolean(),
+});
+
 /**
  * Returns server health status
  * @summary Health check
@@ -30,6 +66,9 @@ export const getSettingsResponseHomeworkWeeklyReadGoalMax = 50;
 
 export const getSettingsResponseDailyGoalMinimumMin = 0;
 export const getSettingsResponseDailyGoalMinimumMax = 200;
+
+export const getSettingsResponseTafsirDailyGoalMin = 0;
+export const getSettingsResponseTafsirDailyGoalMax = 6236;
 
 export const GetSettingsResponse = zod.object({
   id: zod.number(),
@@ -115,6 +154,13 @@ export const GetSettingsResponse = zod.object({
     .describe(
       "Minimum combined day goal in pages (Telawa + in-scope reading + homework reading). When the tracks' own daily targets add up to less, extra pages on any track fill the gap. 0 disables. Default 5.",
     ),
+  tafsirDailyGoal: zod
+    .number()
+    .min(getSettingsResponseTafsirDailyGoalMin)
+    .max(getSettingsResponseTafsirDailyGoalMax)
+    .describe(
+      "Distinct ayah tafseers to read daily. Default 5; 0 disables the goal.",
+    ),
   duePagesSectionCollapsed: zod
     .boolean()
     .describe(
@@ -173,6 +219,9 @@ export const updateSettingsBodyHomeworkWeeklyReadGoalMax = 50;
 
 export const updateSettingsBodyDailyGoalMinimumMin = 0;
 export const updateSettingsBodyDailyGoalMinimumMax = 200;
+
+export const updateSettingsBodyTafsirDailyGoalMin = 0;
+export const updateSettingsBodyTafsirDailyGoalMax = 6236;
 
 export const updateSettingsBodyPointsRecitationMin = 0;
 export const updateSettingsBodyPointsRecitationMax = 1000;
@@ -251,6 +300,11 @@ export const UpdateSettingsBody = zod.object({
     .min(updateSettingsBodyDailyGoalMinimumMin)
     .max(updateSettingsBodyDailyGoalMinimumMax)
     .optional(),
+  tafsirDailyGoal: zod
+    .number()
+    .min(updateSettingsBodyTafsirDailyGoalMin)
+    .max(updateSettingsBodyTafsirDailyGoalMax)
+    .optional(),
   duePagesSectionCollapsed: zod.boolean().optional(),
   hideReaderOnJump: zod.boolean().optional(),
   emailProgressRemindersEnabled: zod.boolean().optional(),
@@ -288,6 +342,9 @@ export const updateSettingsResponseHomeworkWeeklyReadGoalMax = 50;
 
 export const updateSettingsResponseDailyGoalMinimumMin = 0;
 export const updateSettingsResponseDailyGoalMinimumMax = 200;
+
+export const updateSettingsResponseTafsirDailyGoalMin = 0;
+export const updateSettingsResponseTafsirDailyGoalMax = 6236;
 
 export const UpdateSettingsResponse = zod.object({
   id: zod.number(),
@@ -372,6 +429,13 @@ export const UpdateSettingsResponse = zod.object({
     .max(updateSettingsResponseDailyGoalMinimumMax)
     .describe(
       "Minimum combined day goal in pages (Telawa + in-scope reading + homework reading). When the tracks' own daily targets add up to less, extra pages on any track fill the gap. 0 disables. Default 5.",
+    ),
+  tafsirDailyGoal: zod
+    .number()
+    .min(updateSettingsResponseTafsirDailyGoalMin)
+    .max(updateSettingsResponseTafsirDailyGoalMax)
+    .describe(
+      "Distinct ayah tafseers to read daily. Default 5; 0 disables the goal.",
     ),
   duePagesSectionCollapsed: zod
     .boolean()
@@ -2557,6 +2621,8 @@ export const ListRewardRulesResponse = zod.object({
           "streakDays",
           "dayGoalPagesToday",
           "dayGoalReached",
+          "tafsirAyahsToday",
+          "tafsirGoalReached",
         ]),
         comparator: zod.enum(["gte", "lte"]),
         target: zod.number(),
@@ -2604,6 +2670,8 @@ export const ListRewardRulesResponse = zod.object({
         "streakDays",
         "dayGoalPagesToday",
         "dayGoalReached",
+        "tafsirAyahsToday",
+        "tafsirGoalReached",
       ]),
       scope: zod.enum(["daily", "overall"]),
       valueType: zod.enum(["count", "percent", "boolean"]),
@@ -2643,6 +2711,8 @@ export const CreateRewardRuleBody = zod.object({
     "streakDays",
     "dayGoalPagesToday",
     "dayGoalReached",
+    "tafsirAyahsToday",
+    "tafsirGoalReached",
   ]),
   comparator: zod.enum(["gte", "lte"]).optional(),
   target: zod
@@ -2691,6 +2761,8 @@ export const UpdateRewardRuleBody = zod.object({
       "streakDays",
       "dayGoalPagesToday",
       "dayGoalReached",
+      "tafsirAyahsToday",
+      "tafsirGoalReached",
     ])
     .optional(),
   comparator: zod.enum(["gte", "lte"]).optional(),
@@ -2731,6 +2803,8 @@ export const UpdateRewardRuleResponse = zod.object({
     "streakDays",
     "dayGoalPagesToday",
     "dayGoalReached",
+    "tafsirAyahsToday",
+    "tafsirGoalReached",
   ]),
   comparator: zod.enum(["gte", "lte"]),
   target: zod.number(),

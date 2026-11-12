@@ -45,6 +45,7 @@ import { getTelawaTodaySnapshot } from "../routes/telawa";
 import { getScopeTodaySnapshot } from "../routes/telawa-scope";
 import { countRecitationActivity } from "./recitation-activity";
 import { computeDayGoal } from "./day-goal";
+import { getTafsirProgress } from "./tafsir-progress";
 
 export const QUALITY_RANK: Record<string, number> = {
   relearn: 0,
@@ -56,6 +57,8 @@ export const QUALITY_RANK: Record<string, number> = {
 export const LEGACY_METRICS = ["recitation", "statusUpgrade", "telawaRead", "telawaGoal"] as const;
 
 export type RewardMetricKey =
+  | "tafsirAyahsToday"
+  | "tafsirGoalReached"
   | "telawaPagesToday"
   | "telawaGoalReached"
   | "scopePagesToday"
@@ -74,12 +77,14 @@ export type RewardMetricKey =
   | "dayGoalPagesToday"
   | "dayGoalReached";
 
-type MetricSource = "telawa" | "scope" | "recitation" | "pages" | "streak" | "dayGoal";
+type MetricSource = "telawa" | "scope" | "recitation" | "pages" | "streak" | "dayGoal" | "tafsir";
 
 export const METRIC_DEFS: Record<
   RewardMetricKey,
   { scope: "daily" | "overall"; valueType: "count" | "percent" | "boolean"; source: MetricSource }
 > = {
+  tafsirAyahsToday: { scope: "daily", valueType: "count", source: "tafsir" },
+  tafsirGoalReached: { scope: "daily", valueType: "boolean", source: "tafsir" },
   telawaPagesToday: { scope: "daily", valueType: "count", source: "telawa" },
   telawaGoalReached: { scope: "daily", valueType: "boolean", source: "telawa" },
   scopePagesToday: { scope: "daily", valueType: "count", source: "scope" },
@@ -259,6 +264,10 @@ async function computeDayGoalMetrics(userId: string) {
 }
 
 const SOURCE_FNS: Record<MetricSource, (userId: string) => Promise<Partial<Record<RewardMetricKey, number>>>> = {
+  tafsir: async (userId) => {
+    const progress = await getTafsirProgress(userId);
+    return { tafsirAyahsToday: progress.todayCount, tafsirGoalReached: progress.goalReached ? 1 : 0 };
+  },
   telawa: computeTelawa,
   scope: computeScope,
   recitation: computeRecitation,

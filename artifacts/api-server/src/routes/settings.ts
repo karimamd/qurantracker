@@ -32,6 +32,10 @@ router.patch("/settings", requireAuth, async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
+  if (parsed.data.tafsirDailyGoal !== undefined && !Number.isInteger(parsed.data.tafsirDailyGoal)) {
+    res.status(400).json({ error: "tafsirDailyGoal must be a whole number" });
+    return;
+  }
 
   // Cross-field guard: when both thresholds are supplied together,
   // enforce hardMax >= goodMax server-side so the quality ladder is

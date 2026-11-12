@@ -1,4 +1,4 @@
-import { useGetSettings, useUpdateSettings, getGetSettingsQueryKey, getGetDayGoalQueryKey } from "@workspace/api-client-react";
+import { useGetSettings, useUpdateSettings, getGetSettingsQueryKey, getGetDayGoalQueryKey, getGetRewardsSummaryQueryKey, getListRewardRulesQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +43,7 @@ export default function SettingsPage() {
   const [telawaPagesPerDay, setTelawaPagesPerDay] = useState("");
   const [homeworkWeeklyReadGoal, setHomeworkWeeklyReadGoal] = useState("");
   const [dailyGoalMinimum, setDailyGoalMinimum] = useState("");
+  const [tafsirDailyGoal, setTafsirDailyGoal] = useState("");
   const [readerFontSize, setReaderFontSize] = useState("");
   const [ayahViewFontSize, setAyahViewFontSize] = useState("");
   const [language, setLanguageState] = useState<SupportedLanguage>("en");
@@ -79,6 +80,7 @@ export default function SettingsPage() {
       setTelawaPagesPerDay(String(settings.telawaPagesPerDay));
       setHomeworkWeeklyReadGoal(String(settings.homeworkWeeklyReadGoal));
       setDailyGoalMinimum(String(settings.dailyGoalMinimum));
+      setTafsirDailyGoal(String(settings.tafsirDailyGoal));
       setReaderFontSize(String(settings.readerFontSize));
       setAyahViewFontSize(String(settings.ayahViewFontSize));
       setBottomNavKeys([...resolveBottomNavKeys(settings.bottomNavKeys)]);
@@ -193,6 +195,11 @@ export default function SettingsPage() {
     const tppd = parseInt(telawaPagesPerDay, 10);
     const hwrg = parseInt(homeworkWeeklyReadGoal, 10);
     const dgm = parseInt(dailyGoalMinimum, 10);
+    const tdg = Number(tafsirDailyGoal);
+    if (tafsirDailyGoal.trim() === "" || !Number.isInteger(tdg) || tdg < 0 || tdg > 6236) {
+      toast({ title: t("settings.tafsirDailyGoal.invalid"), variant: "destructive" });
+      return;
+    }
     const rfs = parseInt(readerFontSize, 10);
     const avfs = parseInt(ayahViewFontSize, 10);
     const mgm = parseInt(mistakesGoodMax, 10);
@@ -220,6 +227,7 @@ export default function SettingsPage() {
           // the form still saves.
           homeworkWeeklyReadGoal: Number.isFinite(hwrg) && hwrg >= 1 && hwrg <= 50 ? hwrg : undefined,
           dailyGoalMinimum: Number.isFinite(dgm) && dgm >= 0 && dgm <= 200 ? dgm : undefined,
+          tafsirDailyGoal: tdg,
           // Bounds match the OpenAPI schema (14-64). Drop the field when
           // the user typed something out of range so the server keeps the
           // existing value rather than 400'ing the whole save.
@@ -241,6 +249,9 @@ export default function SettingsPage() {
           queryClient.setQueryData(getGetSettingsQueryKey(), data);
           queryClient.invalidateQueries({ queryKey: getGetSettingsQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetDayGoalQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
+          queryClient.invalidateQueries({ predicate: q => q.queryKey.some(k => typeof k === "string" && k.startsWith("/api/tafsir/reads/")) });
           toast({ title: t("settings.intervals.saved") });
         },
       }
@@ -372,6 +383,24 @@ export default function SettingsPage() {
               />
               <span className="text-sm text-muted-foreground">{t("settings.telawa.pagesUnit")}</span>
             </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-tafsir-daily-goal">
+            <div>
+              <label htmlFor="tafsir-daily-goal" className="font-medium text-sm">{t("settings.tafsirDailyGoal.label")}</label>
+              <div className="text-xs text-muted-foreground">{t("settings.tafsirDailyGoal.description")}</div>
+            </div>
+            <Input
+              id="tafsir-daily-goal"
+              type="number"
+              min={0}
+              max={6236}
+              step={1}
+              className="w-20 shrink-0 text-center"
+              value={tafsirDailyGoal}
+              onChange={e => setTafsirDailyGoal(e.target.value)}
+              data-testid="input-tafsir-daily-goal"
+            />
           </div>
 
           <div className="flex items-center justify-between p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-reader-font-size">

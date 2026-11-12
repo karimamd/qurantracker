@@ -389,6 +389,11 @@
       "label": "Daily goal minimum",
       "description": "Smallest day goal on the Actions tab. Your Khatmah, in-scope and homework reading targets add up to the day goal; if they add up to less, extra pages on any of them fill the gap. 0 turns the minimum off."
     },
+    "tafsirDailyGoal": {
+      "label": "Daily tafseer goal",
+      "description": "Number of different ayah tafseers to read each day. Default 5; 0 turns the goal off. Add points per tafseer or a goal bonus in Rewards.",
+      "invalid": "Enter a whole number from 0 to 6236 for the tafseer goal."
+    },
     "mistakeThresholds": {
       "title": "Mistake thresholds",
       "description": "How many total page mistakes map to each quality. Excellent is always 0 mistakes. Anything above the Hard threshold is recorded as Relearn.",
@@ -470,6 +475,15 @@
     "openInReader": "Open page {{page}} in Reader",
     "invalid": "That ayah doesn't exist. Pick one from the Ayahs page.",
     "tafsirTitle": "Tafsir Muyassar",
+    "markTafsirRead": "Mark tafseer as read",
+    "tafsirReadToday": "Read today · Read again",
+    "tafsirLastRead": "Last read: {{date}}",
+    "tafsirNeverRead": "Not read yet",
+    "tafsirReadFailed": "Could not save the tafseer reading. Please try again.",
+    "tafsirStatusFailed": "Could not load reading status.",
+    "tafsirDailyProgress": "Tafseers today: {{count}} / {{goal}}",
+    "tafsirDailyCount": "Tafseers today: {{count}}",
+    "tafsirGoalReached": "Daily goal reached!",
     "tafsirSubtitle": "Concise modern Arabic tafsir",
     "tafsirLoading": "Loading tafsir…",
     "tafsirUnavailable": "Tafsir unavailable for this ayah right now.",
@@ -1044,6 +1058,8 @@
       "balanceLabel": "Balance"
     },
     "metricKey": {
+      "tafsirAyahsToday": "Ayah tafseers read today",
+      "tafsirGoalReached": "Daily tafseer goal reached",
       "telawaPagesToday": "All Telawa pages read today",
       "telawaGoalReached": "Ordered Khatmah daily goal reached",
       "scopePagesToday": "In-scope pages covered in order today",
@@ -1063,6 +1079,7 @@
       "dayGoalReached": "Day goal reached"
     },
     "metricUnit": {
+      "tafsirAyahsToday": "different ayah tafseer read today",
       "telawaPagesToday": "Telawa page read",
       "scopePagesToday": "in-scope page read",
       "recitedPagesToday": "page recalled from memory",

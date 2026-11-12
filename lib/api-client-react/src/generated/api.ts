@@ -64,6 +64,7 @@ import type {
   StartKhatmahBody,
   SurahDetail,
   SurahProgress,
+  TafsirReadStatus,
   TelawaHomeworkAyahCorrectness,
   TelawaHomeworkReading,
   TelawaScopeToday,
@@ -85,6 +86,165 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+export const getGetTafsirReadUrl = (globalAyahNumber: number) => {
+  return `/api/tafsir/reads/${globalAyahNumber}`;
+};
+
+export const getTafsirRead = async (
+  globalAyahNumber: number,
+  options?: RequestInit,
+): Promise<TafsirReadStatus> => {
+  return customFetch<TafsirReadStatus>(getGetTafsirReadUrl(globalAyahNumber), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTafsirReadQueryKey = (globalAyahNumber: number) => {
+  return [`/api/tafsir/reads/${globalAyahNumber}`] as const;
+};
+
+export const getGetTafsirReadQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTafsirRead>>,
+  TError = ErrorType<unknown>,
+>(
+  globalAyahNumber: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTafsirRead>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetTafsirReadQueryKey(globalAyahNumber);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getTafsirRead>>> = ({
+    signal,
+  }) => getTafsirRead(globalAyahNumber, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!globalAyahNumber,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTafsirRead>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTafsirReadQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTafsirRead>>
+>;
+export type GetTafsirReadQueryError = ErrorType<unknown>;
+
+export function useGetTafsirRead<
+  TData = Awaited<ReturnType<typeof getTafsirRead>>,
+  TError = ErrorType<unknown>,
+>(
+  globalAyahNumber: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTafsirRead>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTafsirReadQueryOptions(globalAyahNumber, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getMarkTafsirReadUrl = (globalAyahNumber: number) => {
+  return `/api/tafsir/reads/${globalAyahNumber}`;
+};
+
+export const markTafsirRead = async (
+  globalAyahNumber: number,
+  options?: RequestInit,
+): Promise<TafsirReadStatus> => {
+  return customFetch<TafsirReadStatus>(getMarkTafsirReadUrl(globalAyahNumber), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getMarkTafsirReadMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markTafsirRead>>,
+    TError,
+    { globalAyahNumber: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markTafsirRead>>,
+  TError,
+  { globalAyahNumber: number },
+  TContext
+> => {
+  const mutationKey = ["markTafsirRead"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markTafsirRead>>,
+    { globalAyahNumber: number }
+  > = (props) => {
+    const { globalAyahNumber } = props ?? {};
+
+    return markTafsirRead(globalAyahNumber, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MarkTafsirReadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markTafsirRead>>
+>;
+
+export type MarkTafsirReadMutationError = ErrorType<unknown>;
+
+export const useMarkTafsirRead = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markTafsirRead>>,
+    TError,
+    { globalAyahNumber: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof markTafsirRead>>,
+  TError,
+  { globalAyahNumber: number },
+  TContext
+> => {
+  return useMutation(getMarkTafsirReadMutationOptions(options));
+};
 
 /**
  * Returns server health status

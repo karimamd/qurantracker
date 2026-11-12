@@ -101,6 +101,12 @@ export interface Settings {
    * @maximum 200
    */
   dailyGoalMinimum: number;
+  /**
+   * Distinct ayah tafseers to read daily. Default 5; 0 disables the goal.
+   * @minimum 0
+   * @maximum 6236
+   */
+  tafsirDailyGoal: number;
   /** When true (default), surah groups in the "Pages Requiring Attention" dashboard section start collapsed. When false, they start expanded (legacy behavior). */
   duePagesSectionCollapsed: boolean;
   /** When true (default), opening the Reader from the Dashboard due-pages section or from the Homework screen automatically enters hide/practice mode. */
@@ -191,6 +197,11 @@ export interface UpdateSettingsBody {
    * @maximum 200
    */
   dailyGoalMinimum?: number;
+  /**
+   * @minimum 0
+   * @maximum 6236
+   */
+  tafsirDailyGoal?: number;
   duePagesSectionCollapsed?: boolean;
   hideReaderOnJump?: boolean;
   emailProgressRemindersEnabled?: boolean;
@@ -264,7 +275,19 @@ export const RewardMetricKey = {
   streakDays: 'streakDays',
   dayGoalPagesToday: 'dayGoalPagesToday',
   dayGoalReached: 'dayGoalReached',
+  tafsirAyahsToday: 'tafsirAyahsToday',
+  tafsirGoalReached: 'tafsirGoalReached',
 } as const;
+
+export interface TafsirReadStatus {
+  globalAyahNumber: number;
+  /** @nullable */
+  lastReadAt: string | null;
+  readToday: boolean;
+  todayCount: number;
+  dailyGoal: number;
+  goalReached: boolean;
+}
 
 export type RewardMetricValueScope = typeof RewardMetricValueScope[keyof typeof RewardMetricValueScope];
 

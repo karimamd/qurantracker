@@ -36,6 +36,7 @@ import {
   recitationLogTable,
   ayahMistakesTable,
   ayahNotesTable,
+  tafsirReadsTable,
   homeworkSessionsTable,
   homeworkItemsTable,
   telawaKhatmahTable,
@@ -116,6 +117,7 @@ const SettingsImport = z.object({
   // Optional for backward compatibility — older backups restore with the
   // schema default (5).
   dailyGoalMinimum: z.number().int().min(0).max(200).optional(),
+  tafsirDailyGoal: z.number().int().min(0).max(6236).optional(),
   // Optional for backward compatibility — older backups omit this field
   // and restore with the schema default (true).
   duePagesSectionCollapsed: z.boolean().optional(),
@@ -287,12 +289,17 @@ const BackupSchema = z.object({
   rewardRedemptions: z.array(RewardRedemptionImport).default([]),
   // Optional for backward compatibility — older backups predate notes.
   ayahNotes: z.array(AyahNoteImport).default([]),
+  tafsirReads: z.array(z.object({
+    globalAyahNumber: z.number().int().min(1).max(6236),
+    readDay: z.iso.date(),
+    readAt: ts,
+  })).default([]),
 });
 
 router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
   const userId = req.userId!;
 
-  const [settings, pageProgress, recitationLog, ayahMistakes, homeworkSessions, homeworkItems, telawaKhatmah, telawaLog, telawaScopeCycle, telawaScopeLog, rewardEvents, rewardPrizes, rewardRedemptions, rewardRules, ayahNotes] =
+  const [settings, pageProgress, recitationLog, ayahMistakes, homeworkSessions, homeworkItems, telawaKhatmah, telawaLog, telawaScopeCycle, telawaScopeLog, rewardEvents, rewardPrizes, rewardRedemptions, rewardRules, ayahNotes, tafsirReads] =
     await Promise.all([
       getSettings(userId),
       db.select().from(pageProgressTable).where(eq(pageProgressTable.userId, userId)),
@@ -309,6 +316,7 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       db.select().from(rewardRedemptionsTable).where(eq(rewardRedemptionsTable.userId, userId)),
       db.select().from(rewardRulesTable).where(eq(rewardRulesTable.userId, userId)),
       db.select().from(ayahNotesTable).where(eq(ayahNotesTable.userId, userId)),
+      db.select().from(tafsirReadsTable).where(eq(tafsirReadsTable.userId, userId)),
     ]);
 
   const payload = {
@@ -330,6 +338,7 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       autoExpireAyahMarks: settings.autoExpireAyahMarks,
       homeworkWeeklyReadGoal: settings.homeworkWeeklyReadGoal,
       dailyGoalMinimum: settings.dailyGoalMinimum,
+      tafsirDailyGoal: settings.tafsirDailyGoal,
       duePagesSectionCollapsed: settings.duePagesSectionCollapsed,
       emailProgressRemindersEnabled: settings.emailProgressRemindersEnabled,
       pointsRecitation: settings.pointsRecitation,
@@ -438,6 +447,11 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       cost: r.cost,
       redeemedAt: r.redeemedAt,
     })),
+    tafsirReads: tafsirReads.map(r => ({
+      globalAyahNumber: r.globalAyahNumber,
+      readDay: r.readDay,
+      readAt: r.readAt,
+    })),
     ayahNotes: ayahNotes.map((r) => ({
       globalAyahNumber: r.globalAyahNumber,
       pageNumber: r.pageNumber,
@@ -495,6 +509,7 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
       await tx.delete(homeworkSessionsTable).where(eq(homeworkSessionsTable.userId, userId));
       await tx.delete(ayahMistakesTable).where(eq(ayahMistakesTable.userId, userId));
       await tx.delete(ayahNotesTable).where(eq(ayahNotesTable.userId, userId));
+      await tx.delete(tafsirReadsTable).where(eq(tafsirReadsTable.userId, userId));
       await tx.delete(recitationLogTable).where(eq(recitationLogTable.userId, userId));
       await tx.delete(pageProgressTable).where(eq(pageProgressTable.userId, userId));
       await tx.delete(settingsTable).where(eq(settingsTable.userId, userId));
@@ -549,6 +564,12 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
         );
       }
 
+      if (data.tafsirReads.length) {
+        const reads = new Map(data.tafsirReads.map(r => [`${r.globalAyahNumber}:${r.readDay}`, r]));
+        await tx.insert(tafsirReadsTable).values(
+          [...reads.values()].map(r => ({ ...r, userId, readAt: new Date(r.readAt) })),
+        );
+      }
       if (data.ayahNotes.length) {
         // De-dup on the unique (user, ayah) key — a hand-edited file with
         // two notes for the same ayah keeps the last one instead of failing.
@@ -734,6 +755,7 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
         rewardPrizes: data.rewardPrizes.length,
         rewardRedemptions: data.rewardRedemptions.length,
         ayahNotes: data.ayahNotes.length,
+        tafsirReads: data.tafsirReads.length,
       };
     });
 
