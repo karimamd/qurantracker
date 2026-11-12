@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BookOpen, CheckCircle2, Target, Trophy, Settings as SettingsIcon } from "lucide-react";
 import { readerUrl } from "@/lib/reader-url";
 import { cn } from "@/lib/utils";
+import { TafsirGoalWidget } from "@/components/tafsir-goal-widget";
 
 type PartKey = "telawa" | "scope" | "homework" | "extra";
 
@@ -214,6 +215,7 @@ export default function ActionsPage() {
         <p className="text-sm text-muted-foreground">{t("actions.subtitle")}</p>
       </div>
       <DayGoalWidget />
+      <TafsirGoalWidget />
     </div>
   );
 }

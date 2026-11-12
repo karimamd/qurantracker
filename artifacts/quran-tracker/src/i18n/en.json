@@ -1279,6 +1279,24 @@
     "remove_other": "Remove {{count}}"
   },
   "actions": {
+    "tafsir": {
+      "title": "Daily tafseer goal",
+      "description": "Study the tafseers of all ayahs in your memorization scope.",
+      "settings": "Change the daily tafseer goal",
+      "progress": "{{done}} of {{goal}} tafseers today",
+      "count": "{{count}} tafseers read today",
+      "disabled": "The daily goal is off. You can still study the next tafseer.",
+      "reached": "Daily tafseer goal reached!",
+      "coverage": "{{done}} of {{total}} in-scope ayah tafseers read",
+      "unread": "Next: an ayah whose tafseer you have not read yet, in Quran order.",
+      "reread": "All in-scope tafseers have been read. Review the one read longest ago. Last read: {{date}}.",
+      "readNext": "Read next unread tafseer",
+      "reviewNext": "Review oldest-read tafseer",
+      "empty": "Add pages to your scope to get a tafseer recommendation.",
+      "setScope": "Set up my scope",
+      "failed": "Could not load your tafseer goal.",
+      "retry": "Try again"
+    },
     "title": "Actions",
     "subtitle": "What to do next today",
     "dayGoal": {

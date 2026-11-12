@@ -65,6 +65,7 @@ import type {
   SurahDetail,
   SurahProgress,
   TafsirReadStatus,
+  TafsirToday,
   TelawaHomeworkAyahCorrectness,
   TelawaHomeworkReading,
   TelawaScopeToday,
@@ -86,6 +87,81 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * @summary Daily tafseer goal and the next in-scope ayah to study
+ */
+export const getGetTafsirTodayUrl = () => {
+  return `/api/tafsir/today`;
+};
+
+export const getTafsirToday = async (
+  options?: RequestInit,
+): Promise<TafsirToday> => {
+  return customFetch<TafsirToday>(getGetTafsirTodayUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTafsirTodayQueryKey = () => {
+  return [`/api/tafsir/today`] as const;
+};
+
+export const getGetTafsirTodayQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTafsirToday>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getTafsirToday>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTafsirTodayQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getTafsirToday>>> = ({
+    signal,
+  }) => getTafsirToday({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTafsirToday>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTafsirTodayQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTafsirToday>>
+>;
+export type GetTafsirTodayQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Daily tafseer goal and the next in-scope ayah to study
+ */
+
+export function useGetTafsirToday<
+  TData = Awaited<ReturnType<typeof getTafsirToday>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getTafsirToday>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTafsirTodayQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 export const getGetTafsirReadUrl = (globalAyahNumber: number) => {
   return `/api/tafsir/reads/${globalAyahNumber}`;

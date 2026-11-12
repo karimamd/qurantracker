@@ -279,6 +279,19 @@ export const RewardMetricKey = {
   tafsirGoalReached: 'tafsirGoalReached',
 } as const;
 
+export interface TafsirToday {
+  todayCount: number;
+  dailyGoal: number;
+  goalReached: boolean;
+  scopeAyahs: number;
+  unreadAyahs: number;
+  /** @nullable */
+  nextAyahNumber: number | null;
+  nextIsReread: boolean;
+  /** @nullable */
+  nextLastReadAt: string | null;
+}
+
 export interface TafsirReadStatus {
   globalAyahNumber: number;
   /** @nullable */

@@ -16,7 +16,7 @@
  *     /mistakes feed entries.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Link, useLocation, useParams } from "wouter";
+import { Link, useLocation, useParams, useSearch } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
@@ -435,6 +435,16 @@ export default function AyahDetail() {
   // instant on warm IDB and only ever waits for the network on a cold
   // first-ever load with no bundle.
   const [tafsir, setTafsir] = useState<string | null | undefined>(undefined);
+  const tafsirRequested = new URLSearchParams(useSearch()).get("tafsir") === "1";
+  const [tafsirOpen, setTafsirOpen] = useState(tafsirRequested);
+  useEffect(() => {
+    if (!tafsirRequested || !ayah) return;
+    setTafsirOpen(true);
+    const timer = window.setTimeout(() => {
+      document.querySelector('[data-testid="ayah-detail-tafsir"]')?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [tafsirRequested, target, ayah]);
   const { data: tafsirRead, isError: tafsirReadError } = useGetTafsirRead(target ?? 1, {
     query: { queryKey: getGetTafsirReadQueryKey(target ?? 1), enabled: target != null, staleTime: 0, refetchOnMount: "always" },
   });
@@ -444,7 +454,7 @@ export default function AyahDetail() {
     const ayahNumber = target;
     markTafsirRead.mutate({ globalAyahNumber: ayahNumber }, {
       onSuccess: data => {
-        queryClient.invalidateQueries({ predicate: q => q.queryKey.some(k => typeof k === "string" && k.startsWith("/api/tafsir/reads/")) });
+        queryClient.invalidateQueries({ predicate: q => q.queryKey.some(k => typeof k === "string" && k.startsWith("/api/tafsir/")) });
         queryClient.setQueryData(getGetTafsirReadQueryKey(ayahNumber), data);
         queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
         queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
@@ -755,7 +765,7 @@ export default function AyahDetail() {
             </div>
 
             {/* 4. Tafsir Muyassar — collapsed by default. */}
-            <Collapsible data-testid="ayah-detail-tafsir">
+            <Collapsible open={tafsirOpen} onOpenChange={setTafsirOpen} data-testid="ayah-detail-tafsir">
               <CollapsibleTrigger
                 className="flex w-full items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm font-medium hover:bg-muted/70 transition-colors group"
                 data-testid="ayah-detail-tafsir-trigger"

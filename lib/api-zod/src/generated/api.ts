@@ -7,6 +7,20 @@
  */
 import * as zod from "zod";
 
+/**
+ * @summary Daily tafseer goal and the next in-scope ayah to study
+ */
+export const GetTafsirTodayResponse = zod.object({
+  todayCount: zod.number(),
+  dailyGoal: zod.number(),
+  goalReached: zod.boolean(),
+  scopeAyahs: zod.number(),
+  unreadAyahs: zod.number(),
+  nextAyahNumber: zod.number().nullable(),
+  nextIsReread: zod.boolean(),
+  nextLastReadAt: zod.coerce.date().nullable(),
+});
+
 export const getTafsirReadPathGlobalAyahNumberMax = 6236;
 
 export const GetTafsirReadParams = zod.object({

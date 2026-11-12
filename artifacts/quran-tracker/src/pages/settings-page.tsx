@@ -251,7 +251,7 @@ export default function SettingsPage() {
           queryClient.invalidateQueries({ queryKey: getGetDayGoalQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
-          queryClient.invalidateQueries({ predicate: q => q.queryKey.some(k => typeof k === "string" && k.startsWith("/api/tafsir/reads/")) });
+          queryClient.invalidateQueries({ predicate: q => q.queryKey.some(k => typeof k === "string" && k.startsWith("/api/tafsir/")) });
           toast({ title: t("settings.intervals.saved") });
         },
       }

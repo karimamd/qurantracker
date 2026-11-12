@@ -23,6 +23,18 @@ tags:
   - name: notes
     description: Personal per-ayah commentary and notes
 paths:
+  /tafsir/today:
+    get:
+      operationId: getTafsirToday
+      tags: [progress]
+      summary: Daily tafseer goal and the next in-scope ayah to study
+      responses:
+        "200":
+          description: Daily progress and unread-first, oldest-read-next recommendation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TafsirToday"
   /tafsir/reads/{globalAyahNumber}:
     parameters:
       - name: globalAyahNumber
@@ -1538,6 +1550,28 @@ components:
         - dayGoalReached
         - tafsirAyahsToday
         - tafsirGoalReached
+
+    TafsirToday:
+      type: object
+      required: [todayCount, dailyGoal, goalReached, scopeAyahs, unreadAyahs, nextAyahNumber, nextIsReread, nextLastReadAt]
+      properties:
+        todayCount:
+          type: integer
+        dailyGoal:
+          type: integer
+        goalReached:
+          type: boolean
+        scopeAyahs:
+          type: integer
+        unreadAyahs:
+          type: integer
+        nextAyahNumber:
+          type: ["integer", "null"]
+        nextIsReread:
+          type: boolean
+        nextLastReadAt:
+          type: ["string", "null"]
+          format: date-time
 
     TafsirReadStatus:
       type: object
