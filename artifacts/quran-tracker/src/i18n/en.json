@@ -1023,6 +1023,17 @@
     "addedToast_other": "Added {{count}} pages to scope as {{quality}}"
   },
   "rewards": {
+    "earnPoints": "Points to earn",
+    "spendPoints": "Points to spend",
+    "prizeCostHint": "Claim for {{count}} points",
+    "reorderHint": "Drag the grip up or down to reorder, or use the arrows.",
+    "dragItem": "Drag to reorder {{name}}",
+    "moveItemUp": "Move {{name}} up",
+    "moveItemDown": "Move {{name}} down",
+    "dragInstructions": "Press Space to pick up an item, use the up and down arrow keys to move it, then Space to drop. Escape cancels.",
+    "savingOrder": "Saving order…",
+    "orderSaveFailed": "Could not save the order. Your previous order has been restored.",
+    "orderLoadFailed": "Could not load saved order. Tap to retry.",
     "title": "Rewards",
     "balance": "Available points",
     "today": "Today",

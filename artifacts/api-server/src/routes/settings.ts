@@ -32,6 +32,13 @@ router.patch("/settings", requireAuth, async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
+  for (const key of ["rewardPrizeOrder", "rewardRuleOrder"] as const) {
+    const order = parsed.data[key];
+    if (order && (order.some(id => !Number.isSafeInteger(id)) || new Set(order).size !== order.length)) {
+      res.status(400).json({ error: `${key} must contain distinct whole-number IDs` });
+      return;
+    }
+  }
   if (parsed.data.tafsirDailyGoal !== undefined && !Number.isInteger(parsed.data.tafsirDailyGoal)) {
     res.status(400).json({ error: "tafsirDailyGoal must be a whole number" });
     return;

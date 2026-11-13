@@ -49,6 +49,8 @@ import {
 import { Activity, Gauge, Lightbulb, Pencil, Plus, Sparkles, Trash2, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useRewardOrder } from "./use-reward-order";
+import { SortableRewardList } from "./sortable-reward-list";
 
 type Kind = "perUnit" | "threshold";
 type Comparator = "gte" | "lte";
@@ -216,17 +218,16 @@ function RuleRow({
   const { describe } = useFormatters();
   const sentence = describe(rule, meta);
   return (
-    <div className={cn("py-3 space-y-1.5", !rule.enabled && "opacity-60")} data-testid={`rule-row-${rule.id}`}>
-      <div className="flex items-start gap-2">
+    <div className={cn("space-y-3", !rule.enabled && "opacity-60")} data-testid={`rule-row-${rule.id}`}>
+      <div className="flex items-start gap-3">
+        <div className="shrink-0 text-primary">
+          <p className="text-3xl font-bold leading-none tabular-nums" dir="ltr" data-testid={`rule-points-${rule.id}`}>+{rule.points}</p>
+          <p className="mt-1 text-[10px] font-semibold">{t("rewards.earnPoints")}</p>
+        </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium leading-snug">{rule.name || sentence}</p>
-          {rule.name && <p className="text-xs text-muted-foreground leading-snug">{sentence}</p>}
+          <p className="text-base font-semibold leading-snug break-words">{rule.name || t(`rewards.metricKey.${rule.metric}`)}</p>
+          <p className="mt-1 text-xs text-muted-foreground leading-relaxed">{sentence}</p>
           <div className="flex flex-wrap items-center gap-1.5 mt-1">
-            {rule.kind === "threshold" && (
-              <Badge variant="secondary" className="text-[10px] font-semibold">
-                +{t("rewards.pointsCount", { count: rule.points })}
-              </Badge>
-            )}
             <Badge variant="outline" className="text-[10px] font-normal">
               {rule.kind === "threshold" ? t(`rewards.rules.freq_${rule.frequency}`) : t("rewards.rules.kind_perUnit")}
             </Badge>
@@ -239,7 +240,8 @@ function RuleRow({
             )}
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1 shrink-0">
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-2">
           <span
             className={cn("text-sm font-bold tabular-nums", rule.pointsToday > 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}
             data-testid={`rule-today-${rule.id}`}
@@ -247,7 +249,6 @@ function RuleRow({
             {t("rewards.rules.earnedToday", { count: rule.pointsToday })}
           </span>
           <span className="text-[10px] text-muted-foreground tabular-nums">{t("rewards.rules.earnedTotal", { count: rule.pointsTotal })}</span>
-        </div>
       </div>
       <div className="flex items-center gap-2">
         <div className="flex-1 min-w-0">
@@ -511,7 +512,10 @@ function RuleDialog({
 export function RewardRulesSection() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { data, isLoading } = useListRewardRules();
+  const { data, isLoading } = useListRewardRules({
+    query: { queryKey: getListRewardRulesQueryKey(), staleTime: 0, refetchOnMount: "always" },
+  });
+  const order = useRewardOrder(data?.rules ?? [], "rewardRuleOrder");
   const updateRule = useUpdateRewardRule();
   const deleteRule = useDeleteRewardRule();
   const meta = useMetricMeta(data?.metrics);
@@ -586,19 +590,24 @@ export function RewardRulesSection() {
           {data.rules.length === 0 ? (
             <p className="text-sm text-muted-foreground py-3 text-center">{t("rewards.rules.empty")}</p>
           ) : (
-            <div className="divide-y">
-              {data.rules.map(rule => (
+            <SortableRewardList
+              items={order.items}
+              label={rule => rule.name || t(`rewards.metricKey.${rule.metric}`)}
+              disabled={order.disabled} saving={order.saving} onReorder={order.save}
+              testId="rewards-rule-list"
+            >
+              {rule => (
                 <RuleRow
-                  key={rule.id}
                   rule={rule}
                   meta={meta.get(rule.metric)}
                   onEdit={() => openEdit(rule)}
                   onDelete={() => setDeleteId(rule.id)}
                   onToggle={enabled => updateRule.mutate({ id: rule.id, data: { enabled } }, { onSettled: invalidate })}
                 />
-              ))}
-            </div>
+              )}
+            </SortableRewardList>
           )}
+          {order.loadError && <Button variant="ghost" size="sm" onClick={() => order.retry()}>{t("rewards.orderLoadFailed")}</Button>}
 
           {ideas.length > 0 && (
             <div className="mt-3 pt-3 border-t">

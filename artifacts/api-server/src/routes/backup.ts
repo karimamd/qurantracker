@@ -120,6 +120,8 @@ const SettingsImport = z.object({
   tafsirDailyGoal: z.number().int().min(0).max(6236).optional(),
   tadabborDailyGoal: z.number().int().min(0).max(6236).optional(),
   tadabborRewardsSeeded: z.boolean().optional(),
+  rewardPrizeOrder: z.array(z.number().int().positive()).max(5000).optional(),
+  rewardRuleOrder: z.array(z.number().int().positive()).max(5000).optional(),
   // Optional for backward compatibility — older backups omit this field
   // and restore with the schema default (true).
   duePagesSectionCollapsed: z.boolean().optional(),
@@ -343,6 +345,8 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       tafsirDailyGoal: settings.tafsirDailyGoal,
       tadabborDailyGoal: settings.tadabborDailyGoal,
       tadabborRewardsSeeded: settings.tadabborRewardsSeeded,
+      rewardPrizeOrder: settings.rewardPrizeOrder,
+      rewardRuleOrder: settings.rewardRuleOrder,
       duePagesSectionCollapsed: settings.duePagesSectionCollapsed,
       emailProgressRemindersEnabled: settings.emailProgressRemindersEnabled,
       pointsRecitation: settings.pointsRecitation,
@@ -729,6 +733,14 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
           .values({ userId, name: p.name, cost: p.cost, ...(p.createdAt ? { createdAt: p.createdAt } : {}) })
           .returning({ id: rewardPrizesTable.id });
         prizeIdMap.set(p.id, inserted.id);
+      }
+      if (data.settings) {
+        await tx.update(settingsTable).set({
+          rewardRuleOrder: [...new Set(data.settings.rewardRuleOrder ?? [])]
+            .flatMap(id => ruleIdMap.has(id) ? [ruleIdMap.get(id)!] : []),
+          rewardPrizeOrder: [...new Set(data.settings.rewardPrizeOrder ?? [])]
+            .flatMap(id => prizeIdMap.has(id) ? [prizeIdMap.get(id)!] : []),
+        }).where(eq(settingsTable.userId, userId));
       }
 
       if (data.rewardRedemptions.length) {

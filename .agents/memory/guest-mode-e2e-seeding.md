@@ -19,3 +19,14 @@ guest session is a different user.
 **How to apply:** to put pages in scope before testing the Telawa cards, run
 `fetch('/api/progress/scope', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({pageNumbers:[...]})})`
 from a `[Browser]` step after entering guest mode.
+
+In-browser API writes bypass React Query's cache. A seeded item can still be
+absent from the UI when a previously cached list is fresh, including after a
+reload because queries are persisted.
+
+**Why:** Browser-cookie identity and client cache freshness are separate; a
+successful seed request does not update a mounted or persisted query.
+
+**How to apply:** Prefer the actual UI mutation when testing create/edit flows.
+For API setup, ensure the affected query is invalidated or refetched on mount
+before asserting the UI. Do not treat a reload alone as a cache reset.

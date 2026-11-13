@@ -25,6 +25,8 @@ import {
   getListRewardRedemptionsQueryKey,
 } from "@workspace/api-client-react";
 import { RewardRulesSection, useBreakdownLabel } from "@/components/rewards/reward-rules";
+import { useRewardOrder } from "@/components/rewards/use-reward-order";
+import { SortableRewardList } from "@/components/rewards/sortable-reward-list";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -187,7 +189,10 @@ function PrizesSection() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: summary } = useGetRewardsSummary();
-  const { data: prizes, isLoading } = useListRewardPrizes();
+  const { data: prizes, isLoading } = useListRewardPrizes({
+    query: { queryKey: getListRewardPrizesQueryKey(), staleTime: 0, refetchOnMount: "always" },
+  });
+  const order = useRewardOrder(prizes ?? [], "rewardPrizeOrder");
   const createPrize = useCreateRewardPrize();
   const updatePrize = useUpdateRewardPrize();
   const deletePrize = useDeleteRewardPrize();
@@ -258,15 +263,26 @@ function PrizesSection() {
         ) : !prizes || prizes.length === 0 ? (
           <p className="text-sm text-muted-foreground py-3 text-center">{t("rewards.noPrizes")}</p>
         ) : (
-          <div className="divide-y">
-            {prizes.map(p => {
+          <SortableRewardList
+            items={order.items} label={prize => prize.name}
+            disabled={order.disabled} saving={order.saving} onReorder={order.save}
+            testId="rewards-prize-list"
+          >
+            {p => {
               const affordable = balance >= p.cost;
               return (
-                <div key={p.id} className="flex items-center gap-2 py-2.5" data-testid={`prize-row-${p.id}`}>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium truncate">{p.name}</p>
-                    <p className="text-xs text-muted-foreground">{t("rewards.pointsCount", { count: p.cost })}</p>
+                <div className="space-y-3" data-testid={`prize-row-${p.id}`}>
+                  <div className="flex items-start gap-3">
+                    <div className="shrink-0 text-amber-700 dark:text-amber-400">
+                      <p className="text-3xl font-bold leading-none tabular-nums" dir="ltr" data-testid={`prize-cost-${p.id}`}>−{p.cost}</p>
+                      <p className="mt-1 text-[10px] font-semibold">{t("rewards.spendPoints")}</p>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-base font-semibold leading-snug break-words">{p.name}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{t("rewards.prizeCostHint", { count: p.cost })}</p>
+                    </div>
                   </div>
+                  <div className="flex flex-wrap items-center gap-1 border-t pt-2">
                   <Button
                     size="sm"
                     className="h-7 text-xs"
@@ -282,11 +298,13 @@ function PrizesSection() {
                   <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setDeleteId(p.id)} aria-label={t("common.delete")}>
                     <Trash2 className="w-3.5 h-3.5" />
                   </Button>
+                  </div>
                 </div>
               );
-            })}
-          </div>
+            }}
+          </SortableRewardList>
         )}
+        {order.loadError && <Button variant="ghost" size="sm" onClick={() => order.retry()}>{t("rewards.orderLoadFailed")}</Button>}
       </CardContent>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

@@ -81,6 +81,8 @@ export const settingsTable = pgTable("settings", {
   dailyGoalMinimum: integer("daily_goal_minimum").notNull().default(5),
   tafsirDailyGoal: integer("tafsir_daily_goal").notNull().default(5),
   tadabborDailyGoal: integer("tadabbor_daily_goal").notNull().default(5),
+  rewardPrizeOrder: integer("reward_prize_order").array().notNull().default([]),
+  rewardRuleOrder: integer("reward_rule_order").array().notNull().default([]),
   // Seed the explicitly requested editable note/goal rewards once, never
   // recreating rewards the user later deletes or disables.
   tadabborRewardsSeeded: boolean("tadabbor_rewards_seeded").notNull().default(false),

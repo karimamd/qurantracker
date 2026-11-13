@@ -101,6 +101,10 @@ export const getSettingsResponseTafsirDailyGoalMax = 6236;
 export const getSettingsResponseTadabborDailyGoalMin = 0;
 export const getSettingsResponseTadabborDailyGoalMax = 6236;
 
+export const getSettingsResponseRewardPrizeOrderMax = 5000;
+
+export const getSettingsResponseRewardRuleOrderMax = 5000;
+
 export const GetSettingsResponse = zod.object({
   id: zod.number(),
   excellentDays: zod.number(),
@@ -199,6 +203,12 @@ export const GetSettingsResponse = zod.object({
     .describe(
       "Ayah notes written or changed daily, once per ayah per day. Default 5; 0 disables.",
     ),
+  rewardPrizeOrder: zod
+    .array(zod.number().min(1))
+    .max(getSettingsResponseRewardPrizeOrderMax),
+  rewardRuleOrder: zod
+    .array(zod.number().min(1))
+    .max(getSettingsResponseRewardRuleOrderMax),
   duePagesSectionCollapsed: zod
     .boolean()
     .describe(
@@ -263,6 +273,10 @@ export const updateSettingsBodyTafsirDailyGoalMax = 6236;
 
 export const updateSettingsBodyTadabborDailyGoalMin = 0;
 export const updateSettingsBodyTadabborDailyGoalMax = 6236;
+
+export const updateSettingsBodyRewardPrizeOrderMax = 5000;
+
+export const updateSettingsBodyRewardRuleOrderMax = 5000;
 
 export const updateSettingsBodyPointsRecitationMin = 0;
 export const updateSettingsBodyPointsRecitationMax = 1000;
@@ -351,6 +365,14 @@ export const UpdateSettingsBody = zod.object({
     .min(updateSettingsBodyTadabborDailyGoalMin)
     .max(updateSettingsBodyTadabborDailyGoalMax)
     .optional(),
+  rewardPrizeOrder: zod
+    .array(zod.number().min(1))
+    .max(updateSettingsBodyRewardPrizeOrderMax)
+    .optional(),
+  rewardRuleOrder: zod
+    .array(zod.number().min(1))
+    .max(updateSettingsBodyRewardRuleOrderMax)
+    .optional(),
   duePagesSectionCollapsed: zod.boolean().optional(),
   hideReaderOnJump: zod.boolean().optional(),
   emailProgressRemindersEnabled: zod.boolean().optional(),
@@ -394,6 +416,10 @@ export const updateSettingsResponseTafsirDailyGoalMax = 6236;
 
 export const updateSettingsResponseTadabborDailyGoalMin = 0;
 export const updateSettingsResponseTadabborDailyGoalMax = 6236;
+
+export const updateSettingsResponseRewardPrizeOrderMax = 5000;
+
+export const updateSettingsResponseRewardRuleOrderMax = 5000;
 
 export const UpdateSettingsResponse = zod.object({
   id: zod.number(),
@@ -493,6 +519,12 @@ export const UpdateSettingsResponse = zod.object({
     .describe(
       "Ayah notes written or changed daily, once per ayah per day. Default 5; 0 disables.",
     ),
+  rewardPrizeOrder: zod
+    .array(zod.number().min(1))
+    .max(updateSettingsResponseRewardPrizeOrderMax),
+  rewardRuleOrder: zod
+    .array(zod.number().min(1))
+    .max(updateSettingsResponseRewardRuleOrderMax),
   duePagesSectionCollapsed: zod
     .boolean()
     .describe(

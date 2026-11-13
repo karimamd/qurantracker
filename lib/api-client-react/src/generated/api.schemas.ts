@@ -113,6 +113,10 @@ export interface Settings {
    * @maximum 6236
    */
   tadabborDailyGoal: number;
+  /** @maxItems 5000 */
+  rewardPrizeOrder: number[];
+  /** @maxItems 5000 */
+  rewardRuleOrder: number[];
   /** When true (default), surah groups in the "Pages Requiring Attention" dashboard section start collapsed. When false, they start expanded (legacy behavior). */
   duePagesSectionCollapsed: boolean;
   /** When true (default), opening the Reader from the Dashboard due-pages section or from the Homework screen automatically enters hide/practice mode. */
@@ -213,6 +217,10 @@ export interface UpdateSettingsBody {
    * @maximum 6236
    */
   tadabborDailyGoal?: number;
+  /** @maxItems 5000 */
+  rewardPrizeOrder?: number[];
+  /** @maxItems 5000 */
+  rewardRuleOrder?: number[];
   duePagesSectionCollapsed?: boolean;
   hideReaderOnJump?: boolean;
   emailProgressRemindersEnabled?: boolean;

@@ -63,6 +63,10 @@ export interface UpdateSettingsBody {
    * @maximum 6236
    */
   tadabborDailyGoal?: number;
+  /** @maxItems 5000 */
+  rewardPrizeOrder?: number[];
+  /** @maxItems 5000 */
+  rewardRuleOrder?: number[];
   duePagesSectionCollapsed?: boolean;
   hideReaderOnJump?: boolean;
   emailProgressRemindersEnabled?: boolean;
