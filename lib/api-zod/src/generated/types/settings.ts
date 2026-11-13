@@ -49,6 +49,13 @@ export interface Settings {
    */
   homeworkWeeklyReadGoal: number;
   /**
+   * Independent daily count of reads or recitations of active homework pages. Repeats count even after weekly targets are met. Null uses the weekly-derived daily share; 0 disables. No active homework means a daily target of 0.
+   * @minimum 0
+   * @maximum 200
+   * @nullable
+   */
+  homeworkDailyReadGoal: number | null;
+  /**
    * Minimum combined day goal in pages (Telawa + in-scope reading + homework reading). When the tracks' own daily targets add up to less, extra pages on any track fill the gap. 0 disables. Default 5.
    * @minimum 0
    * @maximum 200

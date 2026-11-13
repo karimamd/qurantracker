@@ -51,6 +51,12 @@ export interface UpdateSettingsBody {
   /**
    * @minimum 0
    * @maximum 200
+   * @nullable
+   */
+  homeworkDailyReadGoal?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 200
    */
   dailyGoalMinimum?: number;
   /**

@@ -4186,6 +4186,7 @@ export function useGetTelawaHomeworkReading<
 
 /**
  * Combines the three reading tracks' daily targets into one day goal,
+using settings.homeworkDailyReadGoal for homework when configured,
 raised to settings.dailyGoalMinimum when they add up to less (extra
 pages on any track fill that gap). Returns per-track progress, the
 next page to act on, and today's reward points.

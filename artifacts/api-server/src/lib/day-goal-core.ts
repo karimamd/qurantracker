@@ -60,12 +60,29 @@ export function combineDayGoal(tracks: DayGoalTrackState[], minimum: number): Da
  * Homework's daily share: an even split of the weekly need (pages × weekly
  * goal ÷ 7, rounded up), capped by what is still missing this week. Today's
  * done = reads today on pages that still needed them before today.
+ * An explicit dailyGoal instead counts all today's homework reads and
+ * recitations, independently of the weekly quota.
  */
 export function homeworkDayTrack(
   weeklyGoal: number,
   pages: Array<{ pageNumber: number; weekCount: number; todayCount: number }>,
+  dailyGoal: number | null = null,
 ): DayGoalTrackState {
   if (pages.length === 0) return { key: "homework", target: 0, done: 0, nextPage: null };
+  if (dailyGoal !== null) {
+    // An explicit daily goal is independent of the weekly per-page quota.
+    // Include repeats, and keep offering a page even when all weekly quotas
+    // have been met. Balance today's practice across the active pages.
+    const next = pages.reduce((best, page) =>
+      page.todayCount < best.todayCount ||
+      (page.todayCount === best.todayCount && page.pageNumber < best.pageNumber) ? page : best);
+    return {
+      key: "homework",
+      target: Math.max(0, dailyGoal),
+      done: pages.reduce((sum, page) => sum + page.todayCount, 0),
+      nextPage: next.pageNumber,
+    };
+  }
   let missingBeforeToday = 0;
   let done = 0;
   for (const p of pages) {

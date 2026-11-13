@@ -1351,6 +1351,22 @@
     },
     "title": "Actions",
     "subtitle": "What to do next today",
+    "homeworkDaily": {
+      "title": "Homework daily goal",
+      "loading": "Loading your goal…",
+      "automatic": "Automatic from weekly targets · {{count}} today",
+      "custom": "{{count}} reads or recitations per day",
+      "off": "Daily homework goal is off",
+      "edit": "Set goal",
+      "description": "Set a daily target across all active homework pages, independent of their weekly targets. Reading or reciting a page counts once each time, including repeats after its weekly target is met.",
+      "inputLabel": "Page reads or recitations per day",
+      "hint": "0–200. Set 0 to turn off this daily target. Your weekly per-page goals stay unchanged. When there is no active homework, the daily target is 0.",
+      "useAutomatic": "Use weekly-based target",
+      "save": "Save daily goal",
+      "saved": "Homework daily goal updated",
+      "saveFailed": "Could not save the daily goal. Please try again.",
+      "retry": "Could not load your goal. Retry"
+    },
     "dayGoal": {
       "title": "Today's goal",
       "progress": "{{done}} of {{goal}} pages",

@@ -978,6 +978,7 @@ paths:
       summary: Today's combined day goal (Telawa + in-scope reading + homework reading)
       description: |
         Combines the three reading tracks' daily targets into one day goal,
+        using settings.homeworkDailyReadGoal for homework when configured,
         raised to settings.dailyGoalMinimum when they add up to less (extra
         pages on any track fill that gap). Returns per-track progress, the
         next page to act on, and today's reward points.
@@ -1376,6 +1377,11 @@ components:
           minimum: 1
           maximum: 50
           description: Global weekly per-page read target for Homework pages. A page's weekly progress counts both quality recitations and explicit Telawa reads in the trailing 7 days. Default 3.
+        homeworkDailyReadGoal:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 200
+          description: Independent daily count of reads or recitations of active homework pages. Repeats count even after weekly targets are met. Null uses the weekly-derived daily share; 0 disables. No active homework means a daily target of 0.
         dailyGoalMinimum:
           type: integer
           minimum: 0
@@ -1440,6 +1446,7 @@ components:
         - mistakesHardMax
         - autoExpireAyahMarks
         - homeworkWeeklyReadGoal
+        - homeworkDailyReadGoal
         - dailyGoalMinimum
         - tafsirDailyGoal
         - tadabborDailyGoal
@@ -1501,6 +1508,10 @@ components:
           type: integer
           minimum: 1
           maximum: 50
+        homeworkDailyReadGoal:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 200
         dailyGoalMinimum:
           type: integer
           minimum: 0

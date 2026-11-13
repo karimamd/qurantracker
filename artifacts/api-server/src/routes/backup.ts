@@ -116,6 +116,7 @@ const SettingsImport = z.object({
   // Optional for backward compatibility — older backups omit this field
   // and restore with the schema default (3).
   homeworkWeeklyReadGoal: z.number().int().min(1).max(50).optional(),
+  homeworkDailyReadGoal: z.number().int().min(0).max(200).nullable().optional(),
   // Optional for backward compatibility — older backups restore with the
   // schema default (5).
   dailyGoalMinimum: z.number().int().min(0).max(200).optional(),
@@ -353,6 +354,7 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       mistakesHardMax: settings.mistakesHardMax,
       autoExpireAyahMarks: settings.autoExpireAyahMarks,
       homeworkWeeklyReadGoal: settings.homeworkWeeklyReadGoal,
+      homeworkDailyReadGoal: settings.homeworkDailyReadGoal,
       dailyGoalMinimum: settings.dailyGoalMinimum,
       tafsirDailyGoal: settings.tafsirDailyGoal,
       tadabborDailyGoal: settings.tadabborDailyGoal,

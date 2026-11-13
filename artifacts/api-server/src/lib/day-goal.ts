@@ -1,13 +1,14 @@
 /**
  * Combined day goal = Telawa daily target + in-scope reading daily target +
- * today's share of homework reading, raised to settings.dailyGoalMinimum
+ * the configured daily homework goal (or its weekly-derived share),
+ * raised to settings.dailyGoalMinimum
  * when the three add up to less.
  *
  * Each track counts toward the goal up to its own target, so every track has
  * to be done. Pages beyond a track's target only fill the gap the minimum
  * adds. Telawa and in-scope reading use their accepted, in-order counts (see
- * ordered-reading); homework counts today's reads of active homework pages
- * that still needed reads this week.
+ * ordered-reading); homework counts today's reads of active homework pages.
+ * In automatic mode only, reads are capped by the remaining weekly need.
  */
 import { getTelawaTodaySnapshot } from "../routes/telawa";
 import { getHomeworkReadingSnapshot, getScopeTodaySnapshot } from "../routes/telawa-scope";
@@ -39,6 +40,7 @@ export async function computeDayGoal(userId: string): Promise<DayGoalState> {
     homeworkDayTrack(
       Math.max(1, homework.weeklyGoal),
       homework.pages.map(p => ({ pageNumber: p.pageNumber, weekCount: p.weekCount, todayCount: todayCounts.get(p.pageNumber) ?? 0 })),
+      settings.homeworkDailyReadGoal,
     ),
   ];
 

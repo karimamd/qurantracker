@@ -92,6 +92,9 @@ export const getSettingsResponseMistakesHardMaxMax = 100;
 
 export const getSettingsResponseHomeworkWeeklyReadGoalMax = 50;
 
+export const getSettingsResponseHomeworkDailyReadGoalMin = 0;
+export const getSettingsResponseHomeworkDailyReadGoalMax = 200;
+
 export const getSettingsResponseDailyGoalMinimumMin = 0;
 export const getSettingsResponseDailyGoalMinimumMax = 200;
 
@@ -182,6 +185,14 @@ export const GetSettingsResponse = zod.object({
     .describe(
       "Global weekly per-page read target for Homework pages. A page's weekly progress counts both quality recitations and explicit Telawa reads in the trailing 7 days. Default 3.",
     ),
+  homeworkDailyReadGoal: zod
+    .number()
+    .min(getSettingsResponseHomeworkDailyReadGoalMin)
+    .max(getSettingsResponseHomeworkDailyReadGoalMax)
+    .nullable()
+    .describe(
+      "Independent daily count of reads or recitations of active homework pages. Repeats count even after weekly targets are met. Null uses the weekly-derived daily share; 0 disables. No active homework means a daily target of 0.",
+    ),
   dailyGoalMinimum: zod
     .number()
     .min(getSettingsResponseDailyGoalMinimumMin)
@@ -264,6 +275,9 @@ export const updateSettingsBodyMistakesHardMaxMin = 0;
 export const updateSettingsBodyMistakesHardMaxMax = 100;
 
 export const updateSettingsBodyHomeworkWeeklyReadGoalMax = 50;
+
+export const updateSettingsBodyHomeworkDailyReadGoalMin = 0;
+export const updateSettingsBodyHomeworkDailyReadGoalMax = 200;
 
 export const updateSettingsBodyDailyGoalMinimumMin = 0;
 export const updateSettingsBodyDailyGoalMinimumMax = 200;
@@ -350,6 +364,11 @@ export const UpdateSettingsBody = zod.object({
     .min(1)
     .max(updateSettingsBodyHomeworkWeeklyReadGoalMax)
     .optional(),
+  homeworkDailyReadGoal: zod
+    .number()
+    .min(updateSettingsBodyHomeworkDailyReadGoalMin)
+    .max(updateSettingsBodyHomeworkDailyReadGoalMax)
+    .nullish(),
   dailyGoalMinimum: zod
     .number()
     .min(updateSettingsBodyDailyGoalMinimumMin)
@@ -407,6 +426,9 @@ export const updateSettingsResponseMistakesHardMaxMin = 0;
 export const updateSettingsResponseMistakesHardMaxMax = 100;
 
 export const updateSettingsResponseHomeworkWeeklyReadGoalMax = 50;
+
+export const updateSettingsResponseHomeworkDailyReadGoalMin = 0;
+export const updateSettingsResponseHomeworkDailyReadGoalMax = 200;
 
 export const updateSettingsResponseDailyGoalMinimumMin = 0;
 export const updateSettingsResponseDailyGoalMinimumMax = 200;
@@ -497,6 +519,14 @@ export const UpdateSettingsResponse = zod.object({
     .max(updateSettingsResponseHomeworkWeeklyReadGoalMax)
     .describe(
       "Global weekly per-page read target for Homework pages. A page's weekly progress counts both quality recitations and explicit Telawa reads in the trailing 7 days. Default 3.",
+    ),
+  homeworkDailyReadGoal: zod
+    .number()
+    .min(updateSettingsResponseHomeworkDailyReadGoalMin)
+    .max(updateSettingsResponseHomeworkDailyReadGoalMax)
+    .nullable()
+    .describe(
+      "Independent daily count of reads or recitations of active homework pages. Repeats count even after weekly targets are met. Null uses the weekly-derived daily share; 0 disables. No active homework means a daily target of 0.",
     ),
   dailyGoalMinimum: zod
     .number()
@@ -2489,6 +2519,7 @@ export const GetTelawaHomeworkReadingResponse = zod
 
 /**
  * Combines the three reading tracks' daily targets into one day goal,
+using settings.homeworkDailyReadGoal for homework when configured,
 raised to settings.dailyGoalMinimum when they add up to less (extra
 pages on any track fill that gap). Returns per-track progress, the
 next page to act on, and today's reward points.

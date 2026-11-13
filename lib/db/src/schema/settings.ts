@@ -75,6 +75,9 @@ export const settingsTable = pgTable("settings", {
   // 7-day window. Used by the Homework Reading goal card and the per-page
   // progress bars on the homework detail screen.
   homeworkWeeklyReadGoal: integer("homework_weekly_read_goal").notNull().default(3),
+  // Null preserves the weekly-derived daily share. A number sets an
+  // independent daily count of active-homework reads/recitations; 0 disables.
+  homeworkDailyReadGoal: integer("homework_daily_read_goal"),
   // Minimum size of the combined day goal (Telawa + in-scope reading +
   // homework reading). When the three tracks' own daily targets add up to
   // less than this, extra pages on any track fill the gap. 0 disables.

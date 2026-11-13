@@ -58,3 +58,30 @@ test("homework: daily share of weekly need, capped by what is still missing", ()
   assert.equal(almost.done, 1);
   assert.equal(almost.nextPage, null);
 });
+
+test("homework: explicit daily goal is independent of weekly need and counts repeats", () => {
+  const t = homeworkDayTrack(3, [
+    { pageNumber: 5, weekCount: 12, todayCount: 4 },
+    { pageNumber: 6, weekCount: 9, todayCount: 2 },
+  ], 8);
+  assert.equal(t.target, 8);
+  assert.equal(t.done, 6);
+  assert.equal(t.nextPage, 6);
+});
+
+test("homework: custom goal is not capped by weekly share or remaining reads", () => {
+  const t = homeworkDayTrack(1, [
+    { pageNumber: 8, weekCount: 1, todayCount: 1 },
+    { pageNumber: 7, weekCount: 1, todayCount: 1 },
+  ], 10);
+  assert.equal(t.target, 10);
+  assert.equal(t.done, 2);
+  assert.equal(t.nextPage, 7);
+});
+
+test("homework: no active pages never blocks the combined goal; zero disables its target", () => {
+  assert.deepEqual(homeworkDayTrack(3, [], 8), { key: "homework", target: 0, done: 0, nextPage: null });
+  const t = homeworkDayTrack(3, [{ pageNumber: 5, weekCount: 4, todayCount: 2 }], 0);
+  assert.equal(t.target, 0);
+  assert.equal(t.done, 2);
+});
