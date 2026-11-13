@@ -40,6 +40,7 @@ import type {
   JuzProgress,
   ListAyahNotesParams,
   ListPageProgressParams,
+  ListRewardHistoryParams,
   MistakesResponse,
   PageProgress,
   ProgressChartEntry,
@@ -50,6 +51,7 @@ import type {
   RedeemRewardPrizeResult,
   RemoveActiveMistakeBody,
   RenamePageBody,
+  RewardHistoryPage,
   RewardPrize,
   RewardRedemption,
   RewardRuleBase,
@@ -4750,6 +4752,103 @@ export const useRedeemRewardPrize = <
 > => {
   return useMutation(getRedeemRewardPrizeMutationOptions(options));
 };
+
+/**
+ * @summary List individual earned points changes and prize claims
+ */
+export const getListRewardHistoryUrl = (params?: ListRewardHistoryParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/rewards/history?${stringifiedParams}`
+    : `/api/rewards/history`;
+};
+
+export const listRewardHistory = async (
+  params?: ListRewardHistoryParams,
+  options?: RequestInit,
+): Promise<RewardHistoryPage> => {
+  return customFetch<RewardHistoryPage>(getListRewardHistoryUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListRewardHistoryQueryKey = (
+  params?: ListRewardHistoryParams,
+) => {
+  return [`/api/rewards/history`, ...(params ? [params] : [])] as const;
+};
+
+export const getListRewardHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof listRewardHistory>>,
+  TError = ErrorType<void>,
+>(
+  params?: ListRewardHistoryParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listRewardHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListRewardHistoryQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listRewardHistory>>
+  > = ({ signal }) => listRewardHistory(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listRewardHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListRewardHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listRewardHistory>>
+>;
+export type ListRewardHistoryQueryError = ErrorType<void>;
+
+/**
+ * @summary List individual earned points changes and prize claims
+ */
+
+export function useListRewardHistory<
+  TData = Awaited<ReturnType<typeof listRewardHistory>>,
+  TError = ErrorType<void>,
+>(
+  params?: ListRewardHistoryParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listRewardHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListRewardHistoryQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary List recent prize redemptions

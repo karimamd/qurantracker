@@ -10,6 +10,7 @@ import {
   useListRewardRules,
   getListRewardRulesQueryKey,
   getGetRewardsSummaryQueryKey,
+  getListRewardHistoryQueryKey,
   useCreateRewardRule,
   useUpdateRewardRule,
   useDeleteRewardRule,
@@ -527,6 +528,7 @@ export function RewardRulesSection() {
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
   const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: getListRewardHistoryQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
   };

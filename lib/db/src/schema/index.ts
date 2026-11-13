@@ -1,3 +1,4 @@
+export * from "./reward-history";
 /**
  * Drizzle table re-exports for the @workspace/db package.
  *

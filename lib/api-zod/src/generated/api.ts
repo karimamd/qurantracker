@@ -2660,6 +2660,43 @@ export const RedeemRewardPrizeResponse = zod.object({
 });
 
 /**
+ * @summary List individual earned points changes and prize claims
+ */
+export const listRewardHistoryQueryOffsetDefault = 0;
+export const listRewardHistoryQueryOffsetMin = 0;
+
+export const listRewardHistoryQueryLimitDefault = 50;
+export const listRewardHistoryQueryLimitMax = 100;
+
+export const ListRewardHistoryQueryParams = zod.object({
+  offset: zod.coerce
+    .number()
+    .min(listRewardHistoryQueryOffsetMin)
+    .default(listRewardHistoryQueryOffsetDefault),
+  limit: zod.coerce
+    .number()
+    .min(1)
+    .max(listRewardHistoryQueryLimitMax)
+    .default(listRewardHistoryQueryLimitDefault),
+});
+
+export const ListRewardHistoryResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      id: zod.string(),
+      kind: zod.enum(["earned", "spent", "adjustment"]),
+      points: zod.number(),
+      label: zod.string().nullable(),
+      metric: zod.string(),
+      rewardMetric: zod.string().nullable(),
+      historical: zod.boolean(),
+      occurredAt: zod.coerce.date(),
+    }),
+  ),
+  hasMore: zod.boolean(),
+});
+
+/**
  * @summary List recent prize redemptions
  */
 export const ListRewardRedemptionsResponseItem = zod.object({

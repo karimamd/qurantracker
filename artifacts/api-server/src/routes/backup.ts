@@ -29,6 +29,7 @@
  */
 import express, { Router, type IRouter } from "express";
 import { z } from "zod/v4";
+import { REWARDS_LOCK_NAMESPACE } from "../lib/reward-history";
 import {
   db,
   settingsTable,
@@ -44,6 +45,7 @@ import {
   telawaScopeCycleTable,
   telawaScopeLogTable,
   rewardEventsTable,
+  rewardHistoryTable,
   rewardPrizesTable,
   rewardRulesTable,
   rewardRedemptionsTable,
@@ -289,6 +291,15 @@ const BackupSchema = z.object({
   // reward system and simply restore as empty.
   rewardRules: z.array(RewardRuleImport).default([]),
   rewardEvents: z.array(RewardEventImport).default([]),
+  rewardHistory: z.array(z.object({
+    metric: z.string().min(1),
+    sourceRef: z.string().min(1),
+    rewardMetric: z.string().nullable().optional(),
+    label: z.string().nullable().optional(),
+    points: z.number().int(),
+    historical: z.boolean(),
+    occurredAt: ts,
+  })).default([]),
   rewardPrizes: z.array(RewardPrizeImport).default([]),
   rewardRedemptions: z.array(RewardRedemptionImport).default([]),
   // Optional for backward compatibility — older backups predate notes.
@@ -303,7 +314,7 @@ const BackupSchema = z.object({
 router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
   const userId = req.userId!;
 
-  const [settings, pageProgress, recitationLog, ayahMistakes, homeworkSessions, homeworkItems, telawaKhatmah, telawaLog, telawaScopeCycle, telawaScopeLog, rewardEvents, rewardPrizes, rewardRedemptions, rewardRules, ayahNotes, tafsirReads] =
+  const [settings, pageProgress, recitationLog, ayahMistakes, homeworkSessions, homeworkItems, telawaKhatmah, telawaLog, telawaScopeCycle, telawaScopeLog, rewardEvents, rewardPrizes, rewardRedemptions, rewardRules, ayahNotes, tafsirReads, rewardHistory] =
     await Promise.all([
       getSettings(userId),
       db.select().from(pageProgressTable).where(eq(pageProgressTable.userId, userId)),
@@ -321,6 +332,7 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       db.select().from(rewardRulesTable).where(eq(rewardRulesTable.userId, userId)),
       db.select().from(ayahNotesTable).where(eq(ayahNotesTable.userId, userId)),
       db.select().from(tafsirReadsTable).where(eq(tafsirReadsTable.userId, userId)),
+      db.select().from(rewardHistoryTable).where(eq(rewardHistoryTable.userId, userId)),
     ]);
 
   const payload = {
@@ -435,6 +447,9 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       enabled: r.enabled,
       createdAt: r.createdAt,
     })),
+    rewardHistory: rewardHistory.map(({ metric, sourceRef, rewardMetric, label, points, historical, occurredAt }) => ({
+      metric, sourceRef, rewardMetric, label, points, historical, occurredAt,
+    })),
     rewardEvents: rewardEvents.map((r) => ({
       metric: r.metric,
       label: r.label,
@@ -501,12 +516,14 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
       await tx.execute(
         sql`select pg_advisory_xact_lock(${BACKUP_LOCK_NAMESPACE}::int, hashtext(${userId})::int)`,
       );
+      await tx.execute(sql`select pg_advisory_xact_lock(${REWARDS_LOCK_NAMESPACE}::int, hashtext(${userId})::int)`);
 
       // Wipe every user-scoped row first so the import is a clean replace
       // rather than a merge. Order doesn't matter since there are no FK
       // constraints, but we list them all for explicitness.
       await tx.delete(rewardRedemptionsTable).where(eq(rewardRedemptionsTable.userId, userId));
       await tx.delete(rewardEventsTable).where(eq(rewardEventsTable.userId, userId));
+      await tx.delete(rewardHistoryTable).where(eq(rewardHistoryTable.userId, userId));
       await tx.delete(rewardPrizesTable).where(eq(rewardPrizesTable.userId, userId));
       await tx.delete(rewardRulesTable).where(eq(rewardRulesTable.userId, userId));
       await tx.delete(telawaScopeLogTable).where(eq(telawaScopeLogTable.userId, userId));
@@ -724,6 +741,12 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
             earnedAt: r.earnedAt,
           })),
         );
+      }
+
+      if (data.rewardHistory.length) {
+        await tx.insert(rewardHistoryTable).values(data.rewardHistory.map(row => ({
+          ...row, userId, metric: remapRuleMetric(row.metric),
+        })));
       }
 
       const prizeIdMap = new Map<number, number>();

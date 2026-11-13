@@ -16,3 +16,8 @@ Points come from user-editable rules evaluated server-side against live metrics,
 
 **Why:** the user wanted rewards "customizable, manageable (add or delete easily)", including goals on overall dashboard metrics (on-track %, overdue pages) that drift with time — so evaluation also runs on rewards-page reads, not just on actions.
 **How to apply:** any new action that changes a metric must call the rules sync and invalidate both the rewards summary and rules queries on the client.
+
+Earnings from before the detailed points log were stored only as per-rule daily totals, not individual award timestamps. Keep these visibly labeled as combined historical totals.
+
+**Why:** the user requested a granular log, but reconstructing individual old awards would invent records that were never saved.
+**How to apply:** preserve the distinction through backups and future history changes; do not present older daily totals as individual activity awards.

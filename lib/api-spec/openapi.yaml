@@ -1099,6 +1099,28 @@ paths:
         "404":
           description: Prize not found
 
+  /rewards/history:
+    get:
+      operationId: listRewardHistory
+      tags: [rewards]
+      summary: List individual earned points changes and prize claims
+      parameters:
+        - in: query
+          name: offset
+          schema: { type: integer, minimum: 0, default: 0 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        "200":
+          description: Newest first, with older combined earnings labeled historical
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RewardHistoryPage"
+        "400":
+          description: Invalid pagination
+
   /rewards/redemptions:
     get:
       operationId: listRewardRedemptions
@@ -1813,6 +1835,28 @@ components:
           type: integer
           minimum: 1
           maximum: 100000
+
+    RewardHistoryItem:
+      type: object
+      required: [id, kind, points, label, metric, rewardMetric, historical, occurredAt]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [earned, spent, adjustment] }
+        points: { type: integer }
+        label: { type: [string, "null"] }
+        metric: { type: string }
+        rewardMetric: { type: [string, "null"] }
+        historical: { type: boolean }
+        occurredAt: { type: string, format: date-time }
+
+    RewardHistoryPage:
+      type: object
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/RewardHistoryItem" }
+        hasMore: { type: boolean }
 
     RewardRedemption:
       type: object

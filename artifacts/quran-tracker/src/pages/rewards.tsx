@@ -21,8 +21,8 @@ import {
   useUpdateRewardPrize,
   useDeleteRewardPrize,
   useRedeemRewardPrize,
-  useListRewardRedemptions,
   getListRewardRedemptionsQueryKey,
+  getListRewardHistoryQueryKey,
 } from "@workspace/api-client-react";
 import { RewardRulesSection, useBreakdownLabel } from "@/components/rewards/reward-rules";
 import { useRewardOrder } from "@/components/rewards/use-reward-order";
@@ -50,8 +50,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
-import { Trophy, Gift, Star, Plus, Pencil, Trash2, History, Settings2 } from "lucide-react";
+import { Trophy, Gift, Star, Plus, Pencil, Trash2, Settings2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { RewardHistorySection } from "@/components/rewards/reward-history";
 
 function BalanceSection() {
   const { t } = useTranslation();
@@ -211,6 +212,7 @@ function PrizesSection() {
     queryClient.invalidateQueries({ queryKey: getListRewardPrizesQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListRewardRedemptionsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getListRewardHistoryQueryKey() });
   };
 
   const openCreate = () => {
@@ -399,42 +401,6 @@ function PrizesSection() {
   );
 }
 
-function RedemptionsSection() {
-  const { t, i18n } = useTranslation();
-  const { data, isLoading } = useListRewardRedemptions();
-
-  if (isLoading) return <Skeleton className="h-16 rounded-xl" />;
-  if (!data || data.length === 0) return null;
-
-  return (
-    <Card className="border shadow-sm" data-testid="rewards-redemptions-section">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base flex items-center gap-2">
-          <History className="w-4 h-4 text-primary" />
-          {t("rewards.redemptionsTitle")}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-1 pb-3">
-        <div className="divide-y">
-          {data.map(r => (
-            <div key={r.id} className="flex items-center justify-between py-2">
-              <div className="min-w-0">
-                <p className="text-sm font-medium truncate">{r.prizeName}</p>
-                <p className="text-xs text-muted-foreground">
-                  {new Date(r.redeemedAt).toLocaleDateString(i18n.language === "ar" ? "ar" : "en", { day: "numeric", month: "short", year: "numeric" })}
-                </p>
-              </div>
-              <span className="text-sm font-semibold text-rose-500 shrink-0 ms-2">
-                -{t("rewards.pointsCount", { count: r.cost })}
-              </span>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 export default function RewardsPage() {
   const { t } = useTranslation();
   return (
@@ -447,7 +413,7 @@ export default function RewardsPage() {
       <PrizesSection />
       <RewardRulesSection />
       <SummarySection />
-      <RedemptionsSection />
+      <RewardHistorySection />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction, RequestHandler } from "express";
 import { randomUUID } from "node:crypto";
 import { getAuth, clerkClient } from "@clerk/express";
-import { db, pageProgressTable, recitationLogTable, homeworkSessionsTable, homeworkItemsTable, settingsTable, ayahMistakesTable, telawaLogTable, rewardEventsTable, rewardPrizesTable, rewardRedemptionsTable, rewardRulesTable, emailProgressReminderSendsTable, ayahNotesTable, tafsirReadsTable } from "@workspace/db";
+import { db, pageProgressTable, recitationLogTable, homeworkSessionsTable, homeworkItemsTable, settingsTable, ayahMistakesTable, telawaLogTable, rewardEventsTable, rewardHistoryTable, rewardPrizesTable, rewardRedemptionsTable, rewardRulesTable, emailProgressReminderSendsTable, ayahNotesTable, tafsirReadsTable } from "@workspace/db";
 import { and, eq, exists, isNull, notExists, sql } from "drizzle-orm";
 
 declare global {
@@ -128,6 +128,18 @@ async function migrateGuestData(guestUserId: string, newUserId: string, log: Req
       // reward_events: unique(user_id, metric, source_ref) — same policy as
       // page_progress: the signed-in user's existing ledger row wins; drop
       // the colliding guest row, then move the rest.
+      // Match the balance-ledger collision policy for its detailed history.
+      await tx.execute(sql`
+        delete from reward_history guest
+        where guest.user_id = ${guestUserId} and (
+          exists (select 1 from reward_events account where account.user_id = ${newUserId}
+            and account.metric = guest.metric and account.source_ref = guest.source_ref)
+          or exists (select 1 from reward_history account where account.user_id = ${newUserId}
+            and account.metric = guest.metric and account.source_ref = guest.source_ref)
+        )
+      `);
+      await tx.update(rewardHistoryTable).set({ userId: newUserId })
+        .where(eq(rewardHistoryTable.userId, guestUserId));
       const droppedRewardEvents = await tx
         .delete(rewardEventsTable)
         .where(
@@ -329,6 +341,7 @@ async function maybeClaimOrphansForUser(userId: string, log: Request["log"]): Pr
       db.update(ayahMistakesTable).set({ userId }).where(isNull(ayahMistakesTable.userId)),
       db.update(telawaLogTable).set({ userId }).where(isNull(telawaLogTable.userId)),
       db.update(rewardEventsTable).set({ userId }).where(isNull(rewardEventsTable.userId)),
+      db.update(rewardHistoryTable).set({ userId }).where(isNull(rewardHistoryTable.userId)),
       db.update(rewardPrizesTable).set({ userId }).where(isNull(rewardPrizesTable.userId)),
       db.update(rewardRedemptionsTable).set({ userId }).where(isNull(rewardRedemptionsTable.userId)),
       db.update(rewardRulesTable).set({ userId }).where(isNull(rewardRulesTable.userId)),

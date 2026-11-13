@@ -23,6 +23,8 @@ import {
   RedeemRewardPrizeParams,
   RedeemRewardPrizeResponse,
   ListRewardRedemptionsResponse,
+  ListRewardHistoryQueryParams,
+  ListRewardHistoryResponse,
   ListRewardRulesResponse,
   CreateRewardRuleBody,
   UpdateRewardRuleParams,
@@ -31,6 +33,7 @@ import {
   DeleteRewardRuleParams,
 } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/requireAuth";
+import { REWARDS_LOCK_NAMESPACE } from "../lib/reward-history";
 import {
   METRIC_DEFS,
   METRIC_KEYS,
@@ -47,8 +50,6 @@ import {
 const router: IRouter = Router();
 
 router.use(requireAuth);
-
-const REWARDS_LOCK_NAMESPACE = 0x72_77_64_73; // "rwds"
 
 async function computeBalance(userId: string): Promise<{ earned: number; spent: number; balance: number }> {
   const [{ earned }] = await db
@@ -254,6 +255,36 @@ router.post("/rewards/prizes/:id/redeem", async (req, res): Promise<void> => {
     return;
   }
   res.json(RedeemRewardPrizeResponse.parse({ redemption: result.redemption, balance: result.balance }));
+});
+
+router.get("/rewards/history", async (req, res): Promise<void> => {
+  const parsed = ListRewardHistoryQueryParams.safeParse(req.query);
+  if (!parsed.success || !Number.isSafeInteger(parsed.data.offset) || !Number.isSafeInteger(parsed.data.limit)) {
+    res.status(400).json({ error: "Invalid pagination" });
+    return;
+  }
+  const { offset, limit } = parsed.data;
+  const userId = req.userId!;
+  await evaluateRewardRules(userId);
+  const result = await db.execute(sql`
+    select * from (
+      select 'earned:' || id as id,
+        case when points > 0 then 'earned' else 'adjustment' end as kind,
+        points, label, metric, reward_metric as "rewardMetric", historical,
+        occurred_at as "occurredAt"
+      from reward_history where user_id = ${userId}
+      union all
+      select 'spent:' || id, 'spent', -cost, prize_name, 'prize', null, false, redeemed_at
+      from reward_redemptions where user_id = ${userId}
+    ) entries
+    order by "occurredAt" desc, id desc limit ${limit + 1} offset ${offset}
+  `);
+  res.json(ListRewardHistoryResponse.parse({
+    items: result.rows.slice(0, limit).map(row => ({
+      ...row, occurredAt: new Date(row.occurredAt as string).toISOString(),
+    })),
+    hasMore: result.rows.length > limit,
+  }));
 });
 
 router.get("/rewards/redemptions", async (req, res): Promise<void> => {

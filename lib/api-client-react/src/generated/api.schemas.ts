@@ -522,6 +522,33 @@ export interface UpdateRewardPrizeBody {
   cost?: number;
 }
 
+export type RewardHistoryItemKind = typeof RewardHistoryItemKind[keyof typeof RewardHistoryItemKind];
+
+
+export const RewardHistoryItemKind = {
+  earned: 'earned',
+  spent: 'spent',
+  adjustment: 'adjustment',
+} as const;
+
+export interface RewardHistoryItem {
+  id: string;
+  kind: RewardHistoryItemKind;
+  points: number;
+  /** @nullable */
+  label: string | null;
+  metric: string;
+  /** @nullable */
+  rewardMetric: string | null;
+  historical: boolean;
+  occurredAt: string;
+}
+
+export interface RewardHistoryPage {
+  items: RewardHistoryItem[];
+  hasMore: boolean;
+}
+
 export interface RewardRedemption {
   id: number;
   prizeId?: number | null;
@@ -1367,6 +1394,18 @@ export const GetMistakesType = {
 } as const;
 
 export type GetRecentActivityParams = {
+limit?: number;
+};
+
+export type ListRewardHistoryParams = {
+/**
+ * @minimum 0
+ */
+offset?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
 limit?: number;
 };
 

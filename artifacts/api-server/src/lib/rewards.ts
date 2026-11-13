@@ -47,6 +47,7 @@ import { countRecitationActivity } from "./recitation-activity";
 import { computeDayGoal } from "./day-goal";
 import { getTafsirProgress } from "./tafsir-progress";
 import { getTadabborProgress } from "./tadabbor-progress";
+import { reconcileRewardHistory, REWARDS_LOCK_NAMESPACE } from "./reward-history";
 
 export const QUALITY_RANK: Record<string, number> = {
   relearn: 0,
@@ -402,71 +403,76 @@ export async function evaluateRewardRules(
 ): Promise<{ rules: RewardRule[]; metrics: Record<RewardMetricKey, number> }> {
   await ensureRulesSeeded(userId);
   await ensureTadabborRulesSeeded(userId);
-  const rules = await db
-    .select()
-    .from(rewardRulesTable)
-    .where(eq(rewardRulesTable.userId, userId))
-    .orderBy(rewardRulesTable.id);
-  const enabled = rules.filter(r => r.enabled && isMetricKey(r.metric));
-  const keys = opts.allMetrics
-    ? METRIC_KEYS
-    : [...new Set(enabled.map(r => r.metric as RewardMetricKey))];
-  const metrics = await computeMetrics(userId, keys);
+  return db.transaction(async tx => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${REWARDS_LOCK_NAMESPACE}::int, hashtext(${userId})::int)`);
+    await reconcileRewardHistory(tx, userId, true);
+    const rules = await tx
+      .select()
+      .from(rewardRulesTable)
+      .where(eq(rewardRulesTable.userId, userId))
+      .orderBy(rewardRulesTable.id);
+    const enabled = rules.filter(r => r.enabled && isMetricKey(r.metric));
+    const keys = opts.allMetrics
+      ? METRIC_KEYS
+      : [...new Set(enabled.map(r => r.metric as RewardMetricKey))];
+    const metrics = await computeMetrics(userId, keys);
 
-  const now = new Date();
-  const dayRef = `d:${localDayKey(now)}`;
+    const now = new Date();
+    const dayRef = `d:${localDayKey(now)}`;
 
-  // Paused daily rules stop counting for today as well.
-  const paused = rules.filter(r => !r.enabled && r.frequency !== "once").map(r => ruleMetricKey(r.id));
-  if (paused.length > 0) {
-    await db
-      .delete(rewardEventsTable)
-      .where(
-        and(
-          eq(rewardEventsTable.userId, userId),
-          inArray(rewardEventsTable.metric, paused),
-          eq(rewardEventsTable.sourceRef, dayRef),
-        ),
-      );
-  }
-
-  for (const rule of enabled) {
-    const value = metrics[rule.metric as RewardMetricKey];
-    const points = rulePointsFor(rule, value);
-    const metric = ruleMetricKey(rule.id);
-
-    if (rule.kind === "threshold" && rule.frequency === "once") {
-      if (points > 0) {
-        await db
-          .insert(rewardEventsTable)
-          .values({ userId, metric, points, sourceRef: "once", label: rule.name, earnedAt: now })
-          .onConflictDoNothing();
-      }
-      continue;
-    }
-
-    if (points > 0) {
-      await db
-        .insert(rewardEventsTable)
-        .values({ userId, metric, points, sourceRef: dayRef, label: rule.name, earnedAt: now })
-        .onConflictDoUpdate({
-          target: [rewardEventsTable.userId, rewardEventsTable.metric, rewardEventsTable.sourceRef],
-          set: { points, label: rule.name },
-        });
-    } else {
-      await db
+    // Paused daily rules stop counting for today as well.
+    const paused = rules.filter(r => !r.enabled && r.frequency !== "once").map(r => ruleMetricKey(r.id));
+    if (paused.length > 0) {
+      await tx
         .delete(rewardEventsTable)
         .where(
           and(
             eq(rewardEventsTable.userId, userId),
-            eq(rewardEventsTable.metric, metric),
+            inArray(rewardEventsTable.metric, paused),
             eq(rewardEventsTable.sourceRef, dayRef),
           ),
         );
     }
-  }
 
-  return { rules, metrics };
+    for (const rule of enabled) {
+      const value = metrics[rule.metric as RewardMetricKey];
+      const points = rulePointsFor(rule, value);
+      const metric = ruleMetricKey(rule.id);
+
+      if (rule.kind === "threshold" && rule.frequency === "once") {
+        if (points > 0) {
+          await tx
+            .insert(rewardEventsTable)
+            .values({ userId, metric, points, sourceRef: "once", label: rule.name, earnedAt: now })
+            .onConflictDoNothing();
+        }
+        continue;
+      }
+
+      if (points > 0) {
+        await tx
+          .insert(rewardEventsTable)
+          .values({ userId, metric, points, sourceRef: dayRef, label: rule.name, earnedAt: now })
+          .onConflictDoUpdate({
+            target: [rewardEventsTable.userId, rewardEventsTable.metric, rewardEventsTable.sourceRef],
+            set: { points, label: rule.name },
+          });
+      } else {
+        await tx
+          .delete(rewardEventsTable)
+          .where(
+            and(
+              eq(rewardEventsTable.userId, userId),
+              eq(rewardEventsTable.metric, metric),
+              eq(rewardEventsTable.sourceRef, dayRef),
+            ),
+          );
+      }
+    }
+
+    await reconcileRewardHistory(tx, userId);
+    return { rules, metrics };
+  });
 }
 
 /** Fire-and-forget-safe wrapper for action hooks. Never throws. */

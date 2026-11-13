@@ -1065,6 +1065,19 @@
     "deletePrizeTitle": "Delete prize?",
     "deletePrizeDescription": "This removes the prize from the list. Past redemptions are kept.",
     "redemptionsTitle": "Collected prizes",
+    "history": {
+      "title": "Points history",
+      "points": "points",
+      "description": "Each points award, adjustment, and prize claim, newest first.",
+      "earned": "Points earned",
+      "spent": "Prize claimed · points spent",
+      "adjustment": "Points adjusted",
+      "historical": "Older combined total · individual awards were not recorded",
+      "empty": "No points earned or spent yet.",
+      "loadFailed": "Could not load points history.",
+      "retry": "Try again",
+      "loadMore": "Show older entries"
+    },
     "configTitle": "Point values",
     "configHint": "How many points each activity earns. Set to 0 to disable.",
     "dashboard": {
