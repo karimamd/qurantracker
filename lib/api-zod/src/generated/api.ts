@@ -2701,7 +2701,7 @@ export const GetGoalStreaksResponse = zod.object({
       multiplier: zod
         .number()
         .describe(
-          "Multiplier for today's goal points — earned when met, or what meeting it today would earn.",
+          "Multiplier based only on the current consecutive-day streak. Today counts only once met. A broken streak resets the multiplier to 1.",
         ),
       nextTierDays: zod
         .number()

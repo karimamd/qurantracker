@@ -45,16 +45,15 @@ export function GoalStreakBadge({
   const metToday = s.status === "met";
   const hasMultiplier = s.multiplier > 1;
 
-  let detail: string | null = null;
+  // Always show the current multiplier (including ×1 after a broken streak),
+  // never a future tier in place of the multiplier the current streak earns.
+  const detail = formatMultiplier(s.multiplier);
   let detailTitle: string | null = null;
   if (hasMultiplier && metToday) {
-    detail = formatMultiplier(s.multiplier);
     detailTitle = t("actions.streak.activeTitle", { multiplier: formatMultiplier(s.multiplier), count: s.bonusToday });
   } else if (hasMultiplier && s.status === "unmet") {
-    detail = formatMultiplier(s.multiplier);
     detailTitle = t("actions.streak.pendingTitle", { multiplier: formatMultiplier(s.multiplier) });
   } else if (s.nextTierDays != null && s.nextTierMultiplier != null && s.status !== "off") {
-    detail = t("actions.streak.next", { multiplier: formatMultiplier(s.nextTierMultiplier), count: s.nextTierDays });
     detailTitle = t("actions.streak.nextTitle", { multiplier: formatMultiplier(s.nextTierMultiplier), count: s.nextTierDays });
   }
   const title = [t("actions.streak.title", { count: s.streak }), detailTitle].filter(Boolean).join(" · ");

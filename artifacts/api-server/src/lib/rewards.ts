@@ -408,7 +408,7 @@ export interface GoalStreakState {
   status: GoalStatus;
   /** Consecutive met days, including today only when met. */
   streak: number;
-  /** Today's multiplier: applied when met, otherwise what meeting it today earns. */
+  /** Multiplier for the current streak, including today only when met. */
   multiplier: number;
   bonus: number;
 }
@@ -516,7 +516,7 @@ export async function evaluateRewardRules(
     for (const goal of GOAL_KEYS) {
       const status = goalStatuses.statuses[goal];
       const streak = computeGoalStreak(history.get(goal)!, today, status);
-      const multiplier = multiplierFor(tiers, status === "met" ? streak : streak + 1);
+      const multiplier = multiplierFor(tiers, streak);
       let bonus = 0;
       if (status === "met" && multiplier > 1) {
         const base = enabled

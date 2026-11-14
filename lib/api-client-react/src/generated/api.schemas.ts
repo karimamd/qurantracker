@@ -1356,7 +1356,7 @@ export interface GoalStreak {
   status: GoalStreakStatus;
   /** Consecutive met days, including today when met (otherwise through yesterday). Off days are skipped. */
   streak: number;
-  /** Multiplier for today's goal points — earned when met, or what meeting it today would earn. */
+  /** Multiplier based only on the current consecutive-day streak. Today counts only once met. A broken streak resets the multiplier to 1. */
   multiplier: number;
   /**
    * Streak length of the next higher tier, or null when the top tier is reached.

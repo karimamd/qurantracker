@@ -41,6 +41,28 @@ test("highest reached tier applies", () => {
   assert.equal(nextTierFor(tiers, 7), null);
 });
 
+test("a missed yesterday resets the multiplier regardless of an older long streak", () => {
+  const history = days(Array.from({ length: 10 }, (_, i) => [i + 2, "met"] as [number, RecordedStatus]));
+  const streak = computeStreak(history, TODAY, "unmet");
+  assert.equal(streak, 0);
+  assert.equal(multiplierFor(tiers, streak), 1);
+  assert.equal(streakBonusPoints(10, multiplierFor(tiers, streak)), 0);
+  const restarted = computeStreak(history, TODAY, "met");
+  assert.equal(restarted, 1);
+  assert.equal(multiplierFor(tiers, restarted), 1);
+});
+
+test("multipliers advance only when the current streak actually reaches each tier", () => {
+  for (const [previousDays, before, after] of [[2, 1, 1.5], [6, 1.5, 2]]) {
+    const history = days(Array.from({ length: previousDays }, (_, i) => [i + 1, "met"] as [number, RecordedStatus]));
+    const pendingStreak = computeStreak(history, TODAY, "unmet");
+    assert.equal(multiplierFor(tiers, pendingStreak), before);
+    assert.equal(nextTierFor(tiers, pendingStreak)?.minDays, previousDays + 1);
+    const metStreak = computeStreak(history, TODAY, "met");
+    assert.equal(multiplierFor(tiers, metStreak), after);
+  }
+});
+
 test("tiers are sorted, de-duplicated and validated", () => {
   assert.deepEqual(normaliseTiers([{ minDays: 7, multiplier: 2 }, { minDays: 3, multiplier: 1.555 }, { minDays: 1, multiplier: 3 }, { minDays: 4, multiplier: 0.5 }]),
     [{ minDays: 3, multiplier: 1.56 }, { minDays: 7, multiplier: 2 }]);

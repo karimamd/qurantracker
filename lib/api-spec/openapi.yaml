@@ -3094,7 +3094,7 @@ components:
           description: Consecutive met days, including today when met (otherwise through yesterday). Off days are skipped.
         multiplier:
           type: number
-          description: Multiplier for today's goal points — earned when met, or what meeting it today would earn.
+          description: Multiplier based only on the current consecutive-day streak. Today counts only once met. A broken streak resets the multiplier to 1.
         nextTierDays:
           type: ["integer", "null"]
           description: Streak length of the next higher tier, or null when the top tier is reached.

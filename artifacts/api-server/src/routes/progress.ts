@@ -158,7 +158,7 @@ router.get("/progress/goal-streaks", async (req, res): Promise<void> => {
     tiers,
     goals: GOAL_KEYS.map(key => {
       const g = goals[key];
-      const next = nextTierFor(tiers, g.status === "met" ? g.streak : g.streak + 1);
+      const next = nextTierFor(tiers, g.streak);
       return {
         key,
         status: g.status,
