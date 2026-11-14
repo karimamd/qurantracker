@@ -385,6 +385,15 @@
       "description": "How many times to read or recite each active homework page per week. Either reading or reciting counts.",
       "unit": "× / week"
     },
+    "readingGoals": {
+      "telawa": "Daily Khatmah reading goal",
+      "scope": "Daily in-scope reading goal",
+      "description": "Pages per day for this active reading track. Leave blank to use the default reading goal above. Changing this target does not restart your reading cycle.",
+      "default": "Use default reading goal",
+      "save": "Save goal",
+      "saved": "Reading goal updated",
+      "invalid": "Enter a whole number from 1 to 604, or leave it blank to use the default."
+    },
     "homeworkDailyReadGoal": {
       "label": "Daily homework reading goal",
       "description": "Total reads or recitations of active homework pages each day, including repeats. Updates the homework goal in Actions without changing weekly per-page targets. Enter 0 to turn it off, or leave blank to calculate it from weekly targets. Save changes below.",
@@ -1357,6 +1366,8 @@
     },
     "title": "Actions",
     "subtitle": "What to do next today",
+    "changeGoal": "Change goal",
+    "changeGoals": "Change goals",
     "homeworkDaily": {
       "title": "Homework daily goal",
       "loading": "Loading your goal…",

@@ -96,17 +96,17 @@ function DayGoalWidget() {
 
   if (g.goal === 0) {
     return (
-      <Card className="border shadow-sm" data-testid="day-goal-card">
+      <>
         <CardContent className="py-6 space-y-3 text-center">
           <Target className="w-8 h-8 mx-auto text-muted-foreground" />
           <p className="text-sm text-muted-foreground">{t("actions.dayGoal.empty")}</p>
-          <Link href="/settings">
+          <Link href="/settings?goal=minimum">
             <Button variant="outline" size="sm" className="gap-1.5">
-              <SettingsIcon className="w-4 h-4" /> {t("actions.dayGoal.changeMinimum")}
+              <SettingsIcon className="w-4 h-4" /> {t("actions.changeGoals")}
             </Button>
           </Link>
         </CardContent>
-      </Card>
+      </>
     );
   }
 
@@ -117,12 +117,17 @@ function DayGoalWidget() {
   const keepGoingPage = g.reached ? g.tracks.find(tr => tr.nextPage != null)?.nextPage ?? null : null;
 
   return (
-    <Card className={cn("border shadow-sm", g.reached && "border-emerald-300 dark:border-emerald-800")} data-testid="day-goal-card">
+    <>
       <CardHeader className="pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
         <CardTitle className="text-sm font-semibold text-primary uppercase tracking-wide flex items-center gap-1.5">
           <Target className="w-4 h-4" />
           {t("actions.dayGoal.title")}
         </CardTitle>
+        <Link href="/settings?goal=minimum" className="inline-flex items-center gap-1 text-sm text-primary underline" data-testid="day-goal-settings">
+          <SettingsIcon className="w-4 h-4" />{t("actions.changeGoals")}
+        </Link>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-end justify-between gap-3">
@@ -169,7 +174,12 @@ function DayGoalWidget() {
             return (
               <li key={p.key} className="flex items-center gap-2 text-sm" data-testid={`day-goal-part-${p.key}`}>
                 <span className={cn("w-2.5 h-2.5 rounded-full shrink-0", PART_COLOR[p.key])} />
-                <span className="flex-1 min-w-0 truncate">{t(`actions.dayGoal.tracks.${p.key}`)}</span>
+                <div className="flex-1 min-w-0">
+                  <span className="block truncate">{t(`actions.dayGoal.tracks.${p.key}`)}</span>
+                  <Link href={`/settings?goal=${p.key === "extra" ? "minimum" : p.key}`} className="text-xs text-primary underline" data-testid={`day-goal-part-${p.key}-settings`}>
+                    {t("actions.changeGoal")}
+                  </Link>
+                </div>
                 <span className="tabular-nums text-muted-foreground">
                   {t("actions.dayGoal.trackProgress", { done: p.counted, target: p.target })}
                 </span>
@@ -202,7 +212,7 @@ function DayGoalWidget() {
           </Link>
         </div>
       </CardContent>
-    </Card>
+    </>
   );
 }
 
@@ -214,9 +224,11 @@ export default function ActionsPage() {
         <h2 className="text-2xl font-semibold">{t("actions.title")}</h2>
         <p className="text-sm text-muted-foreground">{t("actions.subtitle")}</p>
       </div>
-      <DayGoalWidget />
-      <TafsirGoalWidget />
-      <TafsirGoalWidget mode="tadabbor" />
+      <Card className="border shadow-sm overflow-hidden" data-testid="day-goal-card">
+        <DayGoalWidget />
+        <TafsirGoalWidget />
+        <TafsirGoalWidget mode="tadabbor" />
+      </Card>
     </div>
   );
 }

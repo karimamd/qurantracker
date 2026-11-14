@@ -2,7 +2,6 @@ import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useGetTafsirToday, getGetTafsirTodayQueryKey, useGetTadabborToday, getGetTadabborTodayQueryKey } from "@workspace/api-client-react";
 import { BookOpen, NotebookPen, CheckCircle2, Settings } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,20 +20,20 @@ export function TafsirGoalWidget({ mode = "tafsir" }: { mode?: "tafsir" | "tadab
   const Icon = mode === "tafsir" ? BookOpen : NotebookPen;
 
   return (
-    <Card data-testid={`${mode}-goal-widget`}>
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between gap-3">
-          <CardTitle className="text-lg flex items-center gap-2">
+    <section className="border-t px-6 py-4 space-y-3" aria-labelledby={`${mode}-goal-title`} data-testid={`${mode}-goal-widget`}>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 id={`${mode}-goal-title`} className="text-base font-semibold flex items-center gap-2">
             <Icon className="w-5 h-5 text-primary" />
             {t("actions.tafsir.title")}
-          </CardTitle>
-          <Link href="/settings" aria-label={t("actions.tafsir.settings")}>
-            <Settings className="w-4 h-4 text-muted-foreground" />
+          </h3>
+          <Link href={`/settings?goal=${mode}`} className="inline-flex shrink-0 items-center gap-1 text-sm text-primary underline" data-testid={`${mode}-goal-settings`}>
+            <Settings className="w-4 h-4" />{translate("actions.changeGoal")}
           </Link>
         </div>
         <p className="text-sm text-muted-foreground">{t("actions.tafsir.description")}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      </div>
+      <div className="space-y-3">
         {isLoading ? <Skeleton className="h-24" /> : isError || !data ? (
           <div className="space-y-2">
             <p className="text-sm text-destructive">{t("actions.tafsir.failed")}</p>
@@ -42,7 +41,7 @@ export function TafsirGoalWidget({ mode = "tafsir" }: { mode?: "tafsir" | "tadab
           </div>
         ) : (
           <>
-            <p className="text-2xl font-bold" data-testid={`${mode}-goal-progress`}>
+            <p className="text-lg font-bold" data-testid={`${mode}-goal-progress`}>
               {data.dailyGoal > 0
                 ? t("actions.tafsir.progress", { done: data.todayCount, goal: data.dailyGoal })
                 : t("actions.tafsir.count", { count: data.todayCount })}
@@ -86,7 +85,7 @@ export function TafsirGoalWidget({ mode = "tafsir" }: { mode?: "tafsir" | "tadab
             )}
           </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

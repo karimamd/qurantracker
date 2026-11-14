@@ -1,10 +1,12 @@
-import { useGetSettings, useUpdateSettings, getGetSettingsQueryKey, getGetDayGoalQueryKey, getGetRewardsSummaryQueryKey, getListRewardRulesQueryKey, getListRewardHistoryQueryKey } from "@workspace/api-client-react";
+import { useGetSettings, useUpdateSettings, getGetSettingsQueryKey, getGetDayGoalQueryKey, getGetRewardsSummaryQueryKey, getListRewardRulesQueryKey, getListRewardHistoryQueryKey, getGetTelawaTodayQueryKey, getGetTelawaScopeTodayQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { ReadingGoalSettings } from "@/components/reading-goal-settings";
+import { useSearch } from "wouter";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,6 +39,18 @@ export default function SettingsPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { t, i18n } = useTranslation();
+  const search = useSearch();
+  useEffect(() => {
+    if (isLoading) return;
+    const goal = new URLSearchParams(search).get("goal");
+    if (!goal || !["minimum", "telawa", "scope", "homework", "tafsir", "tadabbor"].includes(goal)) return;
+    const frame = requestAnimationFrame(() => {
+      const section = document.getElementById(`goal-${goal}`);
+      section?.scrollIntoView({ block: "center" });
+      section?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [search, isLoading]);
 
   const [excellentDays, setExcellentDays] = useState("");
   const [goodDays, setGoodDays] = useState("");
@@ -267,6 +281,8 @@ export default function SettingsPage() {
           queryClient.setQueryData(getGetSettingsQueryKey(), data);
           queryClient.invalidateQueries({ queryKey: getGetSettingsQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetDayGoalQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetTelawaTodayQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetTelawaScopeTodayQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListRewardHistoryQueryKey() });
@@ -367,6 +383,8 @@ export default function SettingsPage() {
             </div>
           </div>
 
+          <ReadingGoalSettings />
+
           <div className="flex items-center justify-between p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-homework-weekly-read-goal">
             <div>
               <div className="font-medium text-sm">{t("settings.homeworkReadGoal.label")}</div>
@@ -386,7 +404,7 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-homework-daily-read-goal">
+          <div id="goal-homework" className="flex flex-col gap-3 p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-homework-daily-read-goal">
             <div>
               <label htmlFor="homework-daily-read-goal" className="font-medium text-sm">{t("settings.homeworkDailyReadGoal.label")}</label>
               <div id="homework-daily-read-goal-description" className="text-xs text-muted-foreground">{t("settings.homeworkDailyReadGoal.description")}</div>
@@ -406,7 +424,7 @@ export default function SettingsPage() {
             />
           </div>
 
-          <div className="flex items-center justify-between p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-daily-goal-minimum">
+          <div id="goal-minimum" className="flex items-center justify-between p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-daily-goal-minimum">
             <div>
               <div className="font-medium text-sm">{t("settings.dailyGoalMinimum.label")}</div>
               <div className="text-xs text-muted-foreground">{t("settings.dailyGoalMinimum.description")}</div>
@@ -425,7 +443,7 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-tafsir-daily-goal">
+          <div id="goal-tafsir" className="flex items-center justify-between gap-3 p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-tafsir-daily-goal">
             <div>
               <label htmlFor="tafsir-daily-goal" className="font-medium text-sm">{t("settings.tafsirDailyGoal.label")}</label>
               <div className="text-xs text-muted-foreground">{t("settings.tafsirDailyGoal.description")}</div>
@@ -443,7 +461,7 @@ export default function SettingsPage() {
             />
           </div>
 
-          <div className="flex items-center justify-between gap-3 p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-tadabbor-daily-goal">
+          <div id="goal-tadabbor" className="flex items-center justify-between gap-3 p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-tadabbor-daily-goal">
             <div>
               <label htmlFor="tadabbor-daily-goal" className="font-medium text-sm">{t("settings.tadabborDailyGoal.label")}</label>
               <div className="text-xs text-muted-foreground">{t("settings.tadabborDailyGoal.description")}</div>
