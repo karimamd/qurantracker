@@ -1355,6 +1355,11 @@
     "remove_other": "Remove {{count}}"
   },
   "actions": {
+    "goalReward": {
+      "loadFailed": "Could not load goal rewards.",
+      "label": "Goal reward at your current streak: {{base}} × {{multiplier}} = {{total}} points",
+      "configure": "Set reward"
+    },
     "tadabbor": {
       "title": "Daily Tadabbor goal",
       "description": "Write reflections and questions under ayahs in your scope. Each ayah note counts once per day when written or changed.",

@@ -18,6 +18,7 @@ import { readerUrl } from "@/lib/reader-url";
 import { cn } from "@/lib/utils";
 import { TafsirGoalWidget } from "@/components/tafsir-goal-widget";
 import { GoalStreakBadge, useGoalStreaks } from "@/components/rewards/goal-streak";
+import { GoalRewardPreview } from "@/components/rewards/goal-reward-preview";
 
 type PartKey = "telawa" | "scope" | "homework" | "extra";
 
@@ -122,7 +123,8 @@ function DayGoalWidget() {
     <>
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <GoalRewardPreview goalKey="day" streaks={streaks?.goals} />
           <CardTitle className="text-sm font-semibold text-primary uppercase tracking-wide flex items-center gap-1.5">
             <Target className="w-4 h-4" />
             {t("actions.dayGoal.title")}
@@ -177,7 +179,8 @@ function DayGoalWidget() {
           {parts.map(p => {
             const met = p.counted >= p.target;
             return (
-              <li key={p.key} className="flex items-center gap-2 text-sm" data-testid={`day-goal-part-${p.key}`}>
+              <li key={p.key} className="flex flex-wrap items-center gap-2 text-sm" data-testid={`day-goal-part-${p.key}`}>
+                {p.key !== "extra" && <GoalRewardPreview goalKey={p.key} streaks={streaks?.goals} />}
                 <span className={cn("w-2.5 h-2.5 rounded-full shrink-0", PART_COLOR[p.key])} />
                 <div className="flex-1 min-w-0">
                   <span className="block truncate">{t(`actions.dayGoal.tracks.${p.key}`)}</span>
@@ -186,6 +189,7 @@ function DayGoalWidget() {
                   </Link>
                 </div>
                 {p.key !== "extra" && <GoalStreakBadge goalKey={p.key} streaks={streaks?.goals} className="w-12" />}
+                <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
                 <span className="tabular-nums text-muted-foreground">
                   {t("actions.dayGoal.trackProgress", { done: p.counted, target: p.target })}
                 </span>
@@ -202,6 +206,7 @@ function DayGoalWidget() {
                 ) : (
                   <span className="w-20" />
                 )}
+                </div>
               </li>
             );
           })}

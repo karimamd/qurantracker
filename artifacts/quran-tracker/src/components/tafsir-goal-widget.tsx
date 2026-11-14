@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GoalStreakBadge, useGoalStreaks } from "@/components/rewards/goal-streak";
+import { GoalRewardPreview } from "@/components/rewards/goal-reward-preview";
 
 export function TafsirGoalWidget({ mode = "tafsir" }: { mode?: "tafsir" | "tadabbor" }) {
   const { t: translate, i18n } = useTranslation();
@@ -25,7 +26,8 @@ export function TafsirGoalWidget({ mode = "tafsir" }: { mode?: "tafsir" | "tadab
     <section className="border-t px-6 py-4 space-y-3" aria-labelledby={`${mode}-goal-title`} data-testid={`${mode}-goal-widget`}>
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <GoalRewardPreview goalKey={mode} streaks={streaks?.goals} />
             <h3 id={`${mode}-goal-title`} className="text-base font-semibold flex items-center gap-2">
               <Icon className="w-5 h-5 text-primary" />
               {t("actions.tafsir.title")}
