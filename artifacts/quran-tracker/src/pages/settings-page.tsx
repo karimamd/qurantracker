@@ -1,4 +1,4 @@
-import { useGetSettings, useUpdateSettings, getGetSettingsQueryKey, getGetDayGoalQueryKey, getGetRewardsSummaryQueryKey, getListRewardRulesQueryKey } from "@workspace/api-client-react";
+import { useGetSettings, useUpdateSettings, getGetSettingsQueryKey, getGetDayGoalQueryKey, getGetRewardsSummaryQueryKey, getListRewardRulesQueryKey, getListRewardHistoryQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +30,9 @@ import {
 } from "@/lib/bottom-nav";
 
 export default function SettingsPage() {
-  const { data: settings, isLoading } = useGetSettings();
+  const { data: settings, isLoading } = useGetSettings({
+    query: { queryKey: getGetSettingsQueryKey(), staleTime: 0, refetchOnMount: "always" },
+  });
   const updateSettings = useUpdateSettings();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -42,6 +44,7 @@ export default function SettingsPage() {
   const [relearnDays, setRelearnDays] = useState("");
   const [telawaPagesPerDay, setTelawaPagesPerDay] = useState("");
   const [homeworkWeeklyReadGoal, setHomeworkWeeklyReadGoal] = useState("");
+  const [homeworkDailyReadGoal, setHomeworkDailyReadGoal] = useState("");
   const [dailyGoalMinimum, setDailyGoalMinimum] = useState("");
   const [tafsirDailyGoal, setTafsirDailyGoal] = useState("");
   const [tadabborDailyGoal, setTadabborDailyGoal] = useState("");
@@ -80,6 +83,7 @@ export default function SettingsPage() {
       setRelearnDays(String(settings.relearnDays));
       setTelawaPagesPerDay(String(settings.telawaPagesPerDay));
       setHomeworkWeeklyReadGoal(String(settings.homeworkWeeklyReadGoal));
+      setHomeworkDailyReadGoal(settings.homeworkDailyReadGoal == null ? "" : String(settings.homeworkDailyReadGoal));
       setDailyGoalMinimum(String(settings.dailyGoalMinimum));
       setTafsirDailyGoal(String(settings.tafsirDailyGoal));
       setTadabborDailyGoal(String(settings.tadabborDailyGoal));
@@ -196,6 +200,11 @@ export default function SettingsPage() {
   const handleSave = () => {
     const tppd = parseInt(telawaPagesPerDay, 10);
     const hwrg = parseInt(homeworkWeeklyReadGoal, 10);
+    const hdrg = homeworkDailyReadGoal.trim() === "" ? null : Number(homeworkDailyReadGoal);
+    if (hdrg !== null && (!Number.isSafeInteger(hdrg) || hdrg < 0 || hdrg > 200)) {
+      toast({ title: t("settings.homeworkDailyReadGoal.invalid"), variant: "destructive" });
+      return;
+    }
     const dgm = parseInt(dailyGoalMinimum, 10);
     const tdg = Number(tafsirDailyGoal);
     const ndg = Number(tadabborDailyGoal);
@@ -233,6 +242,7 @@ export default function SettingsPage() {
           // OpenAPI schema (1-50); out-of-range drops the field so the rest of
           // the form still saves.
           homeworkWeeklyReadGoal: Number.isFinite(hwrg) && hwrg >= 1 && hwrg <= 50 ? hwrg : undefined,
+          homeworkDailyReadGoal: hdrg,
           dailyGoalMinimum: Number.isFinite(dgm) && dgm >= 0 && dgm <= 200 ? dgm : undefined,
           tafsirDailyGoal: tdg,
           tadabborDailyGoal: ndg,
@@ -259,6 +269,7 @@ export default function SettingsPage() {
           queryClient.invalidateQueries({ queryKey: getGetDayGoalQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getListRewardHistoryQueryKey() });
           queryClient.invalidateQueries({ predicate: q => q.queryKey.some(k => typeof k === "string" && k.startsWith("/api/tafsir/")) });
           queryClient.invalidateQueries({ queryKey: ["/api/tadabbor/today"] });
           toast({ title: t("settings.intervals.saved") });
@@ -373,6 +384,26 @@ export default function SettingsPage() {
               />
               <span className="text-sm text-muted-foreground">{t("settings.homeworkReadGoal.unit")}</span>
             </div>
+          </div>
+
+          <div className="flex flex-col gap-3 p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-homework-daily-read-goal">
+            <div>
+              <label htmlFor="homework-daily-read-goal" className="font-medium text-sm">{t("settings.homeworkDailyReadGoal.label")}</label>
+              <div id="homework-daily-read-goal-description" className="text-xs text-muted-foreground">{t("settings.homeworkDailyReadGoal.description")}</div>
+            </div>
+            <Input
+              id="homework-daily-read-goal"
+              type="number"
+              min={0}
+              max={200}
+              step={1}
+              className="w-full sm:w-48"
+              value={homeworkDailyReadGoal}
+              placeholder={t("settings.homeworkDailyReadGoal.automatic")}
+              onChange={e => setHomeworkDailyReadGoal(e.target.value)}
+              aria-describedby="homework-daily-read-goal-description"
+              data-testid="input-homework-daily-read-goal"
+            />
           </div>
 
           <div className="flex items-center justify-between p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-daily-goal-minimum">

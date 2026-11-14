@@ -385,6 +385,12 @@
       "description": "How many times to read or recite each active homework page per week. Either reading or reciting counts.",
       "unit": "× / week"
     },
+    "homeworkDailyReadGoal": {
+      "label": "Daily homework reading goal",
+      "description": "Total reads or recitations of active homework pages each day, including repeats. Updates the homework goal in Actions without changing weekly per-page targets. Enter 0 to turn it off, or leave blank to calculate it from weekly targets. Save changes below.",
+      "automatic": "Automatic from weekly targets",
+      "invalid": "Enter a whole number from 0 to 200 for the daily homework goal, or leave it blank."
+    },
     "dailyGoalMinimum": {
       "label": "Daily goal minimum",
       "description": "Smallest day goal on the Actions tab. Your Khatmah, in-scope and homework reading targets add up to the day goal; if they add up to less, extra pages on any of them fill the gap. 0 turns the minimum off."
