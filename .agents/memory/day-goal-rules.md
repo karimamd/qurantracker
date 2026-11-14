@@ -12,6 +12,8 @@ Day goal = max(minimum, Khatmah target + in-scope target + homework daily target
   **Why:** the user did not want the weekly page targets to determine their daily practice goal.
 - Edit the daily homework reading target only in Settings; Actions displays progress and reading actions, not a goal editor.
   **Why:** the user explicitly said goal configuration belongs in Settings for consistency with the other goals.
+- The homework reading link in Actions chooses the active homework page with the fewest weekly homework reads, breaking ties by lowest page number, not by today's reads.
+  **Why:** the user requested least-read homework first and earliest page number on ties.
 - Every goal shown in Actions must be configurable in Settings, with a link from Actions to change it there.
   **Why:** the user requested consistent configuration for all goals, not just homework.
   **How to apply:** include active Khatmah and in-scope overrides, not merely their shared default, alongside homework, daily minimum, tafseer and Tadabbor goals.

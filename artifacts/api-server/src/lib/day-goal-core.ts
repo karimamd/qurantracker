@@ -72,10 +72,11 @@ export function homeworkDayTrack(
   if (dailyGoal !== null) {
     // An explicit daily goal is independent of the weekly per-page quota.
     // Include repeats, and keep offering a page even when all weekly quotas
-    // have been met. Balance today's practice across the active pages.
+    // have been met. Choose the fewest homework reads this week, then the
+    // earliest page number, independently of today's counts.
     const next = pages.reduce((best, page) =>
-      page.todayCount < best.todayCount ||
-      (page.todayCount === best.todayCount && page.pageNumber < best.pageNumber) ? page : best);
+      page.weekCount < best.weekCount ||
+      (page.weekCount === best.weekCount && page.pageNumber < best.pageNumber) ? page : best);
     return {
       key: "homework",
       target: Math.max(0, dailyGoal),

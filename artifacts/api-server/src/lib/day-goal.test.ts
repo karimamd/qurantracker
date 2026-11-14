@@ -79,6 +79,29 @@ test("homework: custom goal is not capped by weekly share or remaining reads", (
   assert.equal(t.nextPage, 7);
 });
 
+test("homework: next page uses fewest weekly reads, not fewest reads today", () => {
+  const t = homeworkDayTrack(3, [
+    { pageNumber: 5, weekCount: 10, todayCount: 0 },
+    { pageNumber: 8, weekCount: 2, todayCount: 2 },
+  ], 8);
+  assert.equal(t.nextPage, 8);
+  assert.equal(t.done, 2);
+  assert.equal(t.target, 8);
+});
+
+test("homework: equal weekly reads choose the earliest page regardless of today's reads", () => {
+  const pages = [
+    { pageNumber: 9, weekCount: 2, todayCount: 0 },
+    { pageNumber: 7, weekCount: 2, todayCount: 2 },
+    { pageNumber: 8, weekCount: 2, todayCount: 1 },
+  ];
+  assert.equal(homeworkDayTrack(3, pages, 8).nextPage, 7);
+  assert.equal(homeworkDayTrack(3, pages).nextPage, 7);
+  const g = combineDayGoal([homeworkDayTrack(3, pages, 8)], 0);
+  assert.equal(g.nextTrack, "homework");
+  assert.equal(g.nextPage, 7);
+});
+
 test("homework: no active pages never blocks the combined goal; zero disables its target", () => {
   assert.deepEqual(homeworkDayTrack(3, [], 8), { key: "homework", target: 0, done: 0, nextPage: null });
   const t = homeworkDayTrack(3, [{ pageNumber: 5, weekCount: 4, todayCount: 2 }], 0);
