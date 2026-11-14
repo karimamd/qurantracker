@@ -14,7 +14,7 @@
  *     per active Khatmah via telawa_khatmah.pages_per_day (NULL = inherit).
  */
 import { sql } from "drizzle-orm";
-import { pgTable, serial, integer, text, boolean, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, serial, integer, text, boolean, jsonb, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -86,6 +86,13 @@ export const settingsTable = pgTable("settings", {
   tadabborDailyGoal: integer("tadabbor_daily_goal").notNull().default(5),
   rewardPrizeOrder: integer("reward_prize_order").array().notNull().default([]),
   rewardRuleOrder: integer("reward_rule_order").array().notNull().default([]),
+  // Streak multipliers for daily goal-reached reward points: once a goal's
+  // streak (consecutive met days, including today) reaches minDays, its
+  // goal points are multiplied. The highest reached tier applies.
+  goalStreakTiers: jsonb("goal_streak_tiers")
+    .$type<Array<{ minDays: number; multiplier: number }>>()
+    .notNull()
+    .default([{ minDays: 3, multiplier: 1.5 }, { minDays: 7, multiplier: 2 }]),
   // Seed the explicitly requested editable note/goal rewards once, never
   // recreating rewards the user later deletes or disables.
   tadabborRewardsSeeded: boolean("tadabbor_rewards_seeded").notNull().default(false),

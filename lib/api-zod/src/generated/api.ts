@@ -108,6 +108,13 @@ export const getSettingsResponseRewardPrizeOrderMax = 5000;
 
 export const getSettingsResponseRewardRuleOrderMax = 5000;
 
+export const getSettingsResponseGoalStreakTiersItemMinDaysMin = 2;
+export const getSettingsResponseGoalStreakTiersItemMinDaysMax = 365;
+
+export const getSettingsResponseGoalStreakTiersItemMultiplierMax = 10;
+
+export const getSettingsResponseGoalStreakTiersMax = 10;
+
 export const GetSettingsResponse = zod.object({
   id: zod.number(),
   excellentDays: zod.number(),
@@ -220,6 +227,23 @@ export const GetSettingsResponse = zod.object({
   rewardRuleOrder: zod
     .array(zod.number().min(1))
     .max(getSettingsResponseRewardRuleOrderMax),
+  goalStreakTiers: zod
+    .array(
+      zod.object({
+        minDays: zod
+          .number()
+          .min(getSettingsResponseGoalStreakTiersItemMinDaysMin)
+          .max(getSettingsResponseGoalStreakTiersItemMinDaysMax),
+        multiplier: zod
+          .number()
+          .min(1)
+          .max(getSettingsResponseGoalStreakTiersItemMultiplierMax),
+      }),
+    )
+    .max(getSettingsResponseGoalStreakTiersMax)
+    .describe(
+      "Streak multipliers for daily goal-reached reward points. When a goal's streak (consecutive met days including today) reaches minDays, its goal points are multiplied; the highest reached tier applies. Default 3 days ×1.5, 7 days ×2.",
+    ),
   duePagesSectionCollapsed: zod
     .boolean()
     .describe(
@@ -291,6 +315,13 @@ export const updateSettingsBodyTadabborDailyGoalMax = 6236;
 export const updateSettingsBodyRewardPrizeOrderMax = 5000;
 
 export const updateSettingsBodyRewardRuleOrderMax = 5000;
+
+export const updateSettingsBodyGoalStreakTiersItemMinDaysMin = 2;
+export const updateSettingsBodyGoalStreakTiersItemMinDaysMax = 365;
+
+export const updateSettingsBodyGoalStreakTiersItemMultiplierMax = 10;
+
+export const updateSettingsBodyGoalStreakTiersMax = 10;
 
 export const updateSettingsBodyPointsRecitationMin = 0;
 export const updateSettingsBodyPointsRecitationMax = 1000;
@@ -392,6 +423,24 @@ export const UpdateSettingsBody = zod.object({
     .array(zod.number().min(1))
     .max(updateSettingsBodyRewardRuleOrderMax)
     .optional(),
+  goalStreakTiers: zod
+    .array(
+      zod.object({
+        minDays: zod
+          .number()
+          .min(updateSettingsBodyGoalStreakTiersItemMinDaysMin)
+          .max(updateSettingsBodyGoalStreakTiersItemMinDaysMax),
+        multiplier: zod
+          .number()
+          .min(1)
+          .max(updateSettingsBodyGoalStreakTiersItemMultiplierMax),
+      }),
+    )
+    .max(updateSettingsBodyGoalStreakTiersMax)
+    .optional()
+    .describe(
+      "Streak multipliers for daily goal-reached reward points. When a goal's streak (consecutive met days including today) reaches minDays, its goal points are multiplied; the highest reached tier applies. Default 3 days ×1.5, 7 days ×2.",
+    ),
   duePagesSectionCollapsed: zod.boolean().optional(),
   hideReaderOnJump: zod.boolean().optional(),
   emailProgressRemindersEnabled: zod.boolean().optional(),
@@ -442,6 +491,13 @@ export const updateSettingsResponseTadabborDailyGoalMax = 6236;
 export const updateSettingsResponseRewardPrizeOrderMax = 5000;
 
 export const updateSettingsResponseRewardRuleOrderMax = 5000;
+
+export const updateSettingsResponseGoalStreakTiersItemMinDaysMin = 2;
+export const updateSettingsResponseGoalStreakTiersItemMinDaysMax = 365;
+
+export const updateSettingsResponseGoalStreakTiersItemMultiplierMax = 10;
+
+export const updateSettingsResponseGoalStreakTiersMax = 10;
 
 export const UpdateSettingsResponse = zod.object({
   id: zod.number(),
@@ -555,6 +611,23 @@ export const UpdateSettingsResponse = zod.object({
   rewardRuleOrder: zod
     .array(zod.number().min(1))
     .max(updateSettingsResponseRewardRuleOrderMax),
+  goalStreakTiers: zod
+    .array(
+      zod.object({
+        minDays: zod
+          .number()
+          .min(updateSettingsResponseGoalStreakTiersItemMinDaysMin)
+          .max(updateSettingsResponseGoalStreakTiersItemMinDaysMax),
+        multiplier: zod
+          .number()
+          .min(1)
+          .max(updateSettingsResponseGoalStreakTiersItemMultiplierMax),
+      }),
+    )
+    .max(updateSettingsResponseGoalStreakTiersMax)
+    .describe(
+      "Streak multipliers for daily goal-reached reward points. When a goal's streak (consecutive met days including today) reaches minDays, its goal points are multiplied; the highest reached tier applies. Default 3 days ×1.5, 7 days ×2.",
+    ),
   duePagesSectionCollapsed: zod
     .boolean()
     .describe(
@@ -2583,6 +2656,68 @@ export const GetDayGoalResponse = zod.object({
 });
 
 /**
+ * Syncs today's reward rules first (which records today's goal status
+and writes streak bonus points), then returns each goal's streak,
+the multiplier that applies today, and the next tier.
+
+ * @summary Consecutive-day streak and streak multiplier for every daily goal
+ */
+export const getGoalStreaksResponseTiersItemMinDaysMin = 2;
+export const getGoalStreaksResponseTiersItemMinDaysMax = 365;
+
+export const getGoalStreaksResponseTiersItemMultiplierMax = 10;
+
+export const GetGoalStreaksResponse = zod.object({
+  tiers: zod.array(
+    zod.object({
+      minDays: zod
+        .number()
+        .min(getGoalStreaksResponseTiersItemMinDaysMin)
+        .max(getGoalStreaksResponseTiersItemMinDaysMax),
+      multiplier: zod
+        .number()
+        .min(1)
+        .max(getGoalStreaksResponseTiersItemMultiplierMax),
+    }),
+  ),
+  goals: zod.array(
+    zod.object({
+      key: zod.enum([
+        "day",
+        "telawa",
+        "scope",
+        "homework",
+        "tafsir",
+        "tadabbor",
+      ]),
+      status: zod
+        .enum(["met", "unmet", "off"])
+        .describe("Today's status; off means the goal's target is 0."),
+      streak: zod
+        .number()
+        .describe(
+          "Consecutive met days, including today when met (otherwise through yesterday). Off days are skipped.",
+        ),
+      multiplier: zod
+        .number()
+        .describe(
+          "Multiplier for today's goal points — earned when met, or what meeting it today would earn.",
+        ),
+      nextTierDays: zod
+        .number()
+        .nullable()
+        .describe(
+          "Streak length of the next higher tier, or null when the top tier is reached.",
+        ),
+      nextTierMultiplier: zod.number().nullable(),
+      bonusToday: zod
+        .number()
+        .describe("Streak bonus points earned today for this goal."),
+    }),
+  ),
+});
+
+/**
  * @summary Reward points balance, today's points, daily history, and metric breakdown
  */
 export const GetRewardsSummaryResponse = zod.object({
@@ -2781,6 +2916,7 @@ export const ListRewardRulesResponse = zod.object({
           "tafsirGoalReached",
           "tadabborNotesToday",
           "tadabborGoalReached",
+          "homeworkGoalReached",
         ]),
         comparator: zod.enum(["gte", "lte"]),
         target: zod.number(),
@@ -2832,6 +2968,7 @@ export const ListRewardRulesResponse = zod.object({
         "tafsirGoalReached",
         "tadabborNotesToday",
         "tadabborGoalReached",
+        "homeworkGoalReached",
       ]),
       scope: zod.enum(["daily", "overall"]),
       valueType: zod.enum(["count", "percent", "boolean"]),
@@ -2875,6 +3012,7 @@ export const CreateRewardRuleBody = zod.object({
     "tafsirGoalReached",
     "tadabborNotesToday",
     "tadabborGoalReached",
+    "homeworkGoalReached",
   ]),
   comparator: zod.enum(["gte", "lte"]).optional(),
   target: zod
@@ -2927,6 +3065,7 @@ export const UpdateRewardRuleBody = zod.object({
       "tafsirGoalReached",
       "tadabborNotesToday",
       "tadabborGoalReached",
+      "homeworkGoalReached",
     ])
     .optional(),
   comparator: zod.enum(["gte", "lte"]).optional(),
@@ -2971,6 +3110,7 @@ export const UpdateRewardRuleResponse = zod.object({
     "tafsirGoalReached",
     "tadabborNotesToday",
     "tadabborGoalReached",
+    "homeworkGoalReached",
   ]),
   comparator: zod.enum(["gte", "lte"]),
   target: zod.number(),

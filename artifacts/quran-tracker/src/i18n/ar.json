@@ -1226,7 +1226,8 @@
       "goodPlusPages": "صفحات جيّد فأعلى",
       "streakDays": "أيام التسميع المتتالية",
       "dayGoalPagesToday": "صفحات هدف اليوم المنجزة",
-      "dayGoalReached": "تحقيق هدف اليوم"
+      "dayGoalReached": "تحقيق هدف اليوم",
+      "homeworkGoalReached": "تحقيق هدف قراءة الواجب اليومي"
     },
     "metricUnit": {
       "tafsirAyahsToday": "تفسير آية مختلفة مقروء اليوم",
@@ -1289,6 +1290,34 @@
       "removedRule": "قاعدة محذوفة",
       "saveError": "تعذّر حفظ القاعدة.",
       "arrow": "←"
+    },
+    "streaks": {
+      "title": "مضاعفات السلاسل",
+      "description": "لكل هدف سلسلة من الأيام المتتالية التي تحقّق فيها. عندما تبلغ السلسلة مستوى معيّنًا تُضاعَف نقاط تحقيق الهدف في ذلك اليوم. يُطبَّق أعلى مستوى تم بلوغه على كل الأهداف.",
+      "days": "السلسلة (أيام)",
+      "multiplier": "المضاعف (×)",
+      "add": "إضافة مستوى",
+      "remove": "حذف المستوى",
+      "save": "حفظ المضاعفات",
+      "saved": "تم حفظ مضاعفات السلاسل",
+      "saveError": "تعذّر حفظ مضاعفات السلاسل",
+      "none": "لا توجد مستويات: لن تُضاعَف نقاط الأهداف.",
+      "hint": "تنطبق على مكافآت «تحقيق الهدف» اليومية. تظهر النقاط الإضافية في سجل النقاط كمكافأة سلسلة. الأيام التي يكون فيها الهدف متوقفًا لا تقطع السلسلة.",
+      "error": {
+        "days": "عدد الأيام يجب أن يكون عددًا صحيحًا من 2 إلى 365.",
+        "multiplier": "المضاعف يجب أن يكون بين 1 و10.",
+        "duplicate": "كل مستوى يحتاج عدد أيام مختلفًا."
+      },
+      "bonusLabel": "مكافأة السلسلة · {{goal}}",
+      "historyDetail": "×{{multiplier}} لسلسلة {{days}} أيام",
+      "goal": {
+        "day": "هدف اليوم",
+        "telawa": "الختمة",
+        "scope": "قراءة المقرّر",
+        "homework": "قراءة الواجب",
+        "tafsir": "التفسير",
+        "tadabbor": "التدبّر"
+      }
     }
   },
   "notes": {
@@ -1607,6 +1636,28 @@
         "telawa": "{{count}} مكافأة هدف الختمة",
         "scope": "{{count}} مكافأة هدف المقرّر"
       }
+    },
+    "streak": {
+      "title_zero": "سلسلة {{count}} يوم",
+      "title_one": "سلسلة يوم واحد",
+      "title_two": "سلسلة يومين",
+      "title_few": "سلسلة {{count}} أيام",
+      "title_many": "سلسلة {{count}} يومًا",
+      "title_other": "سلسلة {{count}} يوم",
+      "activeTitle": "نقاط الهدف {{multiplier}} اليوم (+{{count}} مكافأة)",
+      "pendingTitle": "حقّقه اليوم لتحصل على نقاط الهدف {{multiplier}}",
+      "next_zero": "{{multiplier}} عند {{count}}",
+      "next_one": "{{multiplier}} عند {{count}}",
+      "next_two": "{{multiplier}} عند {{count}}",
+      "next_few": "{{multiplier}} عند {{count}}",
+      "next_many": "{{multiplier}} عند {{count}}",
+      "next_other": "{{multiplier}} عند {{count}}",
+      "nextTitle_zero": "نقاط الهدف {{multiplier}} عند سلسلة {{count}} يوم",
+      "nextTitle_one": "نقاط الهدف {{multiplier}} عند سلسلة يوم",
+      "nextTitle_two": "نقاط الهدف {{multiplier}} عند سلسلة يومين",
+      "nextTitle_few": "نقاط الهدف {{multiplier}} عند سلسلة {{count}} أيام",
+      "nextTitle_many": "نقاط الهدف {{multiplier}} عند سلسلة {{count}} يومًا",
+      "nextTitle_other": "نقاط الهدف {{multiplier}} عند سلسلة {{count}} يوم"
     }
   }
 }

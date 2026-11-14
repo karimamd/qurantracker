@@ -38,6 +38,7 @@ import {
   ayahMistakesTable,
   ayahNotesTable,
   tafsirReadsTable,
+  goalStreakDaysTable,
   homeworkSessionsTable,
   homeworkItemsTable,
   telawaKhatmahTable,
@@ -125,6 +126,11 @@ const SettingsImport = z.object({
   tadabborRewardsSeeded: z.boolean().optional(),
   rewardPrizeOrder: z.array(z.number().int().positive()).max(5000).optional(),
   rewardRuleOrder: z.array(z.number().int().positive()).max(5000).optional(),
+  // Optional for backward compatibility — older backups restore the default tiers.
+  goalStreakTiers: z.array(z.object({
+    minDays: z.number().int().min(2).max(365),
+    multiplier: z.number().min(1).max(10),
+  })).max(10).optional(),
   // Optional for backward compatibility — older backups omit this field
   // and restore with the schema default (true).
   duePagesSectionCollapsed: z.boolean().optional(),
@@ -143,10 +149,12 @@ const SettingsImport = z.object({
 });
 
 const RewardEventImport = z.object({
-  // Legacy metric keys, or "rule:<oldRuleId>" (remapped on import).
+  // Legacy metric keys, "rule:<oldRuleId>" (remapped on import), or a
+  // goal's "streakBonus:<goal>" (no id, restored as-is).
   metric: z.union([
     z.enum(["recitation", "statusUpgrade", "telawaRead", "telawaGoal"]),
     z.string().regex(/^rule:[\w-]+$/).max(64),
+    z.enum(["day", "telawa", "scope", "homework", "tafsir", "tadabbor"].map(g => `streakBonus:${g}`) as [string, ...string[]]),
   ]),
   label: z.string().max(200).nullable().optional(),
   points: z.number().int(),
@@ -310,12 +318,18 @@ const BackupSchema = z.object({
     readDay: z.iso.date(),
     readAt: ts,
   })).default([]),
+  // Optional for backward compatibility — older backups predate goal streaks.
+  goalStreakDays: z.array(z.object({
+    goal: z.enum(["day", "telawa", "scope", "homework", "tafsir", "tadabbor"]),
+    day: z.iso.date(),
+    status: z.enum(["met", "off"]),
+  })).default([]),
 });
 
 router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
   const userId = req.userId!;
 
-  const [settings, pageProgress, recitationLog, ayahMistakes, homeworkSessions, homeworkItems, telawaKhatmah, telawaLog, telawaScopeCycle, telawaScopeLog, rewardEvents, rewardPrizes, rewardRedemptions, rewardRules, ayahNotes, tafsirReads, rewardHistory] =
+  const [settings, pageProgress, recitationLog, ayahMistakes, homeworkSessions, homeworkItems, telawaKhatmah, telawaLog, telawaScopeCycle, telawaScopeLog, rewardEvents, rewardPrizes, rewardRedemptions, rewardRules, ayahNotes, tafsirReads, rewardHistory, goalStreakDays] =
     await Promise.all([
       getSettings(userId),
       db.select().from(pageProgressTable).where(eq(pageProgressTable.userId, userId)),
@@ -334,6 +348,7 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       db.select().from(ayahNotesTable).where(eq(ayahNotesTable.userId, userId)),
       db.select().from(tafsirReadsTable).where(eq(tafsirReadsTable.userId, userId)),
       db.select().from(rewardHistoryTable).where(eq(rewardHistoryTable.userId, userId)),
+      db.select().from(goalStreakDaysTable).where(eq(goalStreakDaysTable.userId, userId)),
     ]);
 
   const payload = {
@@ -361,6 +376,7 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       tadabborRewardsSeeded: settings.tadabborRewardsSeeded,
       rewardPrizeOrder: settings.rewardPrizeOrder,
       rewardRuleOrder: settings.rewardRuleOrder,
+      goalStreakTiers: settings.goalStreakTiers,
       duePagesSectionCollapsed: settings.duePagesSectionCollapsed,
       emailProgressRemindersEnabled: settings.emailProgressRemindersEnabled,
       pointsRecitation: settings.pointsRecitation,
@@ -477,6 +493,7 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       readDay: r.readDay,
       readAt: r.readAt,
     })),
+    goalStreakDays: goalStreakDays.map(({ goal, day, status }) => ({ goal, day, status })),
     ayahNotes: ayahNotes.map((r) => ({
       globalAyahNumber: r.globalAyahNumber,
       pageNumber: r.pageNumber,
@@ -537,6 +554,7 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
       await tx.delete(ayahMistakesTable).where(eq(ayahMistakesTable.userId, userId));
       await tx.delete(ayahNotesTable).where(eq(ayahNotesTable.userId, userId));
       await tx.delete(tafsirReadsTable).where(eq(tafsirReadsTable.userId, userId));
+      await tx.delete(goalStreakDaysTable).where(eq(goalStreakDaysTable.userId, userId));
       await tx.delete(recitationLogTable).where(eq(recitationLogTable.userId, userId));
       await tx.delete(pageProgressTable).where(eq(pageProgressTable.userId, userId));
       await tx.delete(settingsTable).where(eq(settingsTable.userId, userId));
@@ -596,6 +614,10 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
         await tx.insert(tafsirReadsTable).values(
           [...reads.values()].map(r => ({ ...r, userId, readAt: new Date(r.readAt) })),
         );
+      }
+      if (data.goalStreakDays.length) {
+        const days = new Map(data.goalStreakDays.map(r => [`${r.goal}:${r.day}`, r]));
+        await tx.insert(goalStreakDaysTable).values([...days.values()].map(r => ({ ...r, userId })));
       }
       if (data.ayahNotes.length) {
         // De-dup on the unique (user, ayah) key — a hand-edited file with
@@ -797,6 +819,7 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
         rewardRedemptions: data.rewardRedemptions.length,
         ayahNotes: data.ayahNotes.length,
         tafsirReads: data.tafsirReads.length,
+        goalStreakDays: data.goalStreakDays.length,
       };
     });
 

@@ -5,6 +5,7 @@ import { BookOpen, NotebookPen, CheckCircle2, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { GoalStreakBadge, useGoalStreaks } from "@/components/rewards/goal-streak";
 
 export function TafsirGoalWidget({ mode = "tafsir" }: { mode?: "tafsir" | "tadabbor" }) {
   const { t: translate, i18n } = useTranslation();
@@ -18,15 +19,19 @@ export function TafsirGoalWidget({ mode = "tafsir" }: { mode?: "tafsir" | "tadab
   });
   const { data, isLoading, isError, refetch } = mode === "tafsir" ? tafsir : tadabbor;
   const Icon = mode === "tafsir" ? BookOpen : NotebookPen;
+  const { data: streaks } = useGoalStreaks();
 
   return (
     <section className="border-t px-6 py-4 space-y-3" aria-labelledby={`${mode}-goal-title`} data-testid={`${mode}-goal-widget`}>
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 id={`${mode}-goal-title`} className="text-base font-semibold flex items-center gap-2">
-            <Icon className="w-5 h-5 text-primary" />
-            {t("actions.tafsir.title")}
-          </h3>
+          <div className="flex items-center gap-3">
+            <h3 id={`${mode}-goal-title`} className="text-base font-semibold flex items-center gap-2">
+              <Icon className="w-5 h-5 text-primary" />
+              {t("actions.tafsir.title")}
+            </h3>
+            <GoalStreakBadge goalKey={mode} streaks={streaks?.goals} />
+          </div>
           <Link href={`/settings?goal=${mode}`} className="inline-flex shrink-0 items-center gap-1 text-sm text-primary underline" data-testid={`${mode}-goal-settings`}>
             <Settings className="w-4 h-4" />{translate("actions.changeGoal")}
           </Link>

@@ -25,3 +25,4 @@
 - [Radix RTL & dialog scrolling](radix-rtl-and-onboarding-scroll.md) — Radix defaults to ltr (pass dir); ScrollArea in max-h dialogs never scrolls; dir=auto list quirk; CDP testing tips.
 - [Scope-setup baselines](scope-setup-baselines.md) — backdated isScopeSetup logs are never activity; filter them from streak/charts/feed; use id order for latest-write checks.
 - [Day goal rules](day-goal-rules.md) — combined day goal: per-track caps, surplus fills only the minimum gap; toast only on post-action flip; no auto-seeded bonus rule.
+- [Goal streaks & multipliers](goal-streaks.md) — today-only status rows, off days skip, bonus is its own ledger row; all goal flags come from one status computation.

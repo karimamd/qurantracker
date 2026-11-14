@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction, RequestHandler } from "express";
 import { randomUUID } from "node:crypto";
 import { getAuth, clerkClient } from "@clerk/express";
-import { db, pageProgressTable, recitationLogTable, homeworkSessionsTable, homeworkItemsTable, settingsTable, ayahMistakesTable, telawaLogTable, rewardEventsTable, rewardHistoryTable, rewardPrizesTable, rewardRedemptionsTable, rewardRulesTable, emailProgressReminderSendsTable, ayahNotesTable, tafsirReadsTable } from "@workspace/db";
+import { db, pageProgressTable, recitationLogTable, homeworkSessionsTable, homeworkItemsTable, settingsTable, ayahMistakesTable, telawaLogTable, rewardEventsTable, rewardHistoryTable, rewardPrizesTable, rewardRedemptionsTable, rewardRulesTable, emailProgressReminderSendsTable, ayahNotesTable, tafsirReadsTable, goalStreakDaysTable } from "@workspace/db";
 import { and, eq, exists, isNull, notExists, sql } from "drizzle-orm";
 
 declare global {
@@ -236,6 +236,14 @@ async function migrateGuestData(guestUserId: string, newUserId: string, log: Req
       ));
       await tx.update(tafsirReadsTable).set({ userId: newUserId })
         .where(eq(tafsirReadsTable.userId, guestUserId));
+      // goal_streak_days: unique(user, goal, day) — the account's day wins.
+      await tx.delete(goalStreakDaysTable).where(and(
+        eq(goalStreakDaysTable.userId, guestUserId),
+        exists(tx.select({ id: sql`1` }).from(sql`${goalStreakDaysTable} AS existing`)
+          .where(sql`existing.user_id = ${newUserId} AND existing.goal = ${goalStreakDaysTable.goal} AND existing.day = ${goalStreakDaysTable.day}`)),
+      ));
+      await tx.update(goalStreakDaysTable).set({ userId: newUserId })
+        .where(eq(goalStreakDaysTable.userId, guestUserId));
       const ayahNotes = await tx
         .update(ayahNotesTable)
         .set({ userId: newUserId })
@@ -332,6 +340,11 @@ async function maybeClaimOrphansForUser(userId: string, log: Request["log"]): Pr
       exists(db.select({ id: sql`1` }).from(sql`${tafsirReadsTable} AS existing`)
         .where(sql`existing.user_id = ${userId} AND existing.global_ayah_number = ${tafsirReadsTable.globalAyahNumber} AND existing.read_day = ${tafsirReadsTable.readDay}`)),
     ));
+    await db.delete(goalStreakDaysTable).where(and(
+      isNull(goalStreakDaysTable.userId),
+      exists(db.select({ id: sql`1` }).from(sql`${goalStreakDaysTable} AS existing`)
+        .where(sql`existing.user_id = ${userId} AND existing.goal = ${goalStreakDaysTable.goal} AND existing.day = ${goalStreakDaysTable.day}`)),
+    ));
     const results = await Promise.all([
       db.update(pageProgressTable).set({ userId }).where(isNull(pageProgressTable.userId)),
       db.update(recitationLogTable).set({ userId }).where(isNull(recitationLogTable.userId)),
@@ -348,6 +361,7 @@ async function maybeClaimOrphansForUser(userId: string, log: Request["log"]): Pr
       db.update(emailProgressReminderSendsTable).set({ userId }).where(isNull(emailProgressReminderSendsTable.userId)),
       db.update(ayahNotesTable).set({ userId }).where(isNull(ayahNotesTable.userId)),
       db.update(tafsirReadsTable).set({ userId }).where(isNull(tafsirReadsTable.userId)),
+      db.update(goalStreakDaysTable).set({ userId }).where(isNull(goalStreakDaysTable.userId)),
     ]);
     log?.info(
       {

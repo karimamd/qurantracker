@@ -5,6 +5,7 @@
  * Quran Memorization Tracker API
  * OpenAPI spec version: 0.1.0
  */
+import type { GoalStreakTier } from "./goalStreakTier";
 import type { SettingsBottomNavKeysItem } from "./settingsBottomNavKeysItem";
 import type { SettingsLanguage } from "./settingsLanguage";
 
@@ -77,6 +78,11 @@ export interface Settings {
   rewardPrizeOrder: number[];
   /** @maxItems 5000 */
   rewardRuleOrder: number[];
+  /**
+   * Streak multipliers for daily goal-reached reward points. When a goal's streak (consecutive met days including today) reaches minDays, its goal points are multiplied; the highest reached tier applies. Default 3 days ×1.5, 7 days ×2.
+   * @maxItems 10
+   */
+  goalStreakTiers: GoalStreakTier[];
   /** When true (default), surah groups in the "Pages Requiring Attention" dashboard section start collapsed. When false, they start expanded (legacy behavior). */
   duePagesSectionCollapsed: boolean;
   /** When true (default), opening the Reader from the Dashboard due-pages section or from the Homework screen automatically enters hide/practice mode. */

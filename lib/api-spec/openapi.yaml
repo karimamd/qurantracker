@@ -990,6 +990,23 @@ paths:
               schema:
                 $ref: "#/components/schemas/DayGoal"
 
+  /progress/goal-streaks:
+    get:
+      operationId: getGoalStreaks
+      tags: [progress]
+      summary: Consecutive-day streak and streak multiplier for every daily goal
+      description: |
+        Syncs today's reward rules first (which records today's goal status
+        and writes streak bonus points), then returns each goal's streak,
+        the multiplier that applies today, and the next tier.
+      responses:
+        "200":
+          description: Goal streaks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalStreaks"
+
   /rewards/summary:
     get:
       operationId: getRewardsSummary
@@ -1409,6 +1426,12 @@ components:
           items:
             type: integer
             minimum: 1
+        goalStreakTiers:
+          type: array
+          maxItems: 10
+          description: Streak multipliers for daily goal-reached reward points. When a goal's streak (consecutive met days including today) reaches minDays, its goal points are multiplied; the highest reached tier applies. Default 3 days ×1.5, 7 days ×2.
+          items:
+            $ref: "#/components/schemas/GoalStreakTier"
         duePagesSectionCollapsed:
           type: boolean
           description: When true (default), surah groups in the "Pages Requiring Attention" dashboard section start collapsed. When false, they start expanded (legacy behavior).
@@ -1452,6 +1475,7 @@ components:
         - tadabborDailyGoal
         - rewardPrizeOrder
         - rewardRuleOrder
+        - goalStreakTiers
         - duePagesSectionCollapsed
         - hideReaderOnJump
         - emailProgressRemindersEnabled
@@ -1536,6 +1560,12 @@ components:
           items:
             type: integer
             minimum: 1
+        goalStreakTiers:
+          type: array
+          maxItems: 10
+          description: Streak multipliers for daily goal-reached reward points. When a goal's streak (consecutive met days including today) reaches minDays, its goal points are multiplied; the highest reached tier applies. Default 3 days ×1.5, 7 days ×2.
+          items:
+            $ref: "#/components/schemas/GoalStreakTier"
         duePagesSectionCollapsed:
           type: boolean
         hideReaderOnJump:
@@ -1633,6 +1663,7 @@ components:
         - tafsirGoalReached
         - tadabborNotesToday
         - tadabborGoalReached
+        - homeworkGoalReached
 
     TafsirToday:
       type: object
@@ -3033,6 +3064,58 @@ components:
         - totalAyahs
         - correctAyahs
         - firstIncorrectAyahNumber
+
+    GoalStreakTier:
+      type: object
+      required: [minDays, multiplier]
+      properties:
+        minDays:
+          type: integer
+          minimum: 2
+          maximum: 365
+        multiplier:
+          type: number
+          minimum: 1
+          maximum: 10
+
+    GoalStreak:
+      type: object
+      required: [key, status, streak, multiplier, nextTierDays, nextTierMultiplier, bonusToday]
+      properties:
+        key:
+          type: string
+          enum: [day, telawa, scope, homework, tafsir, tadabbor]
+        status:
+          type: string
+          enum: [met, unmet, off]
+          description: Today's status; off means the goal's target is 0.
+        streak:
+          type: integer
+          description: Consecutive met days, including today when met (otherwise through yesterday). Off days are skipped.
+        multiplier:
+          type: number
+          description: Multiplier for today's goal points — earned when met, or what meeting it today would earn.
+        nextTierDays:
+          type: ["integer", "null"]
+          description: Streak length of the next higher tier, or null when the top tier is reached.
+        nextTierMultiplier:
+          type: ["number", "null"]
+        bonusToday:
+          type: integer
+          description: Streak bonus points earned today for this goal.
+
+    GoalStreaks:
+      type: object
+      required: [tiers, goals]
+      properties:
+        tiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoalStreakTier"
+        goals:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoalStreak"
 
     DayGoalTrack:
       type: object

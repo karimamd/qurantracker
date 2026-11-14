@@ -41,6 +41,7 @@ import { db, pageProgressTable, recitationLogTable, homeworkItemsTable, homework
 import { eq, and, inArray, desc, sql, gte } from "drizzle-orm";
 import {
   GetDayGoalResponse,
+  GetGoalStreaksResponse,
   GetProgressOverviewResponse,
   ListJuzProgressResponse,
   GetJuzDetailParams,
@@ -100,7 +101,8 @@ import {
 } from "../lib/quran-data";
 import { enrichPageProgress, getSettings, calculateDueDate, ensurePageExists, getDefaultPageName, aggregateQuality } from "../lib/progress-helpers";
 import { maybeAutoAssignPageRecitation } from "../lib/auto-assign-page";
-import { syncRewardRules, ruleMetricKey } from "../lib/rewards";
+import { syncRewardRules, ruleMetricKey, evaluateRewardRules } from "../lib/rewards";
+import { GOAL_KEYS, GOAL_METRIC, nextTierFor, streakBonusMetric } from "../lib/goal-streaks-core";
 import { computeDayGoal } from "../lib/day-goal";
 import { requireAuth } from "../middlewares/requireAuth";
 
@@ -129,20 +131,45 @@ router.get("/progress/day-goal", async (req, res): Promise<void> => {
       .from(rewardRulesTable)
       .where(and(
         eq(rewardRulesTable.userId, userId),
-        inArray(rewardRulesTable.metric, ["dayGoalReached", "telawaGoalReached", "scopeGoalReached"]),
+        inArray(rewardRulesTable.metric, ["dayGoalReached", "telawaGoalReached", "scopeGoalReached", "homeworkGoalReached"]),
       )),
   ]);
   // Event metric (rule:<id>, or the pre-rules legacy "telawaGoal") → goal metric.
   const goalMetricByEvent = new Map<string, string>(bonusRules.map(r => [ruleMetricKey(r.id), r.metric]));
   goalMetricByEvent.set("telawaGoal", "telawaGoalReached");
+  // Streak bonuses multiply a goal's points, so they count as that goal's bonus.
+  for (const goal of GOAL_KEYS) goalMetricByEvent.set(streakBonusMetric(goal), GOAL_METRIC[goal]);
   const bonusFor = (metric: string) =>
     events.filter(e => goalMetricByEvent.get(e.metric) === metric).reduce((sum, e) => sum + e.points, 0);
   const todayPoints = events.reduce((sum, e) => sum + e.points, 0);
   const bonusPoints = bonusFor("dayGoalReached");
-  const trackMetric: Record<string, string | null> = { telawa: "telawaGoalReached", scope: "scopeGoalReached", homework: null };
-  const tracks = goal.tracks.map(t => ({ ...t, bonusPoints: trackMetric[t.key] ? bonusFor(trackMetric[t.key]!) : 0 }));
+  const tracks = goal.tracks.map(t => ({ ...t, bonusPoints: bonusFor(GOAL_METRIC[t.key]) }));
 
   res.json(GetDayGoalResponse.parse({ ...goal, tracks, todayPoints, bonusPoints }));
+});
+
+/**
+ * Streak per daily goal plus the multiplier tier that applies today. Syncs
+ * rewards first, which records today's goal status and the streak bonuses.
+ */
+router.get("/progress/goal-streaks", async (req, res): Promise<void> => {
+  const { tiers, goals } = await evaluateRewardRules(req.userId!);
+  res.json(GetGoalStreaksResponse.parse({
+    tiers,
+    goals: GOAL_KEYS.map(key => {
+      const g = goals[key];
+      const next = nextTierFor(tiers, g.status === "met" ? g.streak : g.streak + 1);
+      return {
+        key,
+        status: g.status,
+        streak: g.streak,
+        multiplier: g.multiplier,
+        nextTierDays: next?.minDays ?? null,
+        nextTierMultiplier: next?.multiplier ?? null,
+        bonusToday: g.bonus,
+      };
+    }),
+  }));
 });
 
 router.get("/progress/overview", async (req, res): Promise<void> => {

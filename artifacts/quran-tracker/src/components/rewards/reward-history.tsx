@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBreakdownLabel } from "./reward-rules";
+import { parseStreakBonusLabel } from "./goal-streak";
 
 export function RewardHistorySection() {
   const { t, i18n } = useTranslation();
@@ -48,10 +49,17 @@ export function RewardHistorySection() {
             <div key={item.id} className="flex items-start justify-between gap-3 py-3" data-testid={`reward-history-${item.id}`}>
               <div className="min-w-0">
                 <p className="text-sm font-medium break-words">
-                  {item.label || (item.rewardMetric
-                    ? t(`rewards.metricKey.${item.rewardMetric}`, { defaultValue: breakdownLabel(item.metric) })
-                    : breakdownLabel(item.metric))}
+                  {item.metric.startsWith("streakBonus:")
+                    ? breakdownLabel(item.metric)
+                    : item.label || (item.rewardMetric
+                      ? t(`rewards.metricKey.${item.rewardMetric}`, { defaultValue: breakdownLabel(item.metric) })
+                      : breakdownLabel(item.metric))}
                 </p>
+                {item.metric.startsWith("streakBonus:") && parseStreakBonusLabel(item.label) && (
+                  <p className="text-xs text-amber-700 dark:text-amber-400" data-testid={`reward-history-${item.id}-streak`}>
+                    {t("rewards.streaks.historyDetail", parseStreakBonusLabel(item.label)!)}
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">{t(`rewards.history.${item.kind}`)}</p>
                 <time dateTime={item.occurredAt} className="text-xs text-muted-foreground">
                   {new Date(item.occurredAt).toLocaleString(locale, {

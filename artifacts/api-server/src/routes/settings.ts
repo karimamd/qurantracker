@@ -17,6 +17,7 @@ import { eq } from "drizzle-orm";
 import { UpdateSettingsBody, GetSettingsResponse, UpdateSettingsResponse } from "@workspace/api-zod";
 import { getSettings } from "../lib/progress-helpers";
 import { syncRewardRules } from "../lib/rewards";
+import { normaliseTiers } from "../lib/goal-streaks-core";
 import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
@@ -38,6 +39,14 @@ router.patch("/settings", requireAuth, async (req, res): Promise<void> => {
       res.status(400).json({ error: `${key} must contain distinct whole-number IDs` });
       return;
     }
+  }
+  if (parsed.data.goalStreakTiers !== undefined) {
+    const tiers = parsed.data.goalStreakTiers;
+    if (tiers.some(t => !Number.isInteger(t.minDays)) || new Set(tiers.map(t => t.minDays)).size !== tiers.length) {
+      res.status(400).json({ error: "goalStreakTiers need distinct whole-number day counts" });
+      return;
+    }
+    parsed.data.goalStreakTiers = normaliseTiers(tiers);
   }
   if (parsed.data.tafsirDailyGoal !== undefined && !Number.isInteger(parsed.data.tafsirDailyGoal)) {
     res.status(400).json({ error: "tafsirDailyGoal must be a whole number" });

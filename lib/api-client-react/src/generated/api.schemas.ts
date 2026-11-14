@@ -55,6 +55,19 @@ export const SettingsBottomNavKeysItem = {
   rewards: 'rewards',
 } as const;
 
+export interface GoalStreakTier {
+  /**
+   * @minimum 2
+   * @maximum 365
+   */
+  minDays: number;
+  /**
+   * @minimum 1
+   * @maximum 10
+   */
+  multiplier: number;
+}
+
 export interface Settings {
   id: number;
   excellentDays: number;
@@ -124,6 +137,11 @@ export interface Settings {
   rewardPrizeOrder: number[];
   /** @maxItems 5000 */
   rewardRuleOrder: number[];
+  /**
+   * Streak multipliers for daily goal-reached reward points. When a goal's streak (consecutive met days including today) reaches minDays, its goal points are multiplied; the highest reached tier applies. Default 3 days ×1.5, 7 days ×2.
+   * @maxItems 10
+   */
+  goalStreakTiers: GoalStreakTier[];
   /** When true (default), surah groups in the "Pages Requiring Attention" dashboard section start collapsed. When false, they start expanded (legacy behavior). */
   duePagesSectionCollapsed: boolean;
   /** When true (default), opening the Reader from the Dashboard due-pages section or from the Homework screen automatically enters hide/practice mode. */
@@ -234,6 +252,11 @@ export interface UpdateSettingsBody {
   rewardPrizeOrder?: number[];
   /** @maxItems 5000 */
   rewardRuleOrder?: number[];
+  /**
+   * Streak multipliers for daily goal-reached reward points. When a goal's streak (consecutive met days including today) reaches minDays, its goal points are multiplied; the highest reached tier applies. Default 3 days ×1.5, 7 days ×2.
+   * @maxItems 10
+   */
+  goalStreakTiers?: GoalStreakTier[];
   duePagesSectionCollapsed?: boolean;
   hideReaderOnJump?: boolean;
   emailProgressRemindersEnabled?: boolean;
@@ -311,6 +334,7 @@ export const RewardMetricKey = {
   tafsirGoalReached: 'tafsirGoalReached',
   tadabborNotesToday: 'tadabborNotesToday',
   tadabborGoalReached: 'tadabborGoalReached',
+  homeworkGoalReached: 'homeworkGoalReached',
 } as const;
 
 export interface TafsirToday {
@@ -1301,6 +1325,54 @@ export type TelawaHomeworkAyahCorrectness = {
   /** Global ayah number of the first ayah that is not correct, or null if all are correct. */
   firstIncorrectAyahNumber: number | null;
 } | null
+
+export type GoalStreakKey = typeof GoalStreakKey[keyof typeof GoalStreakKey];
+
+
+export const GoalStreakKey = {
+  day: 'day',
+  telawa: 'telawa',
+  scope: 'scope',
+  homework: 'homework',
+  tafsir: 'tafsir',
+  tadabbor: 'tadabbor',
+} as const;
+
+/**
+ * Today's status; off means the goal's target is 0.
+ */
+export type GoalStreakStatus = typeof GoalStreakStatus[keyof typeof GoalStreakStatus];
+
+
+export const GoalStreakStatus = {
+  met: 'met',
+  unmet: 'unmet',
+  off: 'off',
+} as const;
+
+export interface GoalStreak {
+  key: GoalStreakKey;
+  /** Today's status; off means the goal's target is 0. */
+  status: GoalStreakStatus;
+  /** Consecutive met days, including today when met (otherwise through yesterday). Off days are skipped. */
+  streak: number;
+  /** Multiplier for today's goal points — earned when met, or what meeting it today would earn. */
+  multiplier: number;
+  /**
+   * Streak length of the next higher tier, or null when the top tier is reached.
+   * @nullable
+   */
+  nextTierDays: number | null;
+  /** @nullable */
+  nextTierMultiplier: number | null;
+  /** Streak bonus points earned today for this goal. */
+  bonusToday: number;
+}
+
+export interface GoalStreaks {
+  tiers: GoalStreakTier[];
+  goals: GoalStreak[];
+}
 
 export type DayGoalTrackKey = typeof DayGoalTrackKey[keyof typeof DayGoalTrackKey];
 

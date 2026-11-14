@@ -31,6 +31,7 @@ import type {
   GetMistakesParams,
   GetProgressChartParams,
   GetRecentActivityParams,
+  GoalStreaks,
   HealthStatus,
   HomeworkAyahList,
   HomeworkItem,
@@ -4255,6 +4256,85 @@ export function useGetDayGoal<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetDayGoalQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Syncs today's reward rules first (which records today's goal status
+and writes streak bonus points), then returns each goal's streak,
+the multiplier that applies today, and the next tier.
+
+ * @summary Consecutive-day streak and streak multiplier for every daily goal
+ */
+export const getGetGoalStreaksUrl = () => {
+  return `/api/progress/goal-streaks`;
+};
+
+export const getGoalStreaks = async (
+  options?: RequestInit,
+): Promise<GoalStreaks> => {
+  return customFetch<GoalStreaks>(getGetGoalStreaksUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetGoalStreaksQueryKey = () => {
+  return [`/api/progress/goal-streaks`] as const;
+};
+
+export const getGetGoalStreaksQueryOptions = <
+  TData = Awaited<ReturnType<typeof getGoalStreaks>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getGoalStreaks>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetGoalStreaksQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getGoalStreaks>>> = ({
+    signal,
+  }) => getGoalStreaks({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getGoalStreaks>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetGoalStreaksQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getGoalStreaks>>
+>;
+export type GetGoalStreaksQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Consecutive-day streak and streak multiplier for every daily goal
+ */
+
+export function useGetGoalStreaks<
+  TData = Awaited<ReturnType<typeof getGoalStreaks>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getGoalStreaks>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetGoalStreaksQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

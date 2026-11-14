@@ -17,6 +17,7 @@ import { BookOpen, CheckCircle2, Target, Trophy, Settings as SettingsIcon } from
 import { readerUrl } from "@/lib/reader-url";
 import { cn } from "@/lib/utils";
 import { TafsirGoalWidget } from "@/components/tafsir-goal-widget";
+import { GoalStreakBadge, useGoalStreaks } from "@/components/rewards/goal-streak";
 
 type PartKey = "telawa" | "scope" | "homework" | "extra";
 
@@ -89,6 +90,7 @@ function DayGoalWidget() {
     query: { queryKey: getGetDayGoalQueryKey(), staleTime: 0, refetchOnMount: "always" },
   });
   const { data: settings } = useGetSettings();
+  const { data: streaks } = useGoalStreaks();
   const hideOnJump = settings?.hideReaderOnJump !== false;
 
   if (isLoading) return <Skeleton className="h-64 rounded-xl" />;
@@ -120,10 +122,13 @@ function DayGoalWidget() {
     <>
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle className="text-sm font-semibold text-primary uppercase tracking-wide flex items-center gap-1.5">
-          <Target className="w-4 h-4" />
-          {t("actions.dayGoal.title")}
-        </CardTitle>
+        <div className="flex items-center gap-3">
+          <CardTitle className="text-sm font-semibold text-primary uppercase tracking-wide flex items-center gap-1.5">
+            <Target className="w-4 h-4" />
+            {t("actions.dayGoal.title")}
+          </CardTitle>
+          <GoalStreakBadge goalKey="day" streaks={streaks?.goals} />
+        </div>
         <Link href="/settings?goal=minimum" className="inline-flex items-center gap-1 text-sm text-primary underline" data-testid="day-goal-settings">
           <SettingsIcon className="w-4 h-4" />{t("actions.changeGoals")}
         </Link>
@@ -180,6 +185,7 @@ function DayGoalWidget() {
                     {t("actions.changeGoal")}
                   </Link>
                 </div>
+                {p.key !== "extra" && <GoalStreakBadge goalKey={p.key} streaks={streaks?.goals} className="w-12" />}
                 <span className="tabular-nums text-muted-foreground">
                   {t("actions.dayGoal.trackProgress", { done: p.counted, target: p.target })}
                 </span>

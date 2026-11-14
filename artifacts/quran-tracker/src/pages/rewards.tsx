@@ -53,6 +53,7 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Toolti
 import { Trophy, Gift, Star, Plus, Pencil, Trash2, Settings2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { RewardHistorySection } from "@/components/rewards/reward-history";
+import { StreakMultipliersSection } from "@/components/rewards/streak-multipliers";
 
 function BalanceSection() {
   const { t } = useTranslation();
@@ -412,6 +413,7 @@ export default function RewardsPage() {
       <BalanceSection />
       <PrizesSection />
       <RewardRulesSection />
+      <StreakMultipliersSection />
       <SummarySection />
       <RewardHistorySection />
     </div>

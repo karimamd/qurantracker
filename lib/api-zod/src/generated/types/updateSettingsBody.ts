@@ -5,6 +5,7 @@
  * Quran Memorization Tracker API
  * OpenAPI spec version: 0.1.0
  */
+import type { GoalStreakTier } from "./goalStreakTier";
 import type { UpdateSettingsBodyBottomNavKeysItem } from "./updateSettingsBodyBottomNavKeysItem";
 import type { UpdateSettingsBodyLanguage } from "./updateSettingsBodyLanguage";
 
@@ -73,6 +74,11 @@ export interface UpdateSettingsBody {
   rewardPrizeOrder?: number[];
   /** @maxItems 5000 */
   rewardRuleOrder?: number[];
+  /**
+   * Streak multipliers for daily goal-reached reward points. When a goal's streak (consecutive met days including today) reaches minDays, its goal points are multiplied; the highest reached tier applies. Default 3 days ×1.5, 7 days ×2.
+   * @maxItems 10
+   */
+  goalStreakTiers?: GoalStreakTier[];
   duePagesSectionCollapsed?: boolean;
   hideReaderOnJump?: boolean;
   emailProgressRemindersEnabled?: boolean;

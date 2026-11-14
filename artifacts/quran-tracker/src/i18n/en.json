@@ -1122,7 +1122,8 @@
       "goodPlusPages": "Good or better pages",
       "streakDays": "Recitation streak (days)",
       "dayGoalPagesToday": "Day goal pages done today",
-      "dayGoalReached": "Day goal reached"
+      "dayGoalReached": "Day goal reached",
+      "homeworkGoalReached": "Daily homework reading goal reached"
     },
     "metricUnit": {
       "tafsirAyahsToday": "different ayah tafseer read today",
@@ -1185,6 +1186,34 @@
       "removedRule": "Removed rule",
       "saveError": "Couldn't save the rule.",
       "arrow": "→"
+    },
+    "streaks": {
+      "title": "Streak multipliers",
+      "description": "Each goal keeps a streak of consecutive days it was met. When a streak reaches a tier, that day's goal-reached points are multiplied. The highest tier reached applies to every goal.",
+      "days": "Streak (days)",
+      "multiplier": "Multiplier (×)",
+      "add": "Add tier",
+      "remove": "Remove tier",
+      "save": "Save multipliers",
+      "saved": "Streak multipliers saved",
+      "saveError": "Could not save the streak multipliers",
+      "none": "No tiers: goal points are never multiplied.",
+      "hint": "Applies to daily \"goal reached\" rewards. The extra points appear in the points log as a streak bonus. Days when a goal is switched off don't break its streak.",
+      "error": {
+        "days": "Days must be a whole number from 2 to 365.",
+        "multiplier": "Multipliers must be between 1 and 10.",
+        "duplicate": "Each tier needs a different number of days."
+      },
+      "bonusLabel": "Streak bonus · {{goal}}",
+      "historyDetail": "×{{multiplier}} for a {{days}}-day streak",
+      "goal": {
+        "day": "Day goal",
+        "telawa": "Khatmah",
+        "scope": "In-scope reading",
+        "homework": "Homework reading",
+        "tafsir": "Tafseer",
+        "tadabbor": "Tadabbor"
+      }
     }
   },
   "notes": {
@@ -1431,6 +1460,16 @@
         "telawa": "{{count}} Khatmah goal bonus",
         "scope": "{{count}} in-scope goal bonus"
       }
+    },
+    "streak": {
+      "title_one": "{{count}}-day streak",
+      "title_other": "{{count}}-day streak",
+      "activeTitle": "{{multiplier}} goal points today (+{{count}} bonus)",
+      "pendingTitle": "Meet it today for {{multiplier}} goal points",
+      "next_one": "{{multiplier}} at {{count}}",
+      "next_other": "{{multiplier}} at {{count}}",
+      "nextTitle_one": "{{multiplier}} goal points at a {{count}}-day streak",
+      "nextTitle_other": "{{multiplier}} goal points at a {{count}}-day streak"
     }
   }
 }

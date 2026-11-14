@@ -41,13 +41,25 @@ import {
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { logger } from "./logger";
 import { enrichPageProgress, getSettings } from "./progress-helpers";
-import { getTelawaTodaySnapshot } from "../routes/telawa";
 import { getScopeTodaySnapshot } from "../routes/telawa-scope";
 import { countRecitationActivity } from "./recitation-activity";
-import { computeDayGoal } from "./day-goal";
 import { getTafsirProgress } from "./tafsir-progress";
 import { getTadabborProgress } from "./tadabbor-progress";
 import { reconcileRewardHistory, REWARDS_LOCK_NAMESPACE } from "./reward-history";
+import { computeGoalStatuses, loadGoalHistory, recordGoalStatuses, type GoalStatuses } from "./goal-streaks";
+import {
+  GOAL_KEYS,
+  GOAL_METRIC,
+  computeStreak as computeGoalStreak,
+  multiplierFor,
+  normaliseTiers,
+  streakBonusLabel,
+  streakBonusMetric,
+  streakBonusPoints,
+  type GoalKey,
+  type GoalStatus,
+  type StreakTier,
+} from "./goal-streaks-core";
 
 export const QUALITY_RANK: Record<string, number> = {
   relearn: 0,
@@ -79,22 +91,25 @@ export type RewardMetricKey =
   | "goodPlusPages"
   | "streakDays"
   | "dayGoalPagesToday"
-  | "dayGoalReached";
+  | "dayGoalReached"
+  | "homeworkGoalReached";
 
-type MetricSource = "telawa" | "scope" | "recitation" | "pages" | "streak" | "dayGoal" | "tafsir" | "tadabbor";
+// "goals" = every daily goal-reached flag, computed together (and recorded
+// for streaks) by computeGoalStatuses.
+type MetricSource = "telawa" | "scope" | "recitation" | "pages" | "streak" | "goals" | "tafsir" | "tadabbor";
 
 export const METRIC_DEFS: Record<
   RewardMetricKey,
   { scope: "daily" | "overall"; valueType: "count" | "percent" | "boolean"; source: MetricSource }
 > = {
   tadabborNotesToday: { scope: "daily", valueType: "count", source: "tadabbor" },
-  tadabborGoalReached: { scope: "daily", valueType: "boolean", source: "tadabbor" },
+  tadabborGoalReached: { scope: "daily", valueType: "boolean", source: "goals" },
   tafsirAyahsToday: { scope: "daily", valueType: "count", source: "tafsir" },
-  tafsirGoalReached: { scope: "daily", valueType: "boolean", source: "tafsir" },
+  tafsirGoalReached: { scope: "daily", valueType: "boolean", source: "goals" },
   telawaPagesToday: { scope: "daily", valueType: "count", source: "telawa" },
-  telawaGoalReached: { scope: "daily", valueType: "boolean", source: "telawa" },
+  telawaGoalReached: { scope: "daily", valueType: "boolean", source: "goals" },
   scopePagesToday: { scope: "daily", valueType: "count", source: "scope" },
-  scopeGoalReached: { scope: "daily", valueType: "boolean", source: "scope" },
+  scopeGoalReached: { scope: "daily", valueType: "boolean", source: "goals" },
   recitedPagesToday: { scope: "daily", valueType: "count", source: "recitation" },
   recitedGoodPlusToday: { scope: "daily", valueType: "count", source: "recitation" },
   recitedExcellentToday: { scope: "daily", valueType: "count", source: "recitation" },
@@ -106,8 +121,9 @@ export const METRIC_DEFS: Record<
   excellentPages: { scope: "overall", valueType: "count", source: "pages" },
   goodPlusPages: { scope: "overall", valueType: "count", source: "pages" },
   streakDays: { scope: "overall", valueType: "count", source: "streak" },
-  dayGoalPagesToday: { scope: "daily", valueType: "count", source: "dayGoal" },
-  dayGoalReached: { scope: "daily", valueType: "boolean", source: "dayGoal" },
+  dayGoalPagesToday: { scope: "daily", valueType: "count", source: "goals" },
+  dayGoalReached: { scope: "daily", valueType: "boolean", source: "goals" },
+  homeworkGoalReached: { scope: "daily", valueType: "boolean", source: "goals" },
 };
 
 export const METRIC_KEYS = Object.keys(METRIC_DEFS) as RewardMetricKey[];
@@ -142,16 +158,12 @@ export function ruleMetricKey(ruleId: number): string {
 // ---------------------------------------------------------------------------
 
 async function computeTelawa(userId: string) {
-  const [t, [activity]] = await Promise.all([
-    getTelawaTodaySnapshot(userId),
-    db.select({ count: sql<number>`count(*)::int` }).from(telawaLogTable)
-      .where(and(eq(telawaLogTable.userId, userId), gte(telawaLogTable.readAt, startOfLocalDay()))),
-  ]);
+  const [activity] = await db.select({ count: sql<number>`count(*)::int` }).from(telawaLogTable)
+    .where(and(eq(telawaLogTable.userId, userId), gte(telawaLogTable.readAt, startOfLocalDay())));
   return {
     // Activity rewards include arbitrary reading. The Khatmah goal uses
     // only accepted, in-order coverage, independently of activity volume.
     telawaPagesToday: Number(activity.count),
-    telawaGoalReached: t.pagesPerDay > 0 && t.readToday >= t.pagesPerDay ? 1 : 0,
   };
 }
 
@@ -159,7 +171,6 @@ async function computeScope(userId: string) {
   const s = await getScopeTodaySnapshot(userId);
   return {
     scopePagesToday: s.readToday,
-    scopeGoalReached: s.pagesPerDay > 0 && s.readToday >= s.pagesPerDay ? 1 : 0,
   };
 }
 
@@ -264,26 +275,28 @@ async function computeStreak(userId: string) {
   return { streakDays: streak };
 }
 
-async function computeDayGoalMetrics(userId: string) {
-  const g = await computeDayGoal(userId);
-  return { dayGoalPagesToday: g.progress, dayGoalReached: g.reached ? 1 : 0 };
+/** Goal-reached flags from one status computation (shared with streaks). */
+export function goalMetrics(g: GoalStatuses): Partial<Record<RewardMetricKey, number>> {
+  const out: Partial<Record<RewardMetricKey, number>> = { dayGoalPagesToday: g.dayGoalPagesToday };
+  for (const goal of GOAL_KEYS) out[GOAL_METRIC[goal] as RewardMetricKey] = g.statuses[goal] === "met" ? 1 : 0;
+  return out;
 }
 
 const SOURCE_FNS: Record<MetricSource, (userId: string) => Promise<Partial<Record<RewardMetricKey, number>>>> = {
   tadabbor: async (userId) => {
     const progress = await getTadabborProgress(userId);
-    return { tadabborNotesToday: progress.todayCount, tadabborGoalReached: progress.goalReached ? 1 : 0 };
+    return { tadabborNotesToday: progress.todayCount };
   },
   tafsir: async (userId) => {
     const progress = await getTafsirProgress(userId);
-    return { tafsirAyahsToday: progress.todayCount, tafsirGoalReached: progress.goalReached ? 1 : 0 };
+    return { tafsirAyahsToday: progress.todayCount };
   },
   telawa: computeTelawa,
   scope: computeScope,
   recitation: computeRecitation,
   pages: computePages,
   streak: computeStreak,
-  dayGoal: computeDayGoalMetrics,
+  goals: async (userId) => goalMetrics(await computeGoalStatuses(userId)),
 };
 
 /** Compute the requested metrics (only the sources they need). */
@@ -391,18 +404,41 @@ export async function ensureRulesSeeded(userId: string): Promise<void> {
   });
 }
 
+export interface GoalStreakState {
+  status: GoalStatus;
+  /** Consecutive met days, including today only when met. */
+  streak: number;
+  /** Today's multiplier: applied when met, otherwise what meeting it today earns. */
+  multiplier: number;
+  bonus: number;
+}
+
 /**
  * Evaluate all enabled rules for today and write the ledger. Returns the
  * computed metric values (all metrics when `allMetrics`, otherwise only
  * those referenced by rules) so callers can render progress without a
  * second computation.
+ *
+ * Also records today's status of every daily goal (for streaks) and writes
+ * each goal's streak bonus: when a goal is met with a streak that reaches a
+ * configured tier, its enabled daily goal-reached rules' points are
+ * multiplied. The extra points are a separate ledger row
+ * ("streakBonus:<goal>", "d:<day>") so they show up in the points log, and
+ * — like any daily rule — they are recomputed all day and removed on undo.
  */
 export async function evaluateRewardRules(
   userId: string,
   opts: { allMetrics?: boolean } = {},
-): Promise<{ rules: RewardRule[]; metrics: Record<RewardMetricKey, number> }> {
+): Promise<{
+  rules: RewardRule[];
+  metrics: Record<RewardMetricKey, number>;
+  tiers: StreakTier[];
+  goals: Record<GoalKey, GoalStreakState>;
+}> {
   await ensureRulesSeeded(userId);
   await ensureTadabborRulesSeeded(userId);
+  const settings = await getSettings(userId);
+  const tiers = normaliseTiers(settings.goalStreakTiers);
   return db.transaction(async tx => {
     await tx.execute(sql`select pg_advisory_xact_lock(${REWARDS_LOCK_NAMESPACE}::int, hashtext(${userId})::int)`);
     await reconcileRewardHistory(tx, userId, true);
@@ -412,13 +448,16 @@ export async function evaluateRewardRules(
       .where(eq(rewardRulesTable.userId, userId))
       .orderBy(rewardRulesTable.id);
     const enabled = rules.filter(r => r.enabled && isMetricKey(r.metric));
-    const keys = opts.allMetrics
-      ? METRIC_KEYS
-      : [...new Set(enabled.map(r => r.metric as RewardMetricKey))];
-    const metrics = await computeMetrics(userId, keys);
+    // Goal statuses are always computed: streaks are tracked for every goal,
+    // whether or not a rule rewards it.
+    const keys = (opts.allMetrics ? METRIC_KEYS : [...new Set(enabled.map(r => r.metric as RewardMetricKey))])
+      .filter(k => METRIC_DEFS[k].source !== "goals");
+    const [goalStatuses, computed] = await Promise.all([computeGoalStatuses(userId), computeMetrics(userId, keys)]);
+    const metrics = { ...computed, ...goalMetrics(goalStatuses) } as Record<RewardMetricKey, number>;
 
     const now = new Date();
-    const dayRef = `d:${localDayKey(now)}`;
+    const today = localDayKey(now);
+    const dayRef = `d:${today}`;
 
     // Paused daily rules stop counting for today as well.
     const paused = rules.filter(r => !r.enabled && r.frequency !== "once").map(r => ruleMetricKey(r.id));
@@ -470,8 +509,45 @@ export async function evaluateRewardRules(
       }
     }
 
+    // ---- Goal streaks and streak bonuses ----
+    await recordGoalStatuses(tx, userId, today, goalStatuses.statuses);
+    const history = await loadGoalHistory(tx, userId, today);
+    const goals = {} as Record<GoalKey, GoalStreakState>;
+    for (const goal of GOAL_KEYS) {
+      const status = goalStatuses.statuses[goal];
+      const streak = computeGoalStreak(history.get(goal)!, today, status);
+      const multiplier = multiplierFor(tiers, status === "met" ? streak : streak + 1);
+      let bonus = 0;
+      if (status === "met" && multiplier > 1) {
+        const base = enabled
+          .filter(r => r.kind === "threshold" && r.frequency === "daily" && r.metric === GOAL_METRIC[goal])
+          .reduce((sum, r) => sum + rulePointsFor(r, metrics[r.metric as RewardMetricKey]), 0);
+        bonus = streakBonusPoints(base, multiplier);
+      }
+      const metric = streakBonusMetric(goal);
+      if (bonus > 0) {
+        const label = streakBonusLabel(multiplier, streak);
+        await tx
+          .insert(rewardEventsTable)
+          .values({ userId, metric, points: bonus, sourceRef: dayRef, label, earnedAt: now })
+          .onConflictDoUpdate({
+            target: [rewardEventsTable.userId, rewardEventsTable.metric, rewardEventsTable.sourceRef],
+            set: { points: bonus, label },
+          });
+      } else {
+        await tx
+          .delete(rewardEventsTable)
+          .where(and(
+            eq(rewardEventsTable.userId, userId),
+            eq(rewardEventsTable.metric, metric),
+            eq(rewardEventsTable.sourceRef, dayRef),
+          ));
+      }
+      goals[goal] = { status, streak, multiplier, bonus };
+    }
+
     await reconcileRewardHistory(tx, userId);
-    return { rules, metrics };
+    return { rules, metrics, tiers, goals };
   });
 }
 
