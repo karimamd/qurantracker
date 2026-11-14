@@ -17,7 +17,6 @@ import { BookOpen, CheckCircle2, Target, Trophy, Settings as SettingsIcon } from
 import { readerUrl } from "@/lib/reader-url";
 import { cn } from "@/lib/utils";
 import { TafsirGoalWidget } from "@/components/tafsir-goal-widget";
-import { HomeworkDailyGoal } from "@/components/homework-daily-goal";
 
 type PartKey = "telawa" | "scope" | "homework" | "extra";
 
@@ -101,7 +100,6 @@ function DayGoalWidget() {
         <CardContent className="py-6 space-y-3 text-center">
           <Target className="w-8 h-8 mx-auto text-muted-foreground" />
           <p className="text-sm text-muted-foreground">{t("actions.dayGoal.empty")}</p>
-          <HomeworkDailyGoal currentTarget={g.tracks.find(track => track.key === "homework")?.target ?? 0} />
           <Link href="/settings">
             <Button variant="outline" size="sm" className="gap-1.5">
               <SettingsIcon className="w-4 h-4" /> {t("actions.dayGoal.changeMinimum")}
@@ -165,7 +163,6 @@ function DayGoalWidget() {
           </Link>
         )}
 
-        <HomeworkDailyGoal currentTarget={g.tracks.find(track => track.key === "homework")?.target ?? 0} />
         <ul className="space-y-1.5" data-testid="day-goal-parts">
           {parts.map(p => {
             const met = p.counted >= p.target;
