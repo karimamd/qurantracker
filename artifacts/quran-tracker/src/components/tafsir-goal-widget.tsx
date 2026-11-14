@@ -28,7 +28,7 @@ export function TafsirGoalWidget({ mode = "tafsir" }: { mode?: "tafsir" | "tadab
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <GoalRewardPreview goalKey={mode} streaks={streaks?.goals} />
-            <h3 id={`${mode}-goal-title`} className="text-base font-semibold flex items-center gap-2">
+            <h3 id={`${mode}-goal-title`} className="text-lg font-bold flex items-center gap-2">
               <Icon className="w-5 h-5 text-primary" />
               {t("actions.tafsir.title")}
             </h3>

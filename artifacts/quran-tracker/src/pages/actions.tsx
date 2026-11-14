@@ -125,7 +125,7 @@ function DayGoalWidget() {
         <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3">
           <GoalRewardPreview goalKey="day" streaks={streaks?.goals} />
-          <CardTitle className="text-sm font-semibold text-primary uppercase tracking-wide flex items-center gap-1.5">
+          <CardTitle className="text-base font-bold text-primary flex items-center gap-1.5">
             <Target className="w-4 h-4" />
             {t("actions.dayGoal.title")}
           </CardTitle>
@@ -183,7 +183,7 @@ function DayGoalWidget() {
                 {p.key !== "extra" && <GoalRewardPreview goalKey={p.key} streaks={streaks?.goals} />}
                 <span className={cn("w-2.5 h-2.5 rounded-full shrink-0", PART_COLOR[p.key])} />
                 <div className="flex-1 min-w-0">
-                  <span className="block truncate">{t(`actions.dayGoal.tracks.${p.key}`)}</span>
+                  <span className="block truncate text-base font-semibold leading-snug text-foreground">{t(`actions.dayGoal.tracks.${p.key}`)}</span>
                   <Link href={`/settings?goal=${p.key === "extra" ? "minimum" : p.key}`} className="text-xs text-primary underline" data-testid={`day-goal-part-${p.key}-settings`}>
                     {t("actions.changeGoal")}
                   </Link>
