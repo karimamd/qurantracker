@@ -279,17 +279,14 @@ export default function SettingsPage() {
           hardDays: parseInt(hardDays, 10),
           relearnDays: parseInt(relearnDays, 10),
           telawaPagesPerDay: tppd,
-          // Per-page weekly read target for homework pages. Bounds mirror the
-          // OpenAPI schema (1-50); out-of-range drops the field so the rest of
-          // the form still saves.
+          // Weekly quotas stay independent from the selected daily mode.
           homeworkWeeklyReadGoal: hwrg,
           homeworkDailyReadGoal: hdrg,
           // Mode and every target are always sent together so switching
           // modes never clears a stored value.
           homeworkGoalMode,
-          // Blank and 0 both mean "off" for the split targets; keep 0 explicit.
-          homeworkHifzDailyReadGoal: hhdg === null ? 0 : hhdg,
-          homeworkRevisionDailyReadGoal: hrdg === null ? 0 : hrdg,
+          homeworkHifzDailyReadGoal: hhdg,
+          homeworkRevisionDailyReadGoal: hrdg,
           dailyGoalMinimum: dgm,
           tafsirDailyGoal: tdg,
           tadabborDailyGoal: ndg,

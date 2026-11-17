@@ -22,10 +22,11 @@ test("sums only the enabled daily goal-reached threshold rewards", () => {
   ], "day", 1.5), { base: 8, total: 12 });
 });
 
-test("each of the six goals uses only its own reward metric", () => {
+test("each goal, including the split homework goals, uses only its own reward metric", () => {
   const metrics = {
     day: "dayGoalReached", telawa: "telawaGoalReached", scope: "scopeGoalReached",
     homework: "homeworkGoalReached", tafsir: "tafsirGoalReached", tadabbor: "tadabborGoalReached",
+    homeworkHifz: "homeworkHifzGoalReached", homeworkRevision: "homeworkRevisionGoalReached",
   } as const;
   const rules = Object.values(metrics).map((metric, i) => rule({ metric, points: i + 1 }));
   Object.keys(metrics).forEach((goal, i) => {

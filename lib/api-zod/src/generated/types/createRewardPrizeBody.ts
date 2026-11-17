@@ -17,4 +17,9 @@ export interface CreateRewardPrizeBody {
    * @maximum 100000
    */
   cost: number;
+  /**
+   * @minimum 1
+   * @nullable
+   */
+  bucketId?: number | null;
 }

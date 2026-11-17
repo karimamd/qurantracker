@@ -54,6 +54,8 @@ import type {
   RenamePageBody,
   RewardHistoryPage,
   RewardPrize,
+  RewardPrizeBucket,
+  RewardPrizeBucketInput,
   RewardRedemption,
   RewardRuleBase,
   RewardRuleInput,
@@ -4417,6 +4419,341 @@ export function useGetRewardsSummary<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary List custom buckets for claimable rewards
+ */
+export const getListRewardPrizeBucketsUrl = () => {
+  return `/api/rewards/prize-buckets`;
+};
+
+export const listRewardPrizeBuckets = async (
+  options?: RequestInit,
+): Promise<RewardPrizeBucket[]> => {
+  return customFetch<RewardPrizeBucket[]>(getListRewardPrizeBucketsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListRewardPrizeBucketsQueryKey = () => {
+  return [`/api/rewards/prize-buckets`] as const;
+};
+
+export const getListRewardPrizeBucketsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listRewardPrizeBuckets>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listRewardPrizeBuckets>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListRewardPrizeBucketsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listRewardPrizeBuckets>>
+  > = ({ signal }) => listRewardPrizeBuckets({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listRewardPrizeBuckets>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListRewardPrizeBucketsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listRewardPrizeBuckets>>
+>;
+export type ListRewardPrizeBucketsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List custom buckets for claimable rewards
+ */
+
+export function useListRewardPrizeBuckets<
+  TData = Awaited<ReturnType<typeof listRewardPrizeBuckets>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listRewardPrizeBuckets>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListRewardPrizeBucketsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a custom reward bucket
+ */
+export const getCreateRewardPrizeBucketUrl = () => {
+  return `/api/rewards/prize-buckets`;
+};
+
+export const createRewardPrizeBucket = async (
+  rewardPrizeBucketInput: RewardPrizeBucketInput,
+  options?: RequestInit,
+): Promise<RewardPrizeBucket> => {
+  return customFetch<RewardPrizeBucket>(getCreateRewardPrizeBucketUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(rewardPrizeBucketInput),
+  });
+};
+
+export const getCreateRewardPrizeBucketMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createRewardPrizeBucket>>,
+    TError,
+    { data: BodyType<RewardPrizeBucketInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createRewardPrizeBucket>>,
+  TError,
+  { data: BodyType<RewardPrizeBucketInput> },
+  TContext
+> => {
+  const mutationKey = ["createRewardPrizeBucket"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createRewardPrizeBucket>>,
+    { data: BodyType<RewardPrizeBucketInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createRewardPrizeBucket(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateRewardPrizeBucketMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createRewardPrizeBucket>>
+>;
+export type CreateRewardPrizeBucketMutationBody =
+  BodyType<RewardPrizeBucketInput>;
+export type CreateRewardPrizeBucketMutationError = ErrorType<void>;
+
+/**
+ * @summary Create a custom reward bucket
+ */
+export const useCreateRewardPrizeBucket = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createRewardPrizeBucket>>,
+    TError,
+    { data: BodyType<RewardPrizeBucketInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createRewardPrizeBucket>>,
+  TError,
+  { data: BodyType<RewardPrizeBucketInput> },
+  TContext
+> => {
+  return useMutation(getCreateRewardPrizeBucketMutationOptions(options));
+};
+
+/**
+ * @summary Rename a reward bucket without changing its rewards
+ */
+export const getUpdateRewardPrizeBucketUrl = (id: number) => {
+  return `/api/rewards/prize-buckets/${id}`;
+};
+
+export const updateRewardPrizeBucket = async (
+  id: number,
+  rewardPrizeBucketInput: RewardPrizeBucketInput,
+  options?: RequestInit,
+): Promise<RewardPrizeBucket> => {
+  return customFetch<RewardPrizeBucket>(getUpdateRewardPrizeBucketUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(rewardPrizeBucketInput),
+  });
+};
+
+export const getUpdateRewardPrizeBucketMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateRewardPrizeBucket>>,
+    TError,
+    { id: number; data: BodyType<RewardPrizeBucketInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateRewardPrizeBucket>>,
+  TError,
+  { id: number; data: BodyType<RewardPrizeBucketInput> },
+  TContext
+> => {
+  const mutationKey = ["updateRewardPrizeBucket"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateRewardPrizeBucket>>,
+    { id: number; data: BodyType<RewardPrizeBucketInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateRewardPrizeBucket(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateRewardPrizeBucketMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateRewardPrizeBucket>>
+>;
+export type UpdateRewardPrizeBucketMutationBody =
+  BodyType<RewardPrizeBucketInput>;
+export type UpdateRewardPrizeBucketMutationError = ErrorType<void>;
+
+/**
+ * @summary Rename a reward bucket without changing its rewards
+ */
+export const useUpdateRewardPrizeBucket = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateRewardPrizeBucket>>,
+    TError,
+    { id: number; data: BodyType<RewardPrizeBucketInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateRewardPrizeBucket>>,
+  TError,
+  { id: number; data: BodyType<RewardPrizeBucketInput> },
+  TContext
+> => {
+  return useMutation(getUpdateRewardPrizeBucketMutationOptions(options));
+};
+
+/**
+ * @summary Remove a bucket and leave its rewards ungrouped
+ */
+export const getDeleteRewardPrizeBucketUrl = (id: number) => {
+  return `/api/rewards/prize-buckets/${id}`;
+};
+
+export const deleteRewardPrizeBucket = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteRewardPrizeBucketUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteRewardPrizeBucketMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteRewardPrizeBucket>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteRewardPrizeBucket>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteRewardPrizeBucket"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteRewardPrizeBucket>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteRewardPrizeBucket(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteRewardPrizeBucketMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteRewardPrizeBucket>>
+>;
+
+export type DeleteRewardPrizeBucketMutationError = ErrorType<void>;
+
+/**
+ * @summary Remove a bucket and leave its rewards ungrouped
+ */
+export const useDeleteRewardPrizeBucket = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteRewardPrizeBucket>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteRewardPrizeBucket>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteRewardPrizeBucketMutationOptions(options));
+};
 
 /**
  * @summary List the user's prizes

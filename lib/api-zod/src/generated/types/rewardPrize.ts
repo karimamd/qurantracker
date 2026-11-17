@@ -10,5 +10,10 @@ export interface RewardPrize {
   id: number;
   name: string;
   cost: number;
+  /**
+   * Custom bucket, or null for ungrouped rewards
+   * @nullable
+   */
+  bucketId: number | null;
   createdAt: Date;
 }

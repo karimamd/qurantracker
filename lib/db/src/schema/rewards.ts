@@ -69,11 +69,21 @@ export const rewardRulesTable = pgTable("reward_rules", {
   userIdx: index("reward_rules_user_idx").on(table.userId),
 }));
 
+export const rewardPrizeBucketsTable = pgTable("reward_prize_buckets", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id"),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  userIdx: index("reward_prize_buckets_user_idx").on(table.userId),
+}));
+
 export const rewardPrizesTable = pgTable("reward_prizes", {
   id: serial("id").primaryKey(),
   userId: text("user_id"),
   name: text("name").notNull(),
   cost: integer("cost").notNull(),
+  bucketId: integer("bucket_id").references(() => rewardPrizeBucketsTable.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   userIdx: index("reward_prizes_user_idx").on(table.userId),

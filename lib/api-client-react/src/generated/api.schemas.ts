@@ -578,10 +578,29 @@ export interface RewardRulePatch {
   enabled?: boolean;
 }
 
+export interface RewardPrizeBucketInput {
+  /**
+   * @minLength 1
+   * @maxLength 80
+   */
+  name: string;
+}
+
+export interface RewardPrizeBucket {
+  id: number;
+  name: string;
+  createdAt: string;
+}
+
 export interface RewardPrize {
   id: number;
   name: string;
   cost: number;
+  /**
+   * Custom bucket, or null for ungrouped rewards
+   * @nullable
+   */
+  bucketId: number | null;
   createdAt: string;
 }
 
@@ -596,6 +615,11 @@ export interface CreateRewardPrizeBody {
    * @maximum 100000
    */
   cost: number;
+  /**
+   * @minimum 1
+   * @nullable
+   */
+  bucketId?: number | null;
 }
 
 export interface UpdateRewardPrizeBody {
@@ -609,6 +633,12 @@ export interface UpdateRewardPrizeBody {
    * @maximum 100000
    */
   cost?: number;
+  /**
+   * Omit to preserve the bucket; null moves the reward to Ungrouped
+   * @minimum 1
+   * @nullable
+   */
+  bucketId?: number | null;
 }
 
 export type RewardHistoryItemKind = typeof RewardHistoryItemKind[keyof typeof RewardHistoryItemKind];

@@ -1190,6 +1190,7 @@
     "configHint": "How many points each activity earns. Set to 0 to disable.",
     "dashboard": {
       "title": "Rewards",
+      "claimRewards": "Claim rewards",
       "todayPoints_one": "{{count}} point earned today",
       "todayPoints_other": "{{count}} points earned today",
       "balanceLabel": "Balance"
@@ -1216,7 +1217,9 @@
       "streakDays": "Recitation streak (days)",
       "dayGoalPagesToday": "Day goal pages done today",
       "dayGoalReached": "Day goal reached",
-      "homeworkGoalReached": "Daily homework reading goal reached"
+      "homeworkGoalReached": "Daily homework reading goal reached",
+      "homeworkHifzGoalReached": "Daily Hifz homework reading goal reached",
+      "homeworkRevisionGoalReached": "Daily revision homework reading goal reached"
     },
     "metricUnit": {
       "tafsirAyahsToday": "different ayah tafseer read today",
@@ -1304,9 +1307,42 @@
         "telawa": "Khatmah",
         "scope": "In-scope reading",
         "homework": "Homework reading",
+        "homeworkHifz": "Hifz homework reading",
+        "homeworkRevision": "Revision homework reading",
         "tafsir": "Tafseer",
         "tadabbor": "Tadabbor"
       }
+    },
+    "prizeBuckets": {
+      "title": "Buckets",
+      "all": "All",
+      "ungrouped": "Ungrouped",
+      "manage": "Buckets",
+      "manageTitle": "Your reward buckets",
+      "manageDescription": "Group treats however you like. Removing a bucket keeps its rewards; they move to Ungrouped.",
+      "newPlaceholder": "New bucket name",
+      "create": "Add bucket",
+      "rename": "Rename",
+      "renameLabel": "Bucket name for {{name}}",
+      "empty": "No buckets yet. Add one to sort your treats.",
+      "bucketLabel": "Bucket",
+      "filterLabel": "Jump to a bucket",
+      "emptyBucket": "Nothing in this bucket yet.",
+      "addHere": "Add a reward here",
+      "count_one": "{{count}} reward",
+      "count_other": "{{count}} rewards",
+      "removeTitle": "Remove \"{{name}}\"?",
+      "removeDescription": "Its {{count}} rewards stay safe and move to Ungrouped. Past claims are not affected.",
+      "remove": "Remove bucket",
+      "duplicate": "A bucket with that name already exists.",
+      "saveFailed": "Could not save the bucket. Try again.",
+      "prizeChangeFailed": "Could not update the reward. Check your changes and try again.",
+      "prizeFormHint": "Choose a bucket, or leave this reward ungrouped.",
+      "prizesLoadFailed": "Rewards could not load. Retry",
+      "removeFailed": "Could not remove the bucket. Try again.",
+      "loadFailed": "Buckets could not load. Retry",
+      "created": "Bucket added",
+      "affordable": "{{count}} within reach"
     }
   },
   "notes": {
@@ -1512,6 +1548,7 @@
       "retry": "Could not load your goal. Retry"
     },
     "dayGoal": {
+      "failed": "Could not load today's reading goals.",
       "title": "Today's goal",
       "progress": "{{done}} of {{goal}} pages",
       "left_one": "{{count}} page left",
@@ -1527,6 +1564,8 @@
         "telawa": "Khatmah reading",
         "scope": "In-scope reading",
         "homework": "Homework reading",
+        "homeworkHifz": "Hifz homework reading",
+        "homeworkRevision": "Revision homework reading",
         "extra": "Extra pages (daily minimum)"
       },
       "minimumNote": "Your daily minimum is {{count}} pages. Extra pages on any track count toward it.",

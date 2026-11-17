@@ -23,13 +23,15 @@ import {
   useGetProgressChart,
   useListHomework,
   useGetTelawaToday,
-  useGetRewardsSummary,
   useGetTelawaScopeToday,
   useGetTelawaHomeworkReading,
   useGetTelawaHomeworkAyahCorrectness,
   getGetTelawaHomeworkAyahCorrectnessQueryKey,
   useUpdateSettings,
   getGetSettingsQueryKey,
+  getGetDayGoalQueryKey,
+  getGetGoalStreaksQueryKey,
+  getGetTelawaHomeworkReadingQueryKey,
   useUpdatePageProgress,
   useUndoRecitation,
   useGetSettings,
@@ -50,7 +52,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QualityBadge } from "@/components/quality-badge";
 import { Progress } from "@/components/ui/progress";
-import { BookOpen, AlertTriangle, Clock, CheckCircle, CheckCircle2, Flame, ChevronRight, ChevronDown, Undo2, Repeat, BookOpenCheck, PlusCircle, Trophy } from "lucide-react";
+import { BookOpen, AlertTriangle, Clock, CheckCircle, CheckCircle2, Flame, ChevronRight, ChevronDown, Undo2, Repeat, BookOpenCheck, PlusCircle } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   AlertDialog,
@@ -90,6 +92,8 @@ import { Button } from "@/components/ui/button";
 import { Sparkles, Map as MapIcon } from "lucide-react";
 import { readerUrl } from "@/lib/reader-url";
 import { SURAHS } from "@/lib/quran-ref";
+import { DailyGoals } from "@/components/daily-goals";
+import { RewardsSummaryCard } from "@/components/rewards/rewards-summary-card";
 
 type Quality = "excellent" | "good" | "hard" | "relearn";
 
@@ -218,93 +222,6 @@ function ActiveHomeworkSection() {
         </CardContent>
       </Card>
     </Link>
-  );
-}
-
-function RewardsCard() {
-  const { t } = useTranslation();
-  const [, setLocation] = useLocation();
-  const { data, isLoading, isError, refetch, isFetching } = useGetRewardsSummary();
-
-  if (isLoading) return <Skeleton className="h-28 rounded-xl" />;
-
-  // The card stays visible even when the summary cannot be loaded, but it
-  // must never impersonate a real zero balance — show an explicit error
-  // state with a retry instead.
-  if (isError || !data) {
-    return (
-      <div
-        className="rounded-xl border-2 border-amber-300 bg-amber-50/60 dark:bg-amber-950/20 dark:border-amber-800 py-4 px-5 flex items-center justify-between gap-3"
-        data-testid="dashboard-rewards-card-error"
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-full bg-amber-400/20 flex items-center justify-center shrink-0">
-            <Trophy className="w-6 h-6 text-amber-600 dark:text-amber-400" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide mb-0.5">
-              {t("rewards.dashboard.title")}
-            </p>
-            <p className="text-sm text-muted-foreground truncate">{t("common.loadError")}</p>
-          </div>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="shrink-0"
-          disabled={isFetching}
-          onClick={() => void refetch()}
-        >
-          {t("common.retry")}
-        </Button>
-      </div>
-    );
-  }
-
-  const summary = data;
-
-  // Scale today's bar against the best day in the window (min 10 so a
-  // fresh account still shows a sensible partial bar).
-  const scale = Math.max(10, summary.bestDayPoints);
-  const pct = Math.min(100, Math.round((summary.todayPoints / scale) * 100));
-
-  return (
-    <div
-      className="rounded-xl shadow-sm hover:shadow-md transition-all cursor-pointer border-2 border-amber-300 bg-gradient-to-br from-amber-50 to-yellow-50 dark:from-amber-950/40 dark:to-yellow-950/30 dark:border-amber-700"
-      onClick={() => setLocation("/rewards")}
-      data-testid="dashboard-rewards-card"
-      role="button"
-      tabIndex={0}
-      onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setLocation("/rewards"); }}
-    >
-      <div className="py-4 px-5">
-        <div className="flex items-center justify-between mb-3 gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-full bg-amber-400/25 flex items-center justify-center shrink-0">
-              <Trophy className="w-6 h-6 text-amber-600 dark:text-amber-400" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide mb-0.5">
-                {t("rewards.dashboard.title")}
-              </p>
-              <p className="font-semibold text-sm truncate">
-                {t("rewards.dashboard.todayPoints", { count: summary.todayPoints })}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="text-end">
-              <p className="text-[11px] text-muted-foreground leading-tight">{t("rewards.dashboard.balanceLabel")}</p>
-              <p className="text-2xl font-bold text-amber-700 dark:text-amber-400 leading-tight tabular-nums">
-                {summary.balance}
-              </p>
-            </div>
-            <ChevronRight className="w-5 h-5 text-amber-600/70 rtl:rotate-180" />
-          </div>
-        </div>
-        <Progress value={pct} className="h-2" />
-      </div>
-    </div>
   );
 }
 
@@ -510,6 +427,11 @@ function HomeworkReadingCard() {
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetSettingsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetTelawaHomeworkReadingQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetDayGoalQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetGoalStreaksQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
           toast({ title: t("telawa.homeworkReading.dashboard.goalIncreased", { goal: newGoal }) });
         },
         onError: () => {
@@ -761,6 +683,9 @@ function DuePagesSection() {
           queryClient.invalidateQueries({ queryKey: getListSurahProgressQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetRecentActivityQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetDayGoalQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetGoalStreaksQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetTelawaHomeworkReadingQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
           queryClient.invalidateQueries({ queryKey: ["/api/telawa/scope/today"] });
           queryClient.invalidateQueries({ queryKey: getGetDailyChartQueryKey() });
@@ -1397,6 +1322,9 @@ function RecentActivitySection() {
           toast({ title: t("dashboard.undoSuccess"), description: t("dashboard.undoSuccessDesc", { page: pageNumber }) });
           queryClient.invalidateQueries({ queryKey: getGetRecentActivityQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetDayGoalQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetGoalStreaksQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetTelawaHomeworkReadingQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetProgressOverviewQueryKey() });
           queryClient.invalidateQueries({ queryKey: ["/api/telawa/scope/today"] });
@@ -1615,7 +1543,9 @@ export default function Dashboard() {
         ))}
       </div>
 
-      <RewardsCard />
+      <RewardsSummaryCard />
+
+      <DailyGoals />
 
       <ActiveHomeworkSection />
 

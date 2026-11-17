@@ -8,56 +8,23 @@
  * users define prizes with a point cost and collect them when the balance
  * allows.
  */
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import {
-  useGetRewardsSummary,
-  getGetRewardsSummaryQueryKey,
-  useListRewardPrizes,
-  getListRewardPrizesQueryKey,
-  useCreateRewardPrize,
-  useUpdateRewardPrize,
-  useDeleteRewardPrize,
-  useRedeemRewardPrize,
-  getListRewardRedemptionsQueryKey,
-  getListRewardHistoryQueryKey,
-} from "@workspace/api-client-react";
+import { useGetRewardsSummary, getGetRewardsSummaryQueryKey } from "@workspace/api-client-react";
 import { RewardRulesSection, useBreakdownLabel } from "@/components/rewards/reward-rules";
-import { useRewardOrder } from "@/components/rewards/use-reward-order";
-import { SortableRewardList } from "@/components/rewards/sortable-reward-list";
+import { PrizesSection } from "@/components/rewards/prizes-section";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
-import { Trophy, Gift, Star, Plus, Pencil, Trash2, Settings2 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { Trophy, Gift, Star } from "lucide-react";
 import { RewardHistorySection } from "@/components/rewards/reward-history";
 import { StreakMultipliersSection } from "@/components/rewards/streak-multipliers";
 
 function BalanceSection() {
   const { t } = useTranslation();
-  const { data, isLoading } = useGetRewardsSummary();
+  const { data, isLoading } = useGetRewardsSummary({
+    query: { queryKey: getGetRewardsSummaryQueryKey(), staleTime: 0, refetchOnMount: "always" },
+  });
 
   if (isLoading) return <Skeleton className="h-24 rounded-xl" />;
   if (!data) return null;
@@ -75,7 +42,9 @@ function BalanceSection() {
 
 function SummarySection() {
   const { t } = useTranslation();
-  const { data, isLoading } = useGetRewardsSummary();
+  const { data, isLoading } = useGetRewardsSummary({
+    query: { queryKey: getGetRewardsSummaryQueryKey(), staleTime: 0, refetchOnMount: "always" },
+  });
   const breakdownLabel = useBreakdownLabel();
 
   if (isLoading) {
@@ -183,222 +152,6 @@ function SummarySection() {
         </Card>
       )}
     </div>
-  );
-}
-
-function PrizesSection() {
-  const { t } = useTranslation();
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const { data: summary } = useGetRewardsSummary();
-  const { data: prizes, isLoading } = useListRewardPrizes({
-    query: { queryKey: getListRewardPrizesQueryKey(), staleTime: 0, refetchOnMount: "always" },
-  });
-  const order = useRewardOrder(prizes ?? [], "rewardPrizeOrder");
-  const createPrize = useCreateRewardPrize();
-  const updatePrize = useUpdateRewardPrize();
-  const deletePrize = useDeleteRewardPrize();
-  const redeemPrize = useRedeemRewardPrize();
-
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [name, setName] = useState("");
-  const [cost, setCost] = useState("");
-  const [deleteId, setDeleteId] = useState<number | null>(null);
-  const [redeemTarget, setRedeemTarget] = useState<{ id: number; name: string; cost: number } | null>(null);
-
-  const balance = summary?.balance ?? 0;
-
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: getListRewardPrizesQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getListRewardRedemptionsQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getListRewardHistoryQueryKey() });
-  };
-
-  const openCreate = () => {
-    setEditingId(null);
-    setName("");
-    setCost("");
-    setDialogOpen(true);
-  };
-  const openEdit = (p: { id: number; name: string; cost: number }) => {
-    setEditingId(p.id);
-    setName(p.name);
-    setCost(String(p.cost));
-    setDialogOpen(true);
-  };
-
-  const submit = () => {
-    const costNum = parseInt(cost, 10);
-    if (!name.trim() || !Number.isFinite(costNum) || costNum < 1) return;
-    const onSettled = () => invalidate();
-    if (editingId !== null) {
-      updatePrize.mutate(
-        { id: editingId, data: { name: name.trim(), cost: costNum } },
-        { onSuccess: () => setDialogOpen(false), onSettled },
-      );
-    } else {
-      createPrize.mutate(
-        { data: { name: name.trim(), cost: costNum } },
-        { onSuccess: () => setDialogOpen(false), onSettled },
-      );
-    }
-  };
-
-  return (
-    <Card className="border shadow-sm" data-testid="rewards-prizes-section">
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Gift className="w-4 h-4 text-primary" />
-            {t("rewards.prizesTitle")}
-          </CardTitle>
-          <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" onClick={openCreate} data-testid="rewards-add-prize">
-            <Plus className="w-3.5 h-3.5" />
-            {t("rewards.addPrize")}
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="pt-1 pb-3">
-        {isLoading ? (
-          <Skeleton className="h-16 rounded-lg" />
-        ) : !prizes || prizes.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-3 text-center">{t("rewards.noPrizes")}</p>
-        ) : (
-          <SortableRewardList
-            items={order.items} label={prize => prize.name}
-            disabled={order.disabled} saving={order.saving} onReorder={order.save}
-            testId="rewards-prize-list"
-          >
-            {p => {
-              const affordable = balance >= p.cost;
-              return (
-                <div className="space-y-3" data-testid={`prize-row-${p.id}`}>
-                  <div className="flex items-start gap-3">
-                    <div className="shrink-0 text-amber-700 dark:text-amber-400">
-                      <p className="text-3xl font-bold leading-none tabular-nums" dir="ltr" data-testid={`prize-cost-${p.id}`}>−{p.cost}</p>
-                      <p className="mt-1 text-[10px] font-semibold">{t("rewards.spendPoints")}</p>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-base font-semibold leading-snug break-words">{p.name}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{t("rewards.prizeCostHint", { count: p.cost })}</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1 border-t pt-2">
-                  <Button
-                    size="sm"
-                    className="h-7 text-xs"
-                    disabled={!affordable || redeemPrize.isPending}
-                    onClick={() => setRedeemTarget({ id: p.id, name: p.name, cost: p.cost })}
-                    data-testid={`prize-redeem-${p.id}`}
-                  >
-                    {t("rewards.redeem")}
-                  </Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(p)} aria-label={t("common.edit")}>
-                    <Pencil className="w-3.5 h-3.5" />
-                  </Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setDeleteId(p.id)} aria-label={t("common.delete")}>
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </Button>
-                  </div>
-                </div>
-              );
-            }}
-          </SortableRewardList>
-        )}
-        {order.loadError && <Button variant="ghost" size="sm" onClick={() => order.retry()}>{t("rewards.orderLoadFailed")}</Button>}
-      </CardContent>
-
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{editingId !== null ? t("rewards.editPrize") : t("rewards.addPrize")}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="prize-name">{t("rewards.prizeName")}</Label>
-              <Input id="prize-name" value={name} onChange={e => setName(e.target.value)} maxLength={200} data-testid="prize-name-input" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="prize-cost">{t("rewards.prizeCost")}</Label>
-              <Input
-                id="prize-cost"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                value={cost}
-                onChange={e => setCost(e.target.value)}
-                data-testid="prize-cost-input"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              onClick={submit}
-              disabled={!name.trim() || !(parseInt(cost, 10) >= 1) || createPrize.isPending || updatePrize.isPending}
-              data-testid="prize-save"
-            >
-              {t("common.save")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog open={deleteId !== null} onOpenChange={open => { if (!open) setDeleteId(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("rewards.deletePrizeTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("rewards.deletePrizeDescription")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (deleteId !== null) {
-                  deletePrize.mutate({ id: deleteId }, { onSettled: invalidate });
-                }
-                setDeleteId(null);
-              }}
-            >
-              {t("common.delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={redeemTarget !== null} onOpenChange={open => { if (!open) setRedeemTarget(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("rewards.redeemConfirmTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {redeemTarget ? t("rewards.redeemConfirmDescription", { name: redeemTarget.name, cost: redeemTarget.cost }) : null}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              data-testid="redeem-confirm"
-              onClick={() => {
-                if (redeemTarget) {
-                  redeemPrize.mutate(
-                    { id: redeemTarget.id },
-                    {
-                      onSuccess: () => toast({ description: t("rewards.redeemSuccess", { name: redeemTarget.name }) }),
-                      onError: () => toast({ variant: "destructive", description: t("rewards.redeemInsufficient") }),
-                      onSettled: invalidate,
-                    },
-                  );
-                }
-                setRedeemTarget(null);
-              }}
-            >
-              {t("rewards.redeem")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </Card>
   );
 }
 

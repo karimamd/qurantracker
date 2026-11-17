@@ -17,4 +17,10 @@ export interface UpdateRewardPrizeBody {
    * @maximum 100000
    */
   cost?: number;
+  /**
+   * Omit to preserve the bucket; null moves the reward to Ungrouped
+   * @minimum 1
+   * @nullable
+   */
+  bucketId?: number | null;
 }

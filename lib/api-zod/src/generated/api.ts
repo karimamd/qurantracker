@@ -2842,12 +2842,65 @@ export const GetRewardsSummaryResponse = zod.object({
 });
 
 /**
+ * @summary List custom buckets for claimable rewards
+ */
+export const ListRewardPrizeBucketsResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+export const ListRewardPrizeBucketsResponse = zod.array(
+  ListRewardPrizeBucketsResponseItem,
+);
+
+/**
+ * @summary Create a custom reward bucket
+ */
+export const createRewardPrizeBucketBodyNameMax = 80;
+
+export const CreateRewardPrizeBucketBody = zod.object({
+  name: zod.string().min(1).max(createRewardPrizeBucketBodyNameMax),
+});
+
+/**
+ * @summary Rename a reward bucket without changing its rewards
+ */
+
+export const UpdateRewardPrizeBucketParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const updateRewardPrizeBucketBodyNameMax = 80;
+
+export const UpdateRewardPrizeBucketBody = zod.object({
+  name: zod.string().min(1).max(updateRewardPrizeBucketBodyNameMax),
+});
+
+export const UpdateRewardPrizeBucketResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Remove a bucket and leave its rewards ungrouped
+ */
+
+export const DeleteRewardPrizeBucketParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+/**
  * @summary List the user's prizes
  */
 export const ListRewardPrizesResponseItem = zod.object({
   id: zod.number(),
   name: zod.string(),
   cost: zod.number(),
+  bucketId: zod
+    .number()
+    .nullable()
+    .describe("Custom bucket, or null for ungrouped rewards"),
   createdAt: zod.coerce.date(),
 });
 export const ListRewardPrizesResponse = zod.array(ListRewardPrizesResponseItem);
@@ -2862,6 +2915,7 @@ export const createRewardPrizeBodyCostMax = 100000;
 export const CreateRewardPrizeBody = zod.object({
   name: zod.string().min(1).max(createRewardPrizeBodyNameMax),
   cost: zod.number().min(1).max(createRewardPrizeBodyCostMax),
+  bucketId: zod.number().min(1).nullish(),
 });
 
 /**
@@ -2878,12 +2932,23 @@ export const updateRewardPrizeBodyCostMax = 100000;
 export const UpdateRewardPrizeBody = zod.object({
   name: zod.string().min(1).max(updateRewardPrizeBodyNameMax).optional(),
   cost: zod.number().min(1).max(updateRewardPrizeBodyCostMax).optional(),
+  bucketId: zod
+    .number()
+    .min(1)
+    .nullish()
+    .describe(
+      "Omit to preserve the bucket; null moves the reward to Ungrouped",
+    ),
 });
 
 export const UpdateRewardPrizeResponse = zod.object({
   id: zod.number(),
   name: zod.string(),
   cost: zod.number(),
+  bucketId: zod
+    .number()
+    .nullable()
+    .describe("Custom bucket, or null for ungrouped rewards"),
   createdAt: zod.coerce.date(),
 });
 

@@ -78,24 +78,22 @@ export function HomeworkGoalSettings(p: Props) {
 
   return (
     <div className="space-y-3">
-      <div role="radiogroup" aria-label={t("settings.homeworkGoals.modeLabel")} className="space-y-1.5">
+      <div className="space-y-1.5">
         <div className="text-sm font-medium">{t("settings.homeworkGoals.modeLabel")}</div>
         <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
           {MODES.map(m => (
-            <button
+            <label
               key={m}
-              type="button"
-              role="radio"
-              aria-checked={p.mode === m}
-              onClick={() => p.onModeChange(m)}
               className={cn(
-                "rounded-md px-2 py-1.5 text-xs sm:text-sm font-medium transition-colors",
-                p.mode === m ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground",
+                "relative cursor-pointer rounded-md px-2 py-1.5 text-center text-xs sm:text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                p.mode === m ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"
               )}
-              data-testid={`button-homework-goal-mode-${m}`}
             >
+              <input className="sr-only" type="radio" name="homework-goal-mode"
+                value={m} checked={p.mode === m} onChange={() => p.onModeChange(m)}
+                data-testid={`button-homework-goal-mode-${m}`} />
               {t(`settings.homeworkGoals.mode.${m}`)}
-            </button>
+            </label>
           ))}
         </div>
         <p className="text-xs text-muted-foreground" data-testid="text-homework-goal-mode-help">

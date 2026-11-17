@@ -22,8 +22,10 @@ export function TafsirGoalWidget({ mode = "tafsir" }: { mode?: "tafsir" | "tadab
   const Icon = mode === "tafsir" ? BookOpen : NotebookPen;
   const { data: streaks } = useGoalStreaks();
 
+  if (!isLoading && !isError && data?.dailyGoal === 0) return null;
+
   return (
-    <section className="border-t px-6 py-4 space-y-3" aria-labelledby={`${mode}-goal-title`} data-testid={`${mode}-goal-widget`}>
+    <section className="border-t first:border-t-0 px-6 py-4 space-y-3" aria-labelledby={`${mode}-goal-title`} data-testid={`${mode}-goal-widget`}>
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">

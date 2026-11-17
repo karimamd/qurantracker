@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { combineDayGoal, homeworkDayTrack, type DayGoalTrackState } from "./day-goal-core";
+import { combineDayGoal, homeworkDayTrack, homeworkGoalTracks, type DayGoalTrackState } from "./day-goal-core";
 
 const track = (key: DayGoalTrackState["key"], target: number, done: number, nextPage: number | null = 10): DayGoalTrackState =>
   ({ key, target, done, nextPage });
@@ -107,4 +107,71 @@ test("homework: no active pages never blocks the combined goal; zero disables it
   const t = homeworkDayTrack(3, [{ pageNumber: 5, weekCount: 4, todayCount: 2 }], 0);
   assert.equal(t.target, 0);
   assert.equal(t.done, 2);
+});
+
+const homeworkSettings = {
+  homeworkGoalMode: "overall",
+  homeworkDailyReadGoal: 6,
+  homeworkHifzDailyReadGoal: 4,
+  homeworkRevisionDailyReadGoal: 5,
+};
+const homeworkPages = [
+  { pageNumber: 10, weekCount: 5, todayCount: 2, types: ["memorize", "revise"] },
+  { pageNumber: 8, weekCount: 5, todayCount: 1, types: ["memorize"] },
+  { pageNumber: 12, weekCount: 7, todayCount: 3, types: ["revise"] },
+];
+
+test("overall mode deduplicates overlap and excludes split targets", () => {
+  assert.deepEqual(homeworkGoalTracks(homeworkSettings, 3, homeworkPages),
+    [{ key: "homework", target: 6, done: 6, nextPage: 8 }]);
+});
+
+test("separate mode counts only each category, shares overlapping pages, and uses weekly tie order", () => {
+  const tracks = homeworkGoalTracks({ ...homeworkSettings, homeworkGoalMode: "separate" }, 3, homeworkPages);
+  assert.deepEqual(tracks, [
+    { key: "homeworkHifz", target: 4, done: 3, nextPage: 8 },
+    { key: "homeworkRevision", target: 5, done: 5, nextPage: 10 },
+  ]);
+  const combined = combineDayGoal(tracks, 10);
+  assert.equal(combined.goal, 10);
+  assert.equal(combined.progress, 8);
+  assert.equal(combined.nextTrack, "homeworkHifz");
+  assert.equal(combined.nextPage, 8);
+  assert.equal(combined.reached, false);
+});
+
+test("off and zero/unset homework goals cannot silently fill the daily minimum", () => {
+  for (const settings of [
+    { ...homeworkSettings, homeworkGoalMode: "off" },
+    { ...homeworkSettings, homeworkDailyReadGoal: 0 },
+    { ...homeworkSettings, homeworkGoalMode: "separate", homeworkHifzDailyReadGoal: 0, homeworkRevisionDailyReadGoal: null },
+  ]) {
+    const tracks = homeworkGoalTracks(settings, 3, homeworkPages);
+    assert.deepEqual(tracks, []);
+    assert.equal(combineDayGoal(tracks, 5).progress, 0);
+  }
+});
+
+test("one split target can be enabled independently and empty categories are off", () => {
+  const settings = { ...homeworkSettings, homeworkGoalMode: "separate", homeworkRevisionDailyReadGoal: null };
+  assert.deepEqual(homeworkGoalTracks(settings, 3, homeworkPages).map(t => t.key), ["homeworkHifz"]);
+  assert.deepEqual(homeworkGoalTracks(settings, 3, homeworkPages.filter(p => !p.types.includes("memorize"))), []);
+  assert.deepEqual(homeworkGoalTracks(homeworkSettings, 3, []), []);
+});
+
+test("switching modes never mutates saved targets or page membership", () => {
+  const saved = structuredClone(homeworkSettings);
+  const originalPages = structuredClone(homeworkPages);
+  const overall = homeworkGoalTracks(saved, 3, homeworkPages);
+  homeworkGoalTracks({ ...saved, homeworkGoalMode: "separate" }, 3, homeworkPages);
+  homeworkGoalTracks({ ...saved, homeworkGoalMode: "off" }, 3, homeworkPages);
+  assert.deepEqual(saved, homeworkSettings);
+  assert.deepEqual(homeworkPages, originalPages);
+  assert.deepEqual(homeworkGoalTracks(saved, 3, homeworkPages), overall);
+});
+
+test("legacy automatic overall behavior stays weekly-derived", () => {
+  const pages = homeworkPages.map(p => ({ ...p, weekCount: 1, todayCount: 0 }));
+  assert.deepEqual(homeworkGoalTracks({ ...homeworkSettings, homeworkDailyReadGoal: null }, 3, pages),
+    [homeworkDayTrack(3, pages)]);
 });

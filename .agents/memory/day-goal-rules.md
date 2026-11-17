@@ -19,6 +19,9 @@ Day goal = max(minimum, Khatmah target + in-scope target + homework daily target
   **How to apply:** include active Khatmah and in-scope overrides, not merely their shared default, alongside homework, daily minimum, tafseer and Tadabbor goals.
 - Show Tafseer and Tadabbor in the same Actions card as the three reading goals, not separate cards.
   **Why:** the user requested a single grouped goal card.
+- Homework daily goals must offer one overall goal or independent Hifz and Revision goals (or Off), with configuration in Settings. Only the selected, configured goals belong on Actions and Dashboard; organize daily-goal settings by activity.
+  **Why:** the user requested a choice between overall and split homework goals and asked to hide unset goals.
+  **How to apply:** preserve inactive targets when switching modes. Active pages shared by Hifz and Revision qualify for both split goals, but only once for the overall goal, as specified in the approved plan.
 - No day-goal bonus rule is auto-seeded. The toast shows a bonus only if the user created a `dayGoalReached` rule.
 - The Reader toast covers the Khatmah, in-scope and day goals (user asked for all three). It fires only on a false→true flip after an action on that screen, never on load; several flips in one action merge into one toast. The baseline must come from a fresh fetch because the persisted cache can hold an older day's state.
 - The day-goal query isn't invalidated by every screen, so consumers use staleTime 0 / refetchOnMount "always".

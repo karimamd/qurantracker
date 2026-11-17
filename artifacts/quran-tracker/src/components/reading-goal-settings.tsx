@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   useGetTelawaToday, useGetTelawaScopeToday, useUpdateActiveKhatmah, useUpdateActiveScopeCycle,
-  getGetTelawaTodayQueryKey, getGetTelawaScopeTodayQueryKey, getGetDayGoalQueryKey,
+  getGetTelawaTodayQueryKey, getGetTelawaScopeTodayQueryKey, getGetDayGoalQueryKey, getGetGoalStreaksQueryKey,
   getGetRewardsSummaryQueryKey, getListRewardRulesQueryKey, getListRewardHistoryQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -43,7 +43,7 @@ export function ReadingGoalSettings() {
     mutation.mutate({ data: { pagesPerDay: value } }, {
       onSuccess: () => {
         for (const queryKey of [
-          getGetTelawaTodayQueryKey(), getGetTelawaScopeTodayQueryKey(), getGetDayGoalQueryKey(),
+          getGetTelawaTodayQueryKey(), getGetTelawaScopeTodayQueryKey(), getGetDayGoalQueryKey(), getGetGoalStreaksQueryKey(),
           getGetRewardsSummaryQueryKey(), getListRewardRulesQueryKey(), getListRewardHistoryQueryKey(),
         ]) client.invalidateQueries({ queryKey });
         toast({ title: t("settings.readingGoals.saved") });

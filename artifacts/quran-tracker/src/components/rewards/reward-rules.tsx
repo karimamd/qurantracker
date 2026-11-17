@@ -93,6 +93,8 @@ const IDEAS: Array<Omit<Draft, "name">> = [
   { kind: "threshold", metric: "dayGoalReached", comparator: "gte", target: "1", points: "5", frequency: "daily" },
   { kind: "threshold", metric: "scopeGoalReached", comparator: "gte", target: "1", points: "5", frequency: "daily" },
   { kind: "threshold", metric: "homeworkGoalReached", comparator: "gte", target: "1", points: "5", frequency: "daily" },
+  { kind: "threshold", metric: "homeworkHifzGoalReached", comparator: "gte", target: "1", points: "5", frequency: "daily" },
+  { kind: "threshold", metric: "homeworkRevisionGoalReached", comparator: "gte", target: "1", points: "5", frequency: "daily" },
   { kind: "threshold", metric: "telawaGoalReached", comparator: "gte", target: "1", points: "5", frequency: "daily" },
   { kind: "threshold", metric: "onTrackPercent", comparator: "gte", target: "80", points: "10", frequency: "daily" },
   { kind: "threshold", metric: "delayedPages", comparator: "lte", target: "5", points: "5", frequency: "daily" },

@@ -75,6 +75,8 @@ export * from "./rewardMetricValue";
 export * from "./rewardMetricValueScope";
 export * from "./rewardMetricValueValueType";
 export * from "./rewardPrize";
+export * from "./rewardPrizeBucket";
+export * from "./rewardPrizeBucketInput";
 export * from "./rewardRedemption";
 export * from "./rewardRuleBase";
 export * from "./rewardRuleBaseComparator";

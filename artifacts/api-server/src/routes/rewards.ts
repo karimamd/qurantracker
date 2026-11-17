@@ -9,7 +9,7 @@
  * simultaneous redeems can't both pass the balance check.
  */
 import { Router, type IRouter } from "express";
-import { db, rewardEventsTable, rewardPrizesTable, rewardRedemptionsTable, rewardRulesTable, type RewardRule } from "@workspace/db";
+import { db, rewardEventsTable, rewardPrizesTable, rewardPrizeBucketsTable, rewardRedemptionsTable, rewardRulesTable, type RewardRule } from "@workspace/db";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import {
   GetRewardsSummaryResponse,
@@ -34,6 +34,7 @@ import {
 } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/requireAuth";
 import { REWARDS_LOCK_NAMESPACE } from "../lib/reward-history";
+import rewardPrizeBucketsRouter from "./reward-prize-buckets";
 import {
   METRIC_DEFS,
   METRIC_KEYS,
@@ -50,6 +51,7 @@ import {
 const router: IRouter = Router();
 
 router.use(requireAuth);
+router.use(rewardPrizeBucketsRouter);
 
 async function computeBalance(userId: string): Promise<{ earned: number; spent: number; balance: number }> {
   const [{ earned }] = await db
@@ -160,10 +162,24 @@ router.post("/rewards/prizes", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const [created] = await db
-    .insert(rewardPrizesTable)
-    .values({ userId, name: parsed.data.name.trim(), cost: parsed.data.cost })
-    .returning();
+  const { bucketId = null, name, cost } = parsed.data;
+  if (!name.trim() || !Number.isSafeInteger(cost) || (bucketId !== null && !Number.isSafeInteger(bucketId))) {
+    res.status(400).json({ error: "A name, whole-number cost and valid bucket are required" });
+    return;
+  }
+  const created = await db.transaction(async tx => {
+    if (bucketId !== null) {
+      const [bucket] = await tx.select({ id: rewardPrizeBucketsTable.id }).from(rewardPrizeBucketsTable)
+        .where(and(eq(rewardPrizeBucketsTable.userId, userId), eq(rewardPrizeBucketsTable.id, bucketId))).for("share");
+      if (!bucket) return null;
+    }
+    const [row] = await tx.insert(rewardPrizesTable).values({ userId, name: name.trim(), cost, bucketId }).returning();
+    return row;
+  });
+  if (!created) {
+    res.status(400).json({ error: "Bucket not found" });
+    return;
+  }
   res.status(201).json(ListRewardPrizesResponseItem.parse(created));
 });
 
@@ -176,13 +192,34 @@ router.patch("/rewards/prizes/:id", async (req, res): Promise<void> => {
     return;
   }
   const patch: Partial<typeof rewardPrizesTable.$inferInsert> = {};
+  if ((parsed.data.name !== undefined && !parsed.data.name.trim()) ||
+    (parsed.data.cost !== undefined && !Number.isSafeInteger(parsed.data.cost)) ||
+    (parsed.data.bucketId != null && !Number.isSafeInteger(parsed.data.bucketId))) {
+    res.status(400).json({ error: "Invalid prize name, cost or bucket" });
+    return;
+  }
   if (parsed.data.name !== undefined) patch.name = parsed.data.name.trim();
   if (parsed.data.cost !== undefined) patch.cost = parsed.data.cost;
-  const [updated] = await db
-    .update(rewardPrizesTable)
-    .set(patch)
-    .where(and(eq(rewardPrizesTable.userId, userId), eq(rewardPrizesTable.id, params.data.id)))
-    .returning();
+  if (parsed.data.bucketId !== undefined) patch.bucketId = parsed.data.bucketId;
+  if (!Object.keys(patch).length) {
+    res.status(400).json({ error: "No prize changes provided" });
+    return;
+  }
+  const result = await db.transaction(async tx => {
+    if (patch.bucketId != null) {
+      const [bucket] = await tx.select({ id: rewardPrizeBucketsTable.id }).from(rewardPrizeBucketsTable)
+        .where(and(eq(rewardPrizeBucketsTable.userId, userId), eq(rewardPrizeBucketsTable.id, patch.bucketId))).for("share");
+      if (!bucket) return { invalidBucket: true as const };
+    }
+    const [updated] = await tx.update(rewardPrizesTable).set(patch)
+      .where(and(eq(rewardPrizesTable.userId, userId), eq(rewardPrizesTable.id, params.data.id))).returning();
+    return { invalidBucket: false as const, updated };
+  });
+  if (result.invalidBucket) {
+    res.status(400).json({ error: "Bucket not found" });
+    return;
+  }
+  const updated = result.updated;
   if (!updated) {
     res.status(404).json({ error: "Prize not found" });
     return;
