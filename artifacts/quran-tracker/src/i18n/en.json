@@ -1038,6 +1038,40 @@
     "addedToast_other": "Added {{count}} pages to scope as {{quality}}"
   },
   "rewards": {
+    "groups": {
+      "navigation": "Jump to a reward section",
+      "ruleCount_one": "{{count}} reward rule",
+      "ruleCount_other": "{{count}} reward rules",
+      "addToGroup": "Add a reward to {{group}}",
+      "telawa": {
+        "title": "Telawa",
+        "description": "Khatmah and in-scope reading, with their daily goal rewards."
+      },
+      "recitation": {
+        "title": "Recall from memory",
+        "description": "Recitation practice, quality improvements, and memorization achievements."
+      },
+      "homework": {
+        "title": "Homework",
+        "description": "Rewards for reaching your homework goals."
+      },
+      "tafsir": {
+        "title": "Tafseer",
+        "description": "Reading ayah explanations and reaching your daily Tafseer goal."
+      },
+      "tadabbor": {
+        "title": "Tadabbor",
+        "description": "Writing reflections and questions, and reaching your daily Tadabbor goal."
+      },
+      "combined": {
+        "title": "Combined goals",
+        "description": "Rewards for your combined daily reading progress and day goal."
+      },
+      "other": {
+        "title": "Other rewards",
+        "description": "Additional reward rules that do not belong to an activity above."
+      }
+    },
     "earnPoints": "Points to earn",
     "spendPoints": "Points to spend",
     "prizeCostHint": "Claim for {{count}} points",

@@ -1134,6 +1134,44 @@
     "addedToast_other": "تمت إضافة {{count}} صفحة إلى النطاق بتقييم {{quality}}"
   },
   "rewards": {
+    "groups": {
+      "navigation": "الانتقال إلى قسم مكافآت",
+      "ruleCount_zero": "لا توجد قواعد مكافأة",
+      "ruleCount_one": "قاعدة مكافأة واحدة",
+      "ruleCount_two": "قاعدتا مكافأة",
+      "ruleCount_few": "{{count}} قواعد مكافأة",
+      "ruleCount_many": "{{count}} قاعدة مكافأة",
+      "ruleCount_other": "{{count}} قاعدة مكافأة",
+      "addToGroup": "إضافة مكافأة إلى {{group}}",
+      "telawa": {
+        "title": "التلاوة",
+        "description": "قراءة الختمة والمقرّر، مع مكافآت تحقيق أهدافهما اليومية."
+      },
+      "recitation": {
+        "title": "التسميع",
+        "description": "التسميع من الذاكرة، وتحسين الإتقان، وإنجازات الحفظ."
+      },
+      "homework": {
+        "title": "الواجب",
+        "description": "مكافآت تحقيق أهداف الواجب."
+      },
+      "tafsir": {
+        "title": "التفسير",
+        "description": "قراءة تفسير الآيات وتحقيق هدف التفسير اليومي."
+      },
+      "tadabbor": {
+        "title": "التدبّر",
+        "description": "كتابة التأملات والأسئلة وتحقيق هدف التدبّر اليومي."
+      },
+      "combined": {
+        "title": "الأهداف المجمّعة",
+        "description": "مكافآت التقدّم في القراءة اليومية المجمّعة وتحقيق هدف اليوم."
+      },
+      "other": {
+        "title": "مكافآت أخرى",
+        "description": "قواعد مكافأة إضافية لا تندرج تحت الأنشطة أعلاه."
+      }
+    },
     "earnPoints": "نقاط تُكتسب",
     "spendPoints": "نقاط تُنفق",
     "prizeCostHint": "احصل عليها مقابل {{count}} نقطة",

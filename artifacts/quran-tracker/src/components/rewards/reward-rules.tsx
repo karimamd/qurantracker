@@ -53,6 +53,8 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useRewardOrder } from "./use-reward-order";
 import { SortableRewardList } from "./sortable-reward-list";
+import { REWARD_GROUPS, rewardGroupFor, reorderRewardGroup, type RewardGroup } from "./reward-groups";
+import { RewardGroupSection } from "./reward-group-section";
 
 type Kind = "perUnit" | "threshold";
 type Comparator = "gte" | "lte";
@@ -289,7 +291,7 @@ function RuleDialog({
   setDraft: (d: Draft) => void;
   metrics: RewardMetricValue[];
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const createRule = useCreateRewardRule();
@@ -382,17 +384,17 @@ function RuleDialog({
 
           <div className="space-y-1.5">
             <Label>{t("rewards.rules.metricLabel")}</Label>
-            <Select value={draft.metric} onValueChange={v => setDraft({ ...draft, metric: v as RewardMetricKey })}>
+            <Select dir={i18n.dir()} value={draft.metric} onValueChange={v => setDraft({ ...draft, metric: v as RewardMetricKey })}>
               <SelectTrigger data-testid="rule-metric-select">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {(["daily", "overall"] as const).map(scope => {
-                  const items = selectableMetrics.filter(x => x.scope === scope);
+                {REWARD_GROUPS.map(group => {
+                  const items = selectableMetrics.filter(x => rewardGroupFor(x.key) === group);
                   if (items.length === 0) return null;
                   return (
-                    <SelectGroup key={scope}>
-                      <SelectLabel>{scope === "daily" ? t("rewards.rules.scopeDaily") : t("rewards.rules.scopeOverall")}</SelectLabel>
+                    <SelectGroup key={group}>
+                      <SelectLabel>{t(`rewards.groups.${group}.title`)}</SelectLabel>
                       {items.map(x => (
                         <SelectItem key={x.key} value={x.key}>
                           {t(`rewards.metricKey.${x.key}`)}
@@ -576,6 +578,26 @@ export function RewardRulesSection() {
           (idea.kind === "perUnit" || (r.comparator === idea.comparator && String(r.target) === idea.target)),
       ),
   );
+  const groups = REWARD_GROUPS.map(key => ({
+    key,
+    rules: order.items.filter(rule => rewardGroupFor(rule.metric) === key),
+    ideas: ideas.filter(idea => rewardGroupFor(idea.metric) === key),
+  })).filter(group => group.rules.length > 0 || group.ideas.length > 0);
+
+  const openCreateInGroup = (group: RewardGroup) => {
+    const metric = data.metrics.find(m => rewardGroupFor(m.key) === group && supportsPerUnit(m))
+      ?? data.metrics.find(m => rewardGroupFor(m.key) === group);
+    if (!metric) {
+      openCreate();
+      return;
+    }
+    openCreate({
+      ...EMPTY_DRAFT,
+      kind: supportsPerUnit(metric) ? "perUnit" : "threshold",
+      metric: metric.key,
+      target: metric.valueType === "boolean" ? "1" : supportsPerUnit(metric) ? "" : String(metric.value),
+    });
+  };
 
   return (
     <>
@@ -593,15 +615,29 @@ export function RewardRulesSection() {
           </div>
           <p className="text-xs text-muted-foreground">{t("rewards.rules.hint")}</p>
         </CardHeader>
-        <CardContent className="pt-0 pb-3">
-          {data.rules.length === 0 ? (
+        <CardContent className="pt-0 pb-3 space-y-4">
+          <nav className="flex flex-wrap gap-2" aria-label={t("rewards.groups.navigation")}>
+            {groups.map(group => (
+              <a key={group.key} href={`#reward-group-${group.key}`}
+                className="rounded-full border bg-background px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/10 transition-colors"
+                data-testid={`reward-group-jump-${group.key}`}>
+                {t(`rewards.groups.${group.key}.title`)}
+              </a>
+            ))}
+          </nav>
+          {data.rules.length === 0 && (
             <p className="text-sm text-muted-foreground py-3 text-center">{t("rewards.rules.empty")}</p>
-          ) : (
-            <SortableRewardList
-              items={order.items}
+          )}
+          <div className="space-y-5" data-testid="rewards-rule-list">
+          {groups.map(group => (
+            <RewardGroupSection key={group.key} group={group.key} count={group.rules.length}
+              onAdd={() => openCreateInGroup(group.key)}>
+            {group.rules.length > 0 && <SortableRewardList
+              items={group.rules}
               label={rule => rule.name || t(`rewards.metricKey.${rule.metric}`)}
-              disabled={order.disabled} saving={order.saving} onReorder={order.save}
-              testId="rewards-rule-list"
+              disabled={order.disabled} saving={order.saving}
+              onReorder={ids => order.save(reorderRewardGroup(order.items, group.key, ids))}
+              testId={`rewards-rule-list-${group.key}`}
             >
               {rule => (
                 <RuleRow
@@ -612,18 +648,16 @@ export function RewardRulesSection() {
                   onToggle={enabled => updateRule.mutate({ id: rule.id, data: { enabled } }, { onSettled: invalidate })}
                 />
               )}
-            </SortableRewardList>
-          )}
-          {order.loadError && <Button variant="ghost" size="sm" onClick={() => order.retry()}>{t("rewards.orderLoadFailed")}</Button>}
+            </SortableRewardList>}
 
-          {ideas.length > 0 && (
+          {group.ideas.length > 0 && (
             <div className="mt-3 pt-3 border-t">
               <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 mb-2">
                 <Lightbulb className="w-3.5 h-3.5" />
                 {t("rewards.rules.ideasTitle")}
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {ideas.map(idea => {
+                {group.ideas.map(idea => {
                   const m = meta.get(idea.metric);
                   const rule = { ...idea, target: parseInt(idea.target, 10) || 0, points: parseInt(idea.points, 10) };
                   const label =
@@ -635,10 +669,10 @@ export function RewardRulesSection() {
                       key={`${idea.kind}-${idea.metric}-${idea.target}`}
                       type="button"
                       onClick={() => openCreate(idea)}
-                      className="inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-1 text-xs hover:bg-muted/60 hover:border-solid transition-colors"
+                      className="inline-flex max-w-full items-start gap-1 rounded-lg border border-dashed px-2.5 py-2 text-start text-xs hover:bg-muted/60 hover:border-solid transition-colors"
                       data-testid={`rule-idea-${idea.kind}-${idea.metric}`}
                     >
-                      <Plus className="w-3 h-3" />
+                      <Plus className="w-3 h-3 shrink-0 mt-0.5" />
                       {label}
                     </button>
                   );
@@ -646,6 +680,10 @@ export function RewardRulesSection() {
               </div>
             </div>
           )}
+            </RewardGroupSection>
+          ))}
+          </div>
+          {order.loadError && <Button variant="ghost" size="sm" onClick={() => order.retry()}>{t("rewards.orderLoadFailed")}</Button>}
         </CardContent>
       </Card>
 
