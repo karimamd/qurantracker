@@ -78,6 +78,10 @@ export const settingsTable = pgTable("settings", {
   // Null preserves the weekly-derived daily share. A number sets an
   // independent daily count of active-homework reads/recitations; 0 disables.
   homeworkDailyReadGoal: integer("homework_daily_read_goal"),
+  // Keep inactive targets so switching mode never discards configuration.
+  homeworkGoalMode: text("homework_goal_mode").notNull().default("overall"),
+  homeworkHifzDailyReadGoal: integer("homework_hifz_daily_read_goal"),
+  homeworkRevisionDailyReadGoal: integer("homework_revision_daily_read_goal"),
   // Minimum size of the combined day goal (Telawa + in-scope reading +
   // homework reading). When the three tracks' own daily targets add up to
   // less than this, extra pages on any track fill the gap. 0 disables.

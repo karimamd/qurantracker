@@ -13,6 +13,8 @@ export const GoalStreakKey = {
   telawa: "telawa",
   scope: "scope",
   homework: "homework",
+  homeworkHifz: "homeworkHifz",
+  homeworkRevision: "homeworkRevision",
   tafsir: "tafsir",
   tadabbor: "tadabbor",
 } as const;

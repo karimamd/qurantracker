@@ -41,7 +41,7 @@ export async function computeGoalStatuses(userId: string): Promise<GoalStatuses>
     getTafsirProgress(userId),
     getTadabborProgress(userId),
   ]);
-  const track = (key: "telawa" | "scope" | "homework") => {
+  const track = (key: "telawa" | "scope" | "homework" | "homeworkHifz" | "homeworkRevision") => {
     const t = dayGoal.tracks.find(tr => tr.key === key);
     return t ? statusOf(t.target, t.done >= t.target) : "off";
   };
@@ -51,6 +51,8 @@ export async function computeGoalStatuses(userId: string): Promise<GoalStatuses>
       telawa: track("telawa"),
       scope: track("scope"),
       homework: track("homework"),
+      homeworkHifz: track("homeworkHifz"),
+      homeworkRevision: track("homeworkRevision"),
       tafsir: statusOf(tafsir.dailyGoal, tafsir.goalReached),
       tadabbor: statusOf(tadabbor.dailyGoal, tadabbor.goalReached),
     },

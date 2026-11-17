@@ -1,4 +1,5 @@
-import { useGetSettings, useUpdateSettings, getGetSettingsQueryKey, getGetDayGoalQueryKey, getGetRewardsSummaryQueryKey, getListRewardRulesQueryKey, getListRewardHistoryQueryKey, getGetTelawaTodayQueryKey, getGetTelawaScopeTodayQueryKey } from "@workspace/api-client-react";
+import { useGetSettings, useUpdateSettings, getGetSettingsQueryKey, getGetDayGoalQueryKey, getGetRewardsSummaryQueryKey, getListRewardRulesQueryKey, getListRewardHistoryQueryKey, getGetTelawaTodayQueryKey, getGetTelawaScopeTodayQueryKey, getGetGoalStreaksQueryKey, getGetTelawaHomeworkReadingQueryKey, getGetTafsirTodayQueryKey, getGetTadabborTodayQueryKey, getListHomeworkQueryKey } from "@workspace/api-client-react";
+import { HomeworkGoalSettings, type HomeworkGoalMode } from "@/components/homework-goal-settings";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,7 +44,7 @@ export default function SettingsPage() {
   useEffect(() => {
     if (isLoading) return;
     const goal = new URLSearchParams(search).get("goal");
-    if (!goal || !["minimum", "telawa", "scope", "homework", "tafsir", "tadabbor"].includes(goal)) return;
+    if (!goal || !["minimum", "telawa", "scope", "homework", "homeworkHifz", "homeworkRevision", "tafsir", "tadabbor"].includes(goal)) return;
     const frame = requestAnimationFrame(() => {
       const section = document.getElementById(`goal-${goal}`);
       section?.scrollIntoView({ block: "center" });
@@ -59,6 +60,9 @@ export default function SettingsPage() {
   const [telawaPagesPerDay, setTelawaPagesPerDay] = useState("");
   const [homeworkWeeklyReadGoal, setHomeworkWeeklyReadGoal] = useState("");
   const [homeworkDailyReadGoal, setHomeworkDailyReadGoal] = useState("");
+  const [homeworkGoalMode, setHomeworkGoalMode] = useState<HomeworkGoalMode>("overall");
+  const [homeworkHifzDailyReadGoal, setHomeworkHifzDailyReadGoal] = useState("");
+  const [homeworkRevisionDailyReadGoal, setHomeworkRevisionDailyReadGoal] = useState("");
   const [dailyGoalMinimum, setDailyGoalMinimum] = useState("");
   const [tafsirDailyGoal, setTafsirDailyGoal] = useState("");
   const [tadabborDailyGoal, setTadabborDailyGoal] = useState("");
@@ -98,6 +102,9 @@ export default function SettingsPage() {
       setTelawaPagesPerDay(String(settings.telawaPagesPerDay));
       setHomeworkWeeklyReadGoal(String(settings.homeworkWeeklyReadGoal));
       setHomeworkDailyReadGoal(settings.homeworkDailyReadGoal == null ? "" : String(settings.homeworkDailyReadGoal));
+      setHomeworkGoalMode(settings.homeworkGoalMode === "separate" || settings.homeworkGoalMode === "off" ? settings.homeworkGoalMode : "overall");
+      setHomeworkHifzDailyReadGoal(settings.homeworkHifzDailyReadGoal == null ? "" : String(settings.homeworkHifzDailyReadGoal));
+      setHomeworkRevisionDailyReadGoal(settings.homeworkRevisionDailyReadGoal == null ? "" : String(settings.homeworkRevisionDailyReadGoal));
       setDailyGoalMinimum(String(settings.dailyGoalMinimum));
       setTafsirDailyGoal(String(settings.tafsirDailyGoal));
       setTadabborDailyGoal(String(settings.tadabborDailyGoal));
@@ -212,14 +219,34 @@ export default function SettingsPage() {
   };
 
   const handleSave = () => {
-    const tppd = parseInt(telawaPagesPerDay, 10);
-    const hwrg = parseInt(homeworkWeeklyReadGoal, 10);
+    // Strict whole-number parsing: invalid input blocks the save with a
+    // specific message instead of being silently dropped.
+    const whole = (v: string, min: number, max: number): number | "invalid" => {
+      const trimmed = v.trim();
+      if (!/^\d+$/.test(trimmed)) return "invalid";
+      const n = Number(trimmed);
+      return Number.isSafeInteger(n) && n >= min && n <= max ? n : "invalid";
+    };
+    const optionalWhole = (v: string, min: number, max: number): number | null | "invalid" =>
+      v.trim() === "" ? null : whole(v, min, max);
+    const fail = (key: string) => {
+      toast({ title: t(key), variant: "destructive" });
+    };
+    const tppd = whole(telawaPagesPerDay, 1, 604);
+    if (tppd === "invalid") return fail("settings.telawa.invalid");
+    const hwrg = whole(homeworkWeeklyReadGoal, 1, 50);
+    if (hwrg === "invalid") return fail("settings.homeworkReadGoal.invalid");
+    const hhdg = optionalWhole(homeworkHifzDailyReadGoal, 0, 200);
+    if (hhdg === "invalid") return fail("settings.homeworkGoals.hifz.invalid");
+    const hrdg = optionalWhole(homeworkRevisionDailyReadGoal, 0, 200);
+    if (hrdg === "invalid") return fail("settings.homeworkGoals.revision.invalid");
     const hdrg = homeworkDailyReadGoal.trim() === "" ? null : Number(homeworkDailyReadGoal);
     if (hdrg !== null && (!Number.isSafeInteger(hdrg) || hdrg < 0 || hdrg > 200)) {
       toast({ title: t("settings.homeworkDailyReadGoal.invalid"), variant: "destructive" });
       return;
     }
-    const dgm = parseInt(dailyGoalMinimum, 10);
+    const dgm = whole(dailyGoalMinimum, 0, 200);
+    if (dgm === "invalid") return fail("settings.dailyGoalMinimum.invalid");
     const tdg = Number(tafsirDailyGoal);
     const ndg = Number(tadabborDailyGoal);
     if (tadabborDailyGoal.trim() === "" || !Number.isInteger(ndg) || ndg < 0 || ndg > 6236) {
@@ -251,13 +278,19 @@ export default function SettingsPage() {
           goodDays: parseInt(goodDays, 10),
           hardDays: parseInt(hardDays, 10),
           relearnDays: parseInt(relearnDays, 10),
-          telawaPagesPerDay: Number.isFinite(tppd) && tppd >= 1 && tppd <= 604 ? tppd : undefined,
+          telawaPagesPerDay: tppd,
           // Per-page weekly read target for homework pages. Bounds mirror the
           // OpenAPI schema (1-50); out-of-range drops the field so the rest of
           // the form still saves.
-          homeworkWeeklyReadGoal: Number.isFinite(hwrg) && hwrg >= 1 && hwrg <= 50 ? hwrg : undefined,
+          homeworkWeeklyReadGoal: hwrg,
           homeworkDailyReadGoal: hdrg,
-          dailyGoalMinimum: Number.isFinite(dgm) && dgm >= 0 && dgm <= 200 ? dgm : undefined,
+          // Mode and every target are always sent together so switching
+          // modes never clears a stored value.
+          homeworkGoalMode,
+          // Blank and 0 both mean "off" for the split targets; keep 0 explicit.
+          homeworkHifzDailyReadGoal: hhdg === null ? 0 : hhdg,
+          homeworkRevisionDailyReadGoal: hrdg === null ? 0 : hrdg,
+          dailyGoalMinimum: dgm,
           tafsirDailyGoal: tdg,
           tadabborDailyGoal: ndg,
           // Bounds match the OpenAPI schema (14-64). Drop the field when
@@ -287,8 +320,16 @@ export default function SettingsPage() {
           queryClient.invalidateQueries({ queryKey: getListRewardRulesQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListRewardHistoryQueryKey() });
           queryClient.invalidateQueries({ predicate: q => q.queryKey.some(k => typeof k === "string" && k.startsWith("/api/tafsir/")) });
-          queryClient.invalidateQueries({ queryKey: ["/api/tadabbor/today"] });
+          queryClient.invalidateQueries({ queryKey: getGetTadabborTodayQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetTafsirTodayQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetGoalStreaksQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetTelawaHomeworkReadingQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getListHomeworkQueryKey() });
+          queryClient.invalidateQueries({ predicate: q => q.queryKey.some(k => typeof k === "string" && k.startsWith("/api/homework")) });
           toast({ title: t("settings.intervals.saved") });
+        },
+        onError: () => {
+          toast({ title: t("settings.saveFailed"), variant: "destructive" });
         },
       }
     );
@@ -364,6 +405,23 @@ export default function SettingsPage() {
             </div>
           ))}
 
+        </CardContent>
+      </Card>
+
+      <Card className="border shadow-sm" data-testid="settings-daily-goals-card">
+        <CardHeader>
+          <CardTitle className="text-base">{t("settings.goalGroups.title")}</CardTitle>
+          <CardDescription>{t("settings.goalGroups.description")}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6 divide-y divide-border [&>section]:pt-6 [&>section:first-child]:pt-0">
+          <section className="space-y-3" aria-labelledby="goal-group-reading" data-testid="goal-group-reading">
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs font-semibold tabular-nums text-primary/70">01</span>
+              <div>
+                <h3 id="goal-group-reading" className="text-sm font-semibold">{t("settings.goalGroups.reading.title")}</h3>
+                <p className="text-xs text-muted-foreground">{t("settings.goalGroups.reading.description")}</p>
+              </div>
+            </div>
           <div className="flex items-center justify-between p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-telawa">
             <div>
               <div className="font-medium text-sm">{t("settings.telawa.label")}</div>
@@ -385,6 +443,15 @@ export default function SettingsPage() {
 
           <ReadingGoalSettings />
 
+          </section>
+          <section className="space-y-3" aria-labelledby="goal-group-homework" data-testid="goal-group-homework">
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs font-semibold tabular-nums text-primary/70">02</span>
+              <div>
+                <h3 id="goal-group-homework" className="text-sm font-semibold">{t("settings.goalGroups.homework.title")}</h3>
+                <p className="text-xs text-muted-foreground">{t("settings.goalGroups.homework.description")}</p>
+              </div>
+            </div>
           <div className="flex items-center justify-between p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-homework-weekly-read-goal">
             <div>
               <div className="font-medium text-sm">{t("settings.homeworkReadGoal.label")}</div>
@@ -404,27 +471,80 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div id="goal-homework" className="flex flex-col gap-3 p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-homework-daily-read-goal">
+          <HomeworkGoalSettings
+            mode={homeworkGoalMode}
+            onModeChange={setHomeworkGoalMode}
+            overall={homeworkDailyReadGoal}
+            onOverallChange={setHomeworkDailyReadGoal}
+            hifz={homeworkHifzDailyReadGoal}
+            onHifzChange={setHomeworkHifzDailyReadGoal}
+            revision={homeworkRevisionDailyReadGoal}
+            onRevisionChange={setHomeworkRevisionDailyReadGoal}
+          />
+          </section>
+          <section className="space-y-3" aria-labelledby="goal-group-tafsir" data-testid="goal-group-tafsir">
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs font-semibold tabular-nums text-primary/70">03</span>
+              <div>
+                <h3 id="goal-group-tafsir" className="text-sm font-semibold">{t("settings.goalGroups.tafsir.title")}</h3>
+                <p className="text-xs text-muted-foreground">{t("settings.goalGroups.tafsir.description")}</p>
+              </div>
+            </div>
+          <div id="goal-tafsir" className="scroll-mt-6 flex items-center justify-between gap-3 p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-tafsir-daily-goal">
             <div>
-              <label htmlFor="homework-daily-read-goal" className="font-medium text-sm">{t("settings.homeworkDailyReadGoal.label")}</label>
-              <div id="homework-daily-read-goal-description" className="text-xs text-muted-foreground">{t("settings.homeworkDailyReadGoal.description")}</div>
+              <label htmlFor="tafsir-daily-goal" className="font-medium text-sm">{t("settings.tafsirDailyGoal.label")}</label>
+              <div className="text-xs text-muted-foreground">{t("settings.tafsirDailyGoal.description")}</div>
             </div>
             <Input
-              id="homework-daily-read-goal"
+              id="tafsir-daily-goal"
               type="number"
               min={0}
-              max={200}
+              max={6236}
               step={1}
-              className="w-full sm:w-48"
-              value={homeworkDailyReadGoal}
-              placeholder={t("settings.homeworkDailyReadGoal.automatic")}
-              onChange={e => setHomeworkDailyReadGoal(e.target.value)}
-              aria-describedby="homework-daily-read-goal-description"
-              data-testid="input-homework-daily-read-goal"
+              className="w-20 shrink-0 text-center"
+              value={tafsirDailyGoal}
+              onChange={e => setTafsirDailyGoal(e.target.value)}
+              data-testid="input-tafsir-daily-goal"
             />
           </div>
 
-          <div id="goal-minimum" className="flex items-center justify-between p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-daily-goal-minimum">
+          </section>
+          <section className="space-y-3" aria-labelledby="goal-group-tadabbor" data-testid="goal-group-tadabbor">
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs font-semibold tabular-nums text-primary/70">04</span>
+              <div>
+                <h3 id="goal-group-tadabbor" className="text-sm font-semibold">{t("settings.goalGroups.tadabbor.title")}</h3>
+                <p className="text-xs text-muted-foreground">{t("settings.goalGroups.tadabbor.description")}</p>
+              </div>
+            </div>
+          <div id="goal-tadabbor" className="scroll-mt-6 flex items-center justify-between gap-3 p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-tadabbor-daily-goal">
+            <div>
+              <label htmlFor="tadabbor-daily-goal" className="font-medium text-sm">{t("settings.tadabborDailyGoal.label")}</label>
+              <div className="text-xs text-muted-foreground">{t("settings.tadabborDailyGoal.description")}</div>
+            </div>
+            <Input
+              id="tadabbor-daily-goal"
+              type="number"
+              min={0}
+              max={6236}
+              step={1}
+              className="w-20 shrink-0 text-center"
+              value={tadabborDailyGoal}
+              onChange={e => setTadabborDailyGoal(e.target.value)}
+              data-testid="input-tadabbor-daily-goal"
+            />
+          </div>
+
+          </section>
+          <section className="space-y-3" aria-labelledby="goal-group-minimum" data-testid="goal-group-minimum">
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs font-semibold tabular-nums text-primary/70">05</span>
+              <div>
+                <h3 id="goal-group-minimum" className="text-sm font-semibold">{t("settings.goalGroups.minimum.title")}</h3>
+                <p className="text-xs text-muted-foreground">{t("settings.goalGroups.minimum.description")}</p>
+              </div>
+            </div>
+          <div id="goal-minimum" className="scroll-mt-6 flex items-center justify-between p-3 rounded-lg border-s-4 border-l-amber-500 bg-muted/30" data-testid="setting-daily-goal-minimum">
             <div>
               <div className="font-medium text-sm">{t("settings.dailyGoalMinimum.label")}</div>
               <div className="text-xs text-muted-foreground">{t("settings.dailyGoalMinimum.description")}</div>
@@ -443,42 +563,16 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div id="goal-tafsir" className="flex items-center justify-between gap-3 p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-tafsir-daily-goal">
-            <div>
-              <label htmlFor="tafsir-daily-goal" className="font-medium text-sm">{t("settings.tafsirDailyGoal.label")}</label>
-              <div className="text-xs text-muted-foreground">{t("settings.tafsirDailyGoal.description")}</div>
-            </div>
-            <Input
-              id="tafsir-daily-goal"
-              type="number"
-              min={0}
-              max={6236}
-              step={1}
-              className="w-20 shrink-0 text-center"
-              value={tafsirDailyGoal}
-              onChange={e => setTafsirDailyGoal(e.target.value)}
-              data-testid="input-tafsir-daily-goal"
-            />
-          </div>
+          </section>
+        </CardContent>
+      </Card>
 
-          <div id="goal-tadabbor" className="flex items-center justify-between gap-3 p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-tadabbor-daily-goal">
-            <div>
-              <label htmlFor="tadabbor-daily-goal" className="font-medium text-sm">{t("settings.tadabborDailyGoal.label")}</label>
-              <div className="text-xs text-muted-foreground">{t("settings.tadabborDailyGoal.description")}</div>
-            </div>
-            <Input
-              id="tadabbor-daily-goal"
-              type="number"
-              min={0}
-              max={6236}
-              step={1}
-              className="w-20 shrink-0 text-center"
-              value={tadabborDailyGoal}
-              onChange={e => setTadabborDailyGoal(e.target.value)}
-              data-testid="input-tadabbor-daily-goal"
-            />
-          </div>
-
+      <Card className="border shadow-sm" data-testid="settings-text-size-card">
+        <CardHeader>
+          <CardTitle className="text-base">{t("settings.textSize.title")}</CardTitle>
+          <CardDescription>{t("settings.textSize.description")}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
           <div className="flex items-center justify-between p-3 rounded-lg border-s-4 border-l-primary bg-muted/30" data-testid="setting-reader-font-size">
             <div>
               <div className="font-medium text-sm">{t("settings.readerFontSize.label")}</div>
@@ -523,6 +617,7 @@ export default function SettingsPage() {
             <Save className="w-4 h-4 me-2" />
             {updateSettings.isPending ? t("common.saving") : t("settings.intervals.save")}
           </Button>
+          <p className="text-xs text-center text-muted-foreground">{t("settings.saveScope")}</p>
         </CardContent>
       </Card>
 

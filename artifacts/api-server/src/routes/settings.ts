@@ -56,9 +56,11 @@ router.patch("/settings", requireAuth, async (req, res): Promise<void> => {
     res.status(400).json({ error: "tadabborDailyGoal must be a whole number" });
     return;
   }
-  if (parsed.data.homeworkDailyReadGoal != null && !Number.isInteger(parsed.data.homeworkDailyReadGoal)) {
-    res.status(400).json({ error: "homeworkDailyReadGoal must be a whole number" });
-    return;
+  for (const key of ["homeworkDailyReadGoal", "homeworkHifzDailyReadGoal", "homeworkRevisionDailyReadGoal"] as const) {
+    if (parsed.data[key] != null && !Number.isInteger(parsed.data[key])) {
+      res.status(400).json({ error: `${key} must be a whole number` });
+      return;
+    }
   }
 
   // Cross-field guard: when both thresholds are supplied together,

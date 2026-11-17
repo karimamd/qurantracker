@@ -28,6 +28,8 @@ const METRIC_GROUP: Record<RewardMetricKey, RewardGroup> = {
   tadabborNotesToday: "tadabbor",
   tadabborGoalReached: "tadabbor",
   homeworkGoalReached: "homework",
+  homeworkHifzGoalReached: "homework",
+  homeworkRevisionGoalReached: "homework",
 };
 
 export function rewardGroupFor(metric: string): RewardGroup {

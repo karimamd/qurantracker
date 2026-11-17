@@ -450,7 +450,7 @@ router.get("/telawa/homework-ayah-correctness", async (req, res): Promise<void> 
  */
 export async function getHomeworkReadingSnapshot(userId: string): Promise<{
   weeklyGoal: number;
-  pages: Array<{ pageNumber: number; name: string; weekCount: number }>;
+  pages: Array<{ pageNumber: number; name: string; weekCount: number; types: string[] }>;
 }> {
   const settings = await getSettings(userId);
   const now = new Date();
@@ -461,11 +461,12 @@ export async function getHomeworkReadingSnapshot(userId: string): Promise<{
     .where(eq(homeworkSessionsTable.userId, userId));
   const activeIds = sessions.filter((s) => !isHomeworkOverdue(s.dueDate, now)).map((s) => s.id);
 
-  let pages: Array<{ pageNumber: number; name: string; weekCount: number }> = [];
+  let pages: Array<{ pageNumber: number; name: string; weekCount: number; types: string[] }> = [];
   if (activeIds.length > 0) {
     const itemRows = await db
       .select({
         pageNumber: homeworkItemsTable.pageNumber,
+        type: homeworkItemsTable.type,
         customName: pageProgressTable.customName,
       })
       .from(homeworkItemsTable)
@@ -479,7 +480,10 @@ export async function getHomeworkReadingSnapshot(userId: string): Promise<{
       .where(and(eq(homeworkItemsTable.userId, userId), inArray(homeworkItemsTable.homeworkId, activeIds)));
 
     const nameByPage = new Map<number, string>();
+    const typesByPage = new Map<number, Set<string>>();
     for (const r of itemRows) {
+      if (!typesByPage.has(r.pageNumber)) typesByPage.set(r.pageNumber, new Set());
+      typesByPage.get(r.pageNumber)!.add(r.type);
       if (nameByPage.has(r.pageNumber)) continue;
       const defaultName = getDefaultPageName(r.pageNumber);
       nameByPage.set(r.pageNumber, r.customName && r.customName.length > 0 ? r.customName : defaultName);
@@ -495,6 +499,7 @@ export async function getHomeworkReadingSnapshot(userId: string): Promise<{
       pageNumber: p,
       name: nameByPage.get(p) ?? getDefaultPageName(p),
       weekCount: weekCounts.get(p) ?? 0,
+      types: [...(typesByPage.get(p) ?? [])],
     }));
   }
 

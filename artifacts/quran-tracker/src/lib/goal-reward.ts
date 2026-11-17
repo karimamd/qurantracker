@@ -5,6 +5,8 @@ const GOAL_METRIC: Record<GoalStreakKey, string> = {
   telawa: "telawaGoalReached",
   scope: "scopeGoalReached",
   homework: "homeworkGoalReached",
+  homeworkHifz: "homeworkHifzGoalReached",
+  homeworkRevision: "homeworkRevisionGoalReached",
   tafsir: "tafsirGoalReached",
   tadabbor: "tadabborGoalReached",
 };

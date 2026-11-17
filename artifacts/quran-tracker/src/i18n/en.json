@@ -343,7 +343,8 @@
     "telawa": {
       "label": "Telawa pages per day",
       "description": "How many pages to recite each day in the recurring rotation across all 604 pages.",
-      "pagesUnit": "pages"
+      "pagesUnit": "pages",
+      "invalid": "Enter a whole number from 1 to 604 for Telawa pages per day."
     },
     "readerFontSize": {
       "label": "Quran text size",
@@ -383,7 +384,8 @@
     "homeworkReadGoal": {
       "label": "Homework weekly read goal",
       "description": "How many times to read or recite each active homework page per week. Either reading or reciting counts.",
-      "unit": "× / week"
+      "unit": "× / week",
+      "invalid": "Enter a whole number from 1 to 50 for the weekly homework target."
     },
     "readingGoals": {
       "telawa": "Daily Khatmah reading goal",
@@ -402,7 +404,8 @@
     },
     "dailyGoalMinimum": {
       "label": "Daily goal minimum",
-      "description": "Smallest day goal on the Actions tab. Your Khatmah, in-scope and homework reading targets add up to the day goal; if they add up to less, extra pages on any of them fill the gap. 0 turns the minimum off."
+      "description": "Smallest day goal on the Actions tab. Your Khatmah, in-scope and homework reading targets add up to the day goal; if they add up to less, extra pages on any of them fill the gap. 0 turns the minimum off.",
+      "invalid": "Enter a whole number from 0 to 200 for the daily goal minimum."
     },
     "tadabborDailyGoal": {
       "label": "Daily Tadabbor goal",
@@ -457,7 +460,63 @@
       "confirmBody": "Restoring will permanently overwrite every page, recitation, mistake, homework session and Telawa entry on this account with the contents of {{file}}. This cannot be undone.",
       "confirmConfirm": "Yes, restore",
       "confirmCancel": "Cancel"
-    }
+    },
+    "goalGroups": {
+      "title": "Daily goals",
+      "description": "What counts toward each day, grouped by activity. Every goal stays editable here, even when it is turned off.",
+      "reading": {
+        "title": "Reading and Telawa",
+        "description": "Khatmah pages and in-scope reading."
+      },
+      "homework": {
+        "title": "Homework",
+        "description": "Weekly per-page target and daily homework reading."
+      },
+      "tafsir": {
+        "title": "Tafseer",
+        "description": "Ayah tafseers studied each day."
+      },
+      "tadabbor": {
+        "title": "Tadabbor",
+        "description": "Reflection notes written each day."
+      },
+      "minimum": {
+        "title": "Combined minimum",
+        "description": "A floor for the total day goal across reading tracks."
+      }
+    },
+    "homeworkGoals": {
+      "modeLabel": "Daily homework goal",
+      "mode": {
+        "overall": "One total",
+        "separate": "Hifz and revision",
+        "off": "Off"
+      },
+      "modeHelp": {
+        "overall": "One daily count covers all active homework pages. Hifz and revision targets are kept for later.",
+        "separate": "Hifz pages and revision pages each get their own daily target. The overall total is kept for later.",
+        "off": "No daily homework goal. All targets below are kept, so you can switch back anytime."
+      },
+      "active": "Active",
+      "inactive": "Kept for later",
+      "offPlaceholder": "Off",
+      "hifz": {
+        "label": "Hifz daily reads",
+        "description": "Reads of new memorization homework pages each day. 1 to 200, or blank or 0 for off.",
+        "invalid": "Enter a whole number from 0 to 200 for the Hifz daily goal, or leave it blank."
+      },
+      "revision": {
+        "label": "Revision daily reads",
+        "description": "Reads of revision homework pages each day. 1 to 200, or blank or 0 for off.",
+        "invalid": "Enter a whole number from 0 to 200 for the revision daily goal, or leave it blank."
+      }
+    },
+    "textSize": {
+      "title": "Text size",
+      "description": "Font sizes for the Reader and single-ayah view."
+    },
+    "saveScope": "Saves review intervals, daily goals, text size and bottom bar order together.",
+    "saveFailed": "Could not save settings"
   },
   "ayahsList": {
     "title": "Ayahs",

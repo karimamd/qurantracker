@@ -95,6 +95,12 @@ export const getSettingsResponseHomeworkWeeklyReadGoalMax = 50;
 export const getSettingsResponseHomeworkDailyReadGoalMin = 0;
 export const getSettingsResponseHomeworkDailyReadGoalMax = 200;
 
+export const getSettingsResponseHomeworkHifzDailyReadGoalMin = 0;
+export const getSettingsResponseHomeworkHifzDailyReadGoalMax = 200;
+
+export const getSettingsResponseHomeworkRevisionDailyReadGoalMin = 0;
+export const getSettingsResponseHomeworkRevisionDailyReadGoalMax = 200;
+
 export const getSettingsResponseDailyGoalMinimumMin = 0;
 export const getSettingsResponseDailyGoalMinimumMax = 200;
 
@@ -200,6 +206,27 @@ export const GetSettingsResponse = zod.object({
     .describe(
       "Independent daily count of reads or recitations of active homework pages. Repeats count even after weekly targets are met. Null uses the weekly-derived daily share; 0 disables. No active homework means a daily target of 0.",
     ),
+  homeworkGoalMode: zod
+    .enum(["overall", "separate", "off"])
+    .describe(
+      "Only the selected homework daily goals contribute to progress and rewards. Defaults to overall.",
+    ),
+  homeworkHifzDailyReadGoal: zod
+    .number()
+    .min(getSettingsResponseHomeworkHifzDailyReadGoalMin)
+    .max(getSettingsResponseHomeworkHifzDailyReadGoalMax)
+    .nullable()
+    .describe(
+      "Daily reads of active memorize homework pages in separate mode. Null or zero disables.",
+    ),
+  homeworkRevisionDailyReadGoal: zod
+    .number()
+    .min(getSettingsResponseHomeworkRevisionDailyReadGoalMin)
+    .max(getSettingsResponseHomeworkRevisionDailyReadGoalMax)
+    .nullable()
+    .describe(
+      "Daily reads of active revise homework pages in separate mode. Null or zero disables.",
+    ),
   dailyGoalMinimum: zod
     .number()
     .min(getSettingsResponseDailyGoalMinimumMin)
@@ -303,6 +330,12 @@ export const updateSettingsBodyHomeworkWeeklyReadGoalMax = 50;
 export const updateSettingsBodyHomeworkDailyReadGoalMin = 0;
 export const updateSettingsBodyHomeworkDailyReadGoalMax = 200;
 
+export const updateSettingsBodyHomeworkHifzDailyReadGoalMin = 0;
+export const updateSettingsBodyHomeworkHifzDailyReadGoalMax = 200;
+
+export const updateSettingsBodyHomeworkRevisionDailyReadGoalMin = 0;
+export const updateSettingsBodyHomeworkRevisionDailyReadGoalMax = 200;
+
 export const updateSettingsBodyDailyGoalMinimumMin = 0;
 export const updateSettingsBodyDailyGoalMinimumMax = 200;
 
@@ -400,6 +433,17 @@ export const UpdateSettingsBody = zod.object({
     .min(updateSettingsBodyHomeworkDailyReadGoalMin)
     .max(updateSettingsBodyHomeworkDailyReadGoalMax)
     .nullish(),
+  homeworkGoalMode: zod.enum(["overall", "separate", "off"]).optional(),
+  homeworkHifzDailyReadGoal: zod
+    .number()
+    .min(updateSettingsBodyHomeworkHifzDailyReadGoalMin)
+    .max(updateSettingsBodyHomeworkHifzDailyReadGoalMax)
+    .nullish(),
+  homeworkRevisionDailyReadGoal: zod
+    .number()
+    .min(updateSettingsBodyHomeworkRevisionDailyReadGoalMin)
+    .max(updateSettingsBodyHomeworkRevisionDailyReadGoalMax)
+    .nullish(),
   dailyGoalMinimum: zod
     .number()
     .min(updateSettingsBodyDailyGoalMinimumMin)
@@ -478,6 +522,12 @@ export const updateSettingsResponseHomeworkWeeklyReadGoalMax = 50;
 
 export const updateSettingsResponseHomeworkDailyReadGoalMin = 0;
 export const updateSettingsResponseHomeworkDailyReadGoalMax = 200;
+
+export const updateSettingsResponseHomeworkHifzDailyReadGoalMin = 0;
+export const updateSettingsResponseHomeworkHifzDailyReadGoalMax = 200;
+
+export const updateSettingsResponseHomeworkRevisionDailyReadGoalMin = 0;
+export const updateSettingsResponseHomeworkRevisionDailyReadGoalMax = 200;
 
 export const updateSettingsResponseDailyGoalMinimumMin = 0;
 export const updateSettingsResponseDailyGoalMinimumMax = 200;
@@ -583,6 +633,27 @@ export const UpdateSettingsResponse = zod.object({
     .nullable()
     .describe(
       "Independent daily count of reads or recitations of active homework pages. Repeats count even after weekly targets are met. Null uses the weekly-derived daily share; 0 disables. No active homework means a daily target of 0.",
+    ),
+  homeworkGoalMode: zod
+    .enum(["overall", "separate", "off"])
+    .describe(
+      "Only the selected homework daily goals contribute to progress and rewards. Defaults to overall.",
+    ),
+  homeworkHifzDailyReadGoal: zod
+    .number()
+    .min(updateSettingsResponseHomeworkHifzDailyReadGoalMin)
+    .max(updateSettingsResponseHomeworkHifzDailyReadGoalMax)
+    .nullable()
+    .describe(
+      "Daily reads of active memorize homework pages in separate mode. Null or zero disables.",
+    ),
+  homeworkRevisionDailyReadGoal: zod
+    .number()
+    .min(updateSettingsResponseHomeworkRevisionDailyReadGoalMin)
+    .max(updateSettingsResponseHomeworkRevisionDailyReadGoalMax)
+    .nullable()
+    .describe(
+      "Daily reads of active revise homework pages in separate mode. Null or zero disables.",
     ),
   dailyGoalMinimum: zod
     .number()
@@ -2620,7 +2691,13 @@ export const GetDayGoalResponse = zod.object({
     .describe("Extra pages (beyond track targets) counted toward extraNeeded."),
   tracks: zod.array(
     zod.object({
-      key: zod.enum(["telawa", "scope", "homework"]),
+      key: zod.enum([
+        "telawa",
+        "scope",
+        "homework",
+        "homeworkHifz",
+        "homeworkRevision",
+      ]),
       target: zod
         .number()
         .describe(
@@ -2641,7 +2718,15 @@ export const GetDayGoalResponse = zod.object({
     }),
   ),
   nextTrack: zod
-    .enum(["telawa", "scope", "homework", "extra", "none"])
+    .enum([
+      "telawa",
+      "scope",
+      "homework",
+      "homeworkHifz",
+      "homeworkRevision",
+      "extra",
+      "none",
+    ])
     .describe(
       'Which part of the goal the next action moves forward (\"none\" when reached or nothing to do).',
     ),
@@ -2687,6 +2772,8 @@ export const GetGoalStreaksResponse = zod.object({
         "telawa",
         "scope",
         "homework",
+        "homeworkHifz",
+        "homeworkRevision",
         "tafsir",
         "tadabbor",
       ]),
@@ -2917,6 +3004,8 @@ export const ListRewardRulesResponse = zod.object({
           "tadabborNotesToday",
           "tadabborGoalReached",
           "homeworkGoalReached",
+          "homeworkHifzGoalReached",
+          "homeworkRevisionGoalReached",
         ]),
         comparator: zod.enum(["gte", "lte"]),
         target: zod.number(),
@@ -2969,6 +3058,8 @@ export const ListRewardRulesResponse = zod.object({
         "tadabborNotesToday",
         "tadabborGoalReached",
         "homeworkGoalReached",
+        "homeworkHifzGoalReached",
+        "homeworkRevisionGoalReached",
       ]),
       scope: zod.enum(["daily", "overall"]),
       valueType: zod.enum(["count", "percent", "boolean"]),
@@ -3013,6 +3104,8 @@ export const CreateRewardRuleBody = zod.object({
     "tadabborNotesToday",
     "tadabborGoalReached",
     "homeworkGoalReached",
+    "homeworkHifzGoalReached",
+    "homeworkRevisionGoalReached",
   ]),
   comparator: zod.enum(["gte", "lte"]).optional(),
   target: zod
@@ -3066,6 +3159,8 @@ export const UpdateRewardRuleBody = zod.object({
       "tadabborNotesToday",
       "tadabborGoalReached",
       "homeworkGoalReached",
+      "homeworkHifzGoalReached",
+      "homeworkRevisionGoalReached",
     ])
     .optional(),
   comparator: zod.enum(["gte", "lte"]).optional(),
@@ -3111,6 +3206,8 @@ export const UpdateRewardRuleResponse = zod.object({
     "tadabborNotesToday",
     "tadabborGoalReached",
     "homeworkGoalReached",
+    "homeworkHifzGoalReached",
+    "homeworkRevisionGoalReached",
   ]),
   comparator: zod.enum(["gte", "lte"]),
   target: zod.number(),

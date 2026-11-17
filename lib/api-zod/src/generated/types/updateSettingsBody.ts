@@ -7,6 +7,7 @@
  */
 import type { GoalStreakTier } from "./goalStreakTier";
 import type { UpdateSettingsBodyBottomNavKeysItem } from "./updateSettingsBodyBottomNavKeysItem";
+import type { UpdateSettingsBodyHomeworkGoalMode } from "./updateSettingsBodyHomeworkGoalMode";
 import type { UpdateSettingsBodyLanguage } from "./updateSettingsBodyLanguage";
 
 export interface UpdateSettingsBody {
@@ -55,6 +56,19 @@ export interface UpdateSettingsBody {
    * @nullable
    */
   homeworkDailyReadGoal?: number | null;
+  homeworkGoalMode?: UpdateSettingsBodyHomeworkGoalMode;
+  /**
+   * @minimum 0
+   * @maximum 200
+   * @nullable
+   */
+  homeworkHifzDailyReadGoal?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 200
+   * @nullable
+   */
+  homeworkRevisionDailyReadGoal?: number | null;
   /**
    * @minimum 0
    * @maximum 200

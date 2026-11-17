@@ -118,6 +118,9 @@ const SettingsImport = z.object({
   // and restore with the schema default (3).
   homeworkWeeklyReadGoal: z.number().int().min(1).max(50).optional(),
   homeworkDailyReadGoal: z.number().int().min(0).max(200).nullable().optional(),
+  homeworkGoalMode: z.enum(["overall", "separate", "off"]).optional(),
+  homeworkHifzDailyReadGoal: z.number().int().min(0).max(200).nullable().optional(),
+  homeworkRevisionDailyReadGoal: z.number().int().min(0).max(200).nullable().optional(),
   // Optional for backward compatibility — older backups restore with the
   // schema default (5).
   dailyGoalMinimum: z.number().int().min(0).max(200).optional(),
@@ -154,7 +157,7 @@ const RewardEventImport = z.object({
   metric: z.union([
     z.enum(["recitation", "statusUpgrade", "telawaRead", "telawaGoal"]),
     z.string().regex(/^rule:[\w-]+$/).max(64),
-    z.enum(["day", "telawa", "scope", "homework", "tafsir", "tadabbor"].map(g => `streakBonus:${g}`) as [string, ...string[]]),
+    z.enum(["day", "telawa", "scope", "homework", "homeworkHifz", "homeworkRevision", "tafsir", "tadabbor"].map(g => `streakBonus:${g}`) as [string, ...string[]]),
   ]),
   label: z.string().max(200).nullable().optional(),
   points: z.number().int(),
@@ -320,7 +323,7 @@ const BackupSchema = z.object({
   })).default([]),
   // Optional for backward compatibility — older backups predate goal streaks.
   goalStreakDays: z.array(z.object({
-    goal: z.enum(["day", "telawa", "scope", "homework", "tafsir", "tadabbor"]),
+    goal: z.enum(["day", "telawa", "scope", "homework", "homeworkHifz", "homeworkRevision", "tafsir", "tadabbor"]),
     day: z.iso.date(),
     status: z.enum(["met", "off"]),
   })).default([]),
@@ -370,6 +373,9 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       autoExpireAyahMarks: settings.autoExpireAyahMarks,
       homeworkWeeklyReadGoal: settings.homeworkWeeklyReadGoal,
       homeworkDailyReadGoal: settings.homeworkDailyReadGoal,
+      homeworkGoalMode: settings.homeworkGoalMode,
+      homeworkHifzDailyReadGoal: settings.homeworkHifzDailyReadGoal,
+      homeworkRevisionDailyReadGoal: settings.homeworkRevisionDailyReadGoal,
       dailyGoalMinimum: settings.dailyGoalMinimum,
       tafsirDailyGoal: settings.tafsirDailyGoal,
       tadabborDailyGoal: settings.tadabborDailyGoal,

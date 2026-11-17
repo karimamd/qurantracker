@@ -16,6 +16,8 @@ export const DayGoalNextTrack = {
   telawa: "telawa",
   scope: "scope",
   homework: "homework",
+  homeworkHifz: "homeworkHifz",
+  homeworkRevision: "homeworkRevision",
   extra: "extra",
   none: "none",
 } as const;

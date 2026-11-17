@@ -32,4 +32,6 @@ export const RewardMetricKey = {
   tadabborNotesToday: "tadabborNotesToday",
   tadabborGoalReached: "tadabborGoalReached",
   homeworkGoalReached: "homeworkGoalReached",
+  homeworkHifzGoalReached: "homeworkHifzGoalReached",
+  homeworkRevisionGoalReached: "homeworkRevisionGoalReached",
 } as const;

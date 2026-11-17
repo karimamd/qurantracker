@@ -13,4 +13,6 @@ export const DayGoalTrackKey = {
   telawa: "telawa",
   scope: "scope",
   homework: "homework",
+  homeworkHifz: "homeworkHifz",
+  homeworkRevision: "homeworkRevision",
 } as const;

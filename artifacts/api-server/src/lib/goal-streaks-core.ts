@@ -6,7 +6,7 @@
  * other missing past day breaks it. Today counts only once it is met — until
  * then the streak shown runs through yesterday.
  */
-export const GOAL_KEYS = ["day", "telawa", "scope", "homework", "tafsir", "tadabbor"] as const;
+export const GOAL_KEYS = ["day", "telawa", "scope", "homework", "homeworkHifz", "homeworkRevision", "tafsir", "tadabbor"] as const;
 export type GoalKey = (typeof GOAL_KEYS)[number];
 export type GoalStatus = "met" | "unmet" | "off";
 export type RecordedStatus = "met" | "off";
@@ -27,6 +27,8 @@ export const GOAL_METRIC: Record<GoalKey, string> = {
   telawa: "telawaGoalReached",
   scope: "scopeGoalReached",
   homework: "homeworkGoalReached",
+  homeworkHifz: "homeworkHifzGoalReached",
+  homeworkRevision: "homeworkRevisionGoalReached",
   tafsir: "tafsirGoalReached",
   tadabbor: "tadabborGoalReached",
 };

@@ -2,7 +2,7 @@
  * Pure day-goal math (no DB), shared by lib/day-goal.ts and its tests.
  * See lib/day-goal.ts for the rules.
  */
-export type DayGoalTrackKey = "telawa" | "scope" | "homework";
+export type DayGoalTrackKey = "telawa" | "scope" | "homework" | "homeworkHifz" | "homeworkRevision";
 export type DayGoalNextTrack = DayGoalTrackKey | "extra" | "none";
 
 export interface DayGoalTrackState {
@@ -10,6 +10,41 @@ export interface DayGoalTrackState {
   target: number;
   done: number;
   nextPage: number | null;
+}
+
+export interface HomeworkReadPage {
+  pageNumber: number;
+  weekCount: number;
+  todayCount: number;
+  types: string[];
+}
+
+/** Input pages are unique; category membership can overlap without duplicating
+ * a page within a goal. Disabled and inactive tracks cannot fill minimum gaps. */
+export function homeworkGoalTracks(
+  settings: {
+    homeworkGoalMode: string;
+    homeworkDailyReadGoal: number | null;
+    homeworkHifzDailyReadGoal: number | null;
+    homeworkRevisionDailyReadGoal: number | null;
+  },
+  weeklyGoal: number,
+  pages: HomeworkReadPage[],
+): DayGoalTrackState[] {
+  if (settings.homeworkGoalMode === "off") return [];
+  if (settings.homeworkGoalMode === "separate") {
+    return ([
+      ["homeworkHifz", "memorize", settings.homeworkHifzDailyReadGoal],
+      ["homeworkRevision", "revise", settings.homeworkRevisionDailyReadGoal],
+    ] as const).flatMap(([key, type, target]) => {
+      if (!target || target <= 0) return [];
+      const track = homeworkDayTrack(weeklyGoal, pages.filter(p => p.types.includes(type)), target);
+      return track.target > 0 ? [{ ...track, key }] : [];
+    });
+  }
+  if (settings.homeworkDailyReadGoal === 0) return [];
+  const track = homeworkDayTrack(weeklyGoal, pages, settings.homeworkDailyReadGoal);
+  return track.target > 0 ? [track] : [];
 }
 
 export interface DayGoalState {

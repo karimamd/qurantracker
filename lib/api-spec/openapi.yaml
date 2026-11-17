@@ -1399,6 +1399,20 @@ components:
           minimum: 0
           maximum: 200
           description: Independent daily count of reads or recitations of active homework pages. Repeats count even after weekly targets are met. Null uses the weekly-derived daily share; 0 disables. No active homework means a daily target of 0.
+        homeworkGoalMode:
+          type: string
+          enum: [overall, separate, off]
+          description: Only the selected homework daily goals contribute to progress and rewards. Defaults to overall.
+        homeworkHifzDailyReadGoal:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 200
+          description: Daily reads of active memorize homework pages in separate mode. Null or zero disables.
+        homeworkRevisionDailyReadGoal:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 200
+          description: Daily reads of active revise homework pages in separate mode. Null or zero disables.
         dailyGoalMinimum:
           type: integer
           minimum: 0
@@ -1470,6 +1484,9 @@ components:
         - autoExpireAyahMarks
         - homeworkWeeklyReadGoal
         - homeworkDailyReadGoal
+        - homeworkGoalMode
+        - homeworkHifzDailyReadGoal
+        - homeworkRevisionDailyReadGoal
         - dailyGoalMinimum
         - tafsirDailyGoal
         - tadabborDailyGoal
@@ -1533,6 +1550,17 @@ components:
           minimum: 1
           maximum: 50
         homeworkDailyReadGoal:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 200
+        homeworkGoalMode:
+          type: string
+          enum: [overall, separate, off]
+        homeworkHifzDailyReadGoal:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 200
+        homeworkRevisionDailyReadGoal:
           type: [integer, "null"]
           minimum: 0
           maximum: 200
@@ -1664,6 +1692,8 @@ components:
         - tadabborNotesToday
         - tadabborGoalReached
         - homeworkGoalReached
+        - homeworkHifzGoalReached
+        - homeworkRevisionGoalReached
 
     TafsirToday:
       type: object
@@ -3084,7 +3114,7 @@ components:
       properties:
         key:
           type: string
-          enum: [day, telawa, scope, homework, tafsir, tadabbor]
+          enum: [day, telawa, scope, homework, homeworkHifz, homeworkRevision, tafsir, tadabbor]
         status:
           type: string
           enum: [met, unmet, off]
@@ -3122,7 +3152,7 @@ components:
       properties:
         key:
           type: string
-          enum: [telawa, scope, homework]
+          enum: [telawa, scope, homework, homeworkHifz, homeworkRevision]
         target:
           type: integer
           description: Today's target for this track (0 = nothing to do on this track today).
@@ -3163,7 +3193,7 @@ components:
             $ref: "#/components/schemas/DayGoalTrack"
         nextTrack:
           type: string
-          enum: [telawa, scope, homework, extra, none]
+          enum: [telawa, scope, homework, homeworkHifz, homeworkRevision, extra, none]
           description: Which part of the goal the next action moves forward ("none" when reached or nothing to do).
         nextPage:
           type: integer

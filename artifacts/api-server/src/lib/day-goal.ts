@@ -13,7 +13,7 @@
 import { getTelawaTodaySnapshot } from "../routes/telawa";
 import { getHomeworkReadingSnapshot, getScopeTodaySnapshot } from "../routes/telawa-scope";
 import { getSettings, getWeeklyReadCounts } from "./progress-helpers";
-import { combineDayGoal, homeworkDayTrack, type DayGoalState, type DayGoalTrackState } from "./day-goal-core";
+import { combineDayGoal, homeworkGoalTracks, type DayGoalState, type DayGoalTrackState } from "./day-goal-core";
 
 export type { DayGoalState } from "./day-goal-core";
 
@@ -37,10 +37,10 @@ export async function computeDayGoal(userId: string): Promise<DayGoalState> {
       done: scope.readToday,
       nextPage: scope.nextPage,
     },
-    homeworkDayTrack(
+    ...homeworkGoalTracks(
+      settings,
       Math.max(1, homework.weeklyGoal),
-      homework.pages.map(p => ({ pageNumber: p.pageNumber, weekCount: p.weekCount, todayCount: todayCounts.get(p.pageNumber) ?? 0 })),
-      settings.homeworkDailyReadGoal,
+      homework.pages.map(p => ({ ...p, todayCount: todayCounts.get(p.pageNumber) ?? 0 })),
     ),
   ];
 

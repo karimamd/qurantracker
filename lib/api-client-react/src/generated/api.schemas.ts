@@ -55,6 +55,18 @@ export const SettingsBottomNavKeysItem = {
   rewards: 'rewards',
 } as const;
 
+/**
+ * Only the selected homework daily goals contribute to progress and rewards. Defaults to overall.
+ */
+export type SettingsHomeworkGoalMode = typeof SettingsHomeworkGoalMode[keyof typeof SettingsHomeworkGoalMode];
+
+
+export const SettingsHomeworkGoalMode = {
+  overall: 'overall',
+  separate: 'separate',
+  off: 'off',
+} as const;
+
 export interface GoalStreakTier {
   /**
    * @minimum 2
@@ -115,6 +127,22 @@ export interface Settings {
    * @nullable
    */
   homeworkDailyReadGoal: number | null;
+  /** Only the selected homework daily goals contribute to progress and rewards. Defaults to overall. */
+  homeworkGoalMode: SettingsHomeworkGoalMode;
+  /**
+   * Daily reads of active memorize homework pages in separate mode. Null or zero disables.
+   * @minimum 0
+   * @maximum 200
+   * @nullable
+   */
+  homeworkHifzDailyReadGoal: number | null;
+  /**
+   * Daily reads of active revise homework pages in separate mode. Null or zero disables.
+   * @minimum 0
+   * @maximum 200
+   * @nullable
+   */
+  homeworkRevisionDailyReadGoal: number | null;
   /**
    * Minimum combined day goal in pages (Telawa + in-scope reading + homework reading). When the tracks' own daily targets add up to less, extra pages on any track fill the gap. 0 disables. Default 5.
    * @minimum 0
@@ -187,6 +215,15 @@ export const UpdateSettingsBodyBottomNavKeysItem = {
   rewards: 'rewards',
 } as const;
 
+export type UpdateSettingsBodyHomeworkGoalMode = typeof UpdateSettingsBodyHomeworkGoalMode[keyof typeof UpdateSettingsBodyHomeworkGoalMode];
+
+
+export const UpdateSettingsBodyHomeworkGoalMode = {
+  overall: 'overall',
+  separate: 'separate',
+  off: 'off',
+} as const;
+
 export interface UpdateSettingsBody {
   excellentDays?: number;
   goodDays?: number;
@@ -233,6 +270,19 @@ export interface UpdateSettingsBody {
    * @nullable
    */
   homeworkDailyReadGoal?: number | null;
+  homeworkGoalMode?: UpdateSettingsBodyHomeworkGoalMode;
+  /**
+   * @minimum 0
+   * @maximum 200
+   * @nullable
+   */
+  homeworkHifzDailyReadGoal?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 200
+   * @nullable
+   */
+  homeworkRevisionDailyReadGoal?: number | null;
   /**
    * @minimum 0
    * @maximum 200
@@ -335,6 +385,8 @@ export const RewardMetricKey = {
   tadabborNotesToday: 'tadabborNotesToday',
   tadabborGoalReached: 'tadabborGoalReached',
   homeworkGoalReached: 'homeworkGoalReached',
+  homeworkHifzGoalReached: 'homeworkHifzGoalReached',
+  homeworkRevisionGoalReached: 'homeworkRevisionGoalReached',
 } as const;
 
 export interface TafsirToday {
@@ -1334,6 +1386,8 @@ export const GoalStreakKey = {
   telawa: 'telawa',
   scope: 'scope',
   homework: 'homework',
+  homeworkHifz: 'homeworkHifz',
+  homeworkRevision: 'homeworkRevision',
   tafsir: 'tafsir',
   tadabbor: 'tadabbor',
 } as const;
@@ -1381,6 +1435,8 @@ export const DayGoalTrackKey = {
   telawa: 'telawa',
   scope: 'scope',
   homework: 'homework',
+  homeworkHifz: 'homeworkHifz',
+  homeworkRevision: 'homeworkRevision',
 } as const;
 
 export interface DayGoalTrack {
@@ -1405,6 +1461,8 @@ export const DayGoalNextTrack = {
   telawa: 'telawa',
   scope: 'scope',
   homework: 'homework',
+  homeworkHifz: 'homeworkHifz',
+  homeworkRevision: 'homeworkRevision',
   extra: 'extra',
   none: 'none',
 } as const;

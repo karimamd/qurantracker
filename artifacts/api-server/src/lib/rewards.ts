@@ -92,7 +92,9 @@ export type RewardMetricKey =
   | "streakDays"
   | "dayGoalPagesToday"
   | "dayGoalReached"
-  | "homeworkGoalReached";
+  | "homeworkGoalReached"
+  | "homeworkHifzGoalReached"
+  | "homeworkRevisionGoalReached";
 
 // "goals" = every daily goal-reached flag, computed together (and recorded
 // for streaks) by computeGoalStatuses.
@@ -124,6 +126,8 @@ export const METRIC_DEFS: Record<
   dayGoalPagesToday: { scope: "daily", valueType: "count", source: "goals" },
   dayGoalReached: { scope: "daily", valueType: "boolean", source: "goals" },
   homeworkGoalReached: { scope: "daily", valueType: "boolean", source: "goals" },
+  homeworkHifzGoalReached: { scope: "daily", valueType: "boolean", source: "goals" },
+  homeworkRevisionGoalReached: { scope: "daily", valueType: "boolean", source: "goals" },
 };
 
 export const METRIC_KEYS = Object.keys(METRIC_DEFS) as RewardMetricKey[];

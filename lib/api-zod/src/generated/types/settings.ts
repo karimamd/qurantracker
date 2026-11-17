@@ -7,6 +7,7 @@
  */
 import type { GoalStreakTier } from "./goalStreakTier";
 import type { SettingsBottomNavKeysItem } from "./settingsBottomNavKeysItem";
+import type { SettingsHomeworkGoalMode } from "./settingsHomeworkGoalMode";
 import type { SettingsLanguage } from "./settingsLanguage";
 
 export interface Settings {
@@ -56,6 +57,22 @@ export interface Settings {
    * @nullable
    */
   homeworkDailyReadGoal: number | null;
+  /** Only the selected homework daily goals contribute to progress and rewards. Defaults to overall. */
+  homeworkGoalMode: SettingsHomeworkGoalMode;
+  /**
+   * Daily reads of active memorize homework pages in separate mode. Null or zero disables.
+   * @minimum 0
+   * @maximum 200
+   * @nullable
+   */
+  homeworkHifzDailyReadGoal: number | null;
+  /**
+   * Daily reads of active revise homework pages in separate mode. Null or zero disables.
+   * @minimum 0
+   * @maximum 200
+   * @nullable
+   */
+  homeworkRevisionDailyReadGoal: number | null;
   /**
    * Minimum combined day goal in pages (Telawa + in-scope reading + homework reading). When the tracks' own daily targets add up to less, extra pages on any track fill the gap. 0 disables. Default 5.
    * @minimum 0

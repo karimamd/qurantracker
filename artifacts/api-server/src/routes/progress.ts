@@ -131,7 +131,7 @@ router.get("/progress/day-goal", async (req, res): Promise<void> => {
       .from(rewardRulesTable)
       .where(and(
         eq(rewardRulesTable.userId, userId),
-        inArray(rewardRulesTable.metric, ["dayGoalReached", "telawaGoalReached", "scopeGoalReached", "homeworkGoalReached"]),
+        inArray(rewardRulesTable.metric, ["dayGoalReached", "telawaGoalReached", "scopeGoalReached", "homeworkGoalReached", "homeworkHifzGoalReached", "homeworkRevisionGoalReached"]),
       )),
   ]);
   // Event metric (rule:<id>, or the pre-rules legacy "telawaGoal") → goal metric.
