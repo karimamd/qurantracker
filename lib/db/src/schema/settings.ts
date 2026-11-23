@@ -88,6 +88,7 @@ export const settingsTable = pgTable("settings", {
   dailyGoalMinimum: integer("daily_goal_minimum").notNull().default(5),
   tafsirDailyGoal: integer("tafsir_daily_goal").notNull().default(5),
   tadabborDailyGoal: integer("tadabbor_daily_goal").notNull().default(5),
+  actionGoalOrder: text("action_goal_order").array().notNull().default([]),
   rewardPrizeOrder: integer("reward_prize_order").array().notNull().default([]),
   rewardRuleOrder: integer("reward_rule_order").array().notNull().default([]),
   // Streak multipliers for daily goal-reached reward points: once a goal's

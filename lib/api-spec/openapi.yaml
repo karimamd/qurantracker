@@ -1501,6 +1501,12 @@ components:
           minimum: 0
           maximum: 6236
           description: Ayah notes written or changed daily, once per ayah per day. Default 5; 0 disables.
+        actionGoalOrder:
+          type: array
+          maxItems: 8
+          items:
+            $ref: "#/components/schemas/ActionGoalKey"
+          description: User-selected Actions goal priority. Missing keys retain their default order; inactive goals are hidden without losing their saved position.
         rewardPrizeOrder:
           type: array
           maxItems: 5000
@@ -1564,6 +1570,7 @@ components:
         - tafsirDailyGoal
         - tadabborDailyGoal
         - rewardPrizeOrder
+        - actionGoalOrder
         - rewardRuleOrder
         - goalStreakTiers
         - duePagesSectionCollapsed
@@ -1649,6 +1656,11 @@ components:
           type: integer
           minimum: 0
           maximum: 6236
+        actionGoalOrder:
+          type: array
+          maxItems: 8
+          items:
+            $ref: "#/components/schemas/ActionGoalKey"
         rewardPrizeOrder:
           type: array
           maxItems: 5000
@@ -3250,6 +3262,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/GoalStreak"
+
+    ActionGoalKey:
+      type: string
+      enum: [telawa, scope, homework, homeworkHifz, homeworkRevision, extra, tafsir, tadabbor]
 
     DayGoalTrack:
       type: object

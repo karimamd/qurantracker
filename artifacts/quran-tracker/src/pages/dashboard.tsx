@@ -92,7 +92,6 @@ import { Button } from "@/components/ui/button";
 import { Sparkles, Map as MapIcon } from "lucide-react";
 import { readerUrl } from "@/lib/reader-url";
 import { SURAHS } from "@/lib/quran-ref";
-import { DailyGoals } from "@/components/daily-goals";
 import { RewardsSummaryCard } from "@/components/rewards/rewards-summary-card";
 
 type Quality = "excellent" | "good" | "hard" | "relearn";
@@ -1544,8 +1543,6 @@ export default function Dashboard() {
       </div>
 
       <RewardsSummaryCard />
-
-      <DailyGoals />
 
       <ActiveHomeworkSection />
 

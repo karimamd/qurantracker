@@ -128,6 +128,8 @@ const SettingsImport = z.object({
   tafsirDailyGoal: z.number().int().min(0).max(6236).optional(),
   tadabborDailyGoal: z.number().int().min(0).max(6236).optional(),
   tadabborRewardsSeeded: z.boolean().optional(),
+  actionGoalOrder: z.array(z.enum(["telawa", "scope", "homework", "homeworkHifz", "homeworkRevision", "extra", "tafsir", "tadabbor"])).max(8)
+    .refine(keys => new Set(keys).size === keys.length, "Goal order must contain distinct keys").optional(),
   rewardPrizeOrder: z.array(z.number().int().positive()).max(5000).optional(),
   rewardRuleOrder: z.array(z.number().int().positive()).max(5000).optional(),
   // Optional for backward compatibility — older backups restore the default tiers.
@@ -390,6 +392,7 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       tafsirDailyGoal: settings.tafsirDailyGoal,
       tadabborDailyGoal: settings.tadabborDailyGoal,
       tadabborRewardsSeeded: settings.tadabborRewardsSeeded,
+      actionGoalOrder: settings.actionGoalOrder,
       rewardPrizeOrder: settings.rewardPrizeOrder,
       rewardRuleOrder: settings.rewardRuleOrder,
       goalStreakTiers: settings.goalStreakTiers,
@@ -812,6 +815,7 @@ router.post("/backup/import", requireAuth, importBodyParser, async (req, res): P
       }
       if (data.settings) {
         await tx.update(settingsTable).set({
+          actionGoalOrder: data.settings.actionGoalOrder ?? [],
           rewardRuleOrder: [...new Set(data.settings.rewardRuleOrder ?? [])]
             .flatMap(id => ruleIdMap.has(id) ? [ruleIdMap.get(id)!] : []),
           rewardPrizeOrder: [...new Set(data.settings.rewardPrizeOrder ?? [])]

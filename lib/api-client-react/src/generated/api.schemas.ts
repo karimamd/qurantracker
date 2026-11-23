@@ -67,6 +67,20 @@ export const SettingsHomeworkGoalMode = {
   off: 'off',
 } as const;
 
+export type ActionGoalKey = typeof ActionGoalKey[keyof typeof ActionGoalKey];
+
+
+export const ActionGoalKey = {
+  telawa: 'telawa',
+  scope: 'scope',
+  homework: 'homework',
+  homeworkHifz: 'homeworkHifz',
+  homeworkRevision: 'homeworkRevision',
+  extra: 'extra',
+  tafsir: 'tafsir',
+  tadabbor: 'tadabbor',
+} as const;
+
 export interface GoalStreakTier {
   /**
    * @minimum 2
@@ -161,6 +175,11 @@ export interface Settings {
    * @maximum 6236
    */
   tadabborDailyGoal: number;
+  /**
+   * User-selected Actions goal priority. Missing keys retain their default order; inactive goals are hidden without losing their saved position.
+   * @maxItems 8
+   */
+  actionGoalOrder: ActionGoalKey[];
   /** @maxItems 5000 */
   rewardPrizeOrder: number[];
   /** @maxItems 5000 */
@@ -298,6 +317,8 @@ export interface UpdateSettingsBody {
    * @maximum 6236
    */
   tadabborDailyGoal?: number;
+  /** @maxItems 8 */
+  actionGoalOrder?: ActionGoalKey[];
   /** @maxItems 5000 */
   rewardPrizeOrder?: number[];
   /** @maxItems 5000 */

@@ -5,6 +5,7 @@
  * Quran Memorization Tracker API
  * OpenAPI spec version: 0.1.0
  */
+import type { ActionGoalKey } from "./actionGoalKey";
 import type { GoalStreakTier } from "./goalStreakTier";
 import type { SettingsBottomNavKeysItem } from "./settingsBottomNavKeysItem";
 import type { SettingsHomeworkGoalMode } from "./settingsHomeworkGoalMode";
@@ -91,6 +92,11 @@ export interface Settings {
    * @maximum 6236
    */
   tadabborDailyGoal: number;
+  /**
+   * User-selected Actions goal priority. Missing keys retain their default order; inactive goals are hidden without losing their saved position.
+   * @maxItems 8
+   */
+  actionGoalOrder: ActionGoalKey[];
   /** @maxItems 5000 */
   rewardPrizeOrder: number[];
   /** @maxItems 5000 */

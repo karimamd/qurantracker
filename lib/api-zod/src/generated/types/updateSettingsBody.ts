@@ -5,6 +5,7 @@
  * Quran Memorization Tracker API
  * OpenAPI spec version: 0.1.0
  */
+import type { ActionGoalKey } from "./actionGoalKey";
 import type { GoalStreakTier } from "./goalStreakTier";
 import type { UpdateSettingsBodyBottomNavKeysItem } from "./updateSettingsBodyBottomNavKeysItem";
 import type { UpdateSettingsBodyHomeworkGoalMode } from "./updateSettingsBodyHomeworkGoalMode";
@@ -84,6 +85,8 @@ export interface UpdateSettingsBody {
    * @maximum 6236
    */
   tadabborDailyGoal?: number;
+  /** @maxItems 8 */
+  actionGoalOrder?: ActionGoalKey[];
   /** @maxItems 5000 */
   rewardPrizeOrder?: number[];
   /** @maxItems 5000 */

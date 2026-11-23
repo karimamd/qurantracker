@@ -110,6 +110,8 @@ export const getSettingsResponseTafsirDailyGoalMax = 6236;
 export const getSettingsResponseTadabborDailyGoalMin = 0;
 export const getSettingsResponseTadabborDailyGoalMax = 6236;
 
+export const getSettingsResponseActionGoalOrderMax = 8;
+
 export const getSettingsResponseRewardPrizeOrderMax = 5000;
 
 export const getSettingsResponseRewardRuleOrderMax = 5000;
@@ -248,6 +250,23 @@ export const GetSettingsResponse = zod.object({
     .describe(
       "Ayah notes written or changed daily, once per ayah per day. Default 5; 0 disables.",
     ),
+  actionGoalOrder: zod
+    .array(
+      zod.enum([
+        "telawa",
+        "scope",
+        "homework",
+        "homeworkHifz",
+        "homeworkRevision",
+        "extra",
+        "tafsir",
+        "tadabbor",
+      ]),
+    )
+    .max(getSettingsResponseActionGoalOrderMax)
+    .describe(
+      "User-selected Actions goal priority. Missing keys retain their default order; inactive goals are hidden without losing their saved position.",
+    ),
   rewardPrizeOrder: zod
     .array(zod.number().min(1))
     .max(getSettingsResponseRewardPrizeOrderMax),
@@ -344,6 +363,8 @@ export const updateSettingsBodyTafsirDailyGoalMax = 6236;
 
 export const updateSettingsBodyTadabborDailyGoalMin = 0;
 export const updateSettingsBodyTadabborDailyGoalMax = 6236;
+
+export const updateSettingsBodyActionGoalOrderMax = 8;
 
 export const updateSettingsBodyRewardPrizeOrderMax = 5000;
 
@@ -459,6 +480,21 @@ export const UpdateSettingsBody = zod.object({
     .min(updateSettingsBodyTadabborDailyGoalMin)
     .max(updateSettingsBodyTadabborDailyGoalMax)
     .optional(),
+  actionGoalOrder: zod
+    .array(
+      zod.enum([
+        "telawa",
+        "scope",
+        "homework",
+        "homeworkHifz",
+        "homeworkRevision",
+        "extra",
+        "tafsir",
+        "tadabbor",
+      ]),
+    )
+    .max(updateSettingsBodyActionGoalOrderMax)
+    .optional(),
   rewardPrizeOrder: zod
     .array(zod.number().min(1))
     .max(updateSettingsBodyRewardPrizeOrderMax)
@@ -537,6 +573,8 @@ export const updateSettingsResponseTafsirDailyGoalMax = 6236;
 
 export const updateSettingsResponseTadabborDailyGoalMin = 0;
 export const updateSettingsResponseTadabborDailyGoalMax = 6236;
+
+export const updateSettingsResponseActionGoalOrderMax = 8;
 
 export const updateSettingsResponseRewardPrizeOrderMax = 5000;
 
@@ -675,6 +713,23 @@ export const UpdateSettingsResponse = zod.object({
     .max(updateSettingsResponseTadabborDailyGoalMax)
     .describe(
       "Ayah notes written or changed daily, once per ayah per day. Default 5; 0 disables.",
+    ),
+  actionGoalOrder: zod
+    .array(
+      zod.enum([
+        "telawa",
+        "scope",
+        "homework",
+        "homeworkHifz",
+        "homeworkRevision",
+        "extra",
+        "tafsir",
+        "tadabbor",
+      ]),
+    )
+    .max(updateSettingsResponseActionGoalOrderMax)
+    .describe(
+      "User-selected Actions goal priority. Missing keys retain their default order; inactive goals are hidden without losing their saved position.",
     ),
   rewardPrizeOrder: zod
     .array(zod.number().min(1))

@@ -40,6 +40,10 @@ router.patch("/settings", requireAuth, async (req, res): Promise<void> => {
       return;
     }
   }
+  if (parsed.data.actionGoalOrder && new Set(parsed.data.actionGoalOrder).size !== parsed.data.actionGoalOrder.length) {
+    res.status(400).json({ error: "actionGoalOrder must contain distinct goal keys" });
+    return;
+  }
   if (parsed.data.goalStreakTiers !== undefined) {
     const tiers = parsed.data.goalStreakTiers;
     if (tiers.some(t => !Number.isInteger(t.minDays)) || new Set(tiers.map(t => t.minDays)).size !== tiers.length) {

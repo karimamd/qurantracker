@@ -17,9 +17,12 @@ Day goal = max(minimum, Khatmah target + in-scope target + homework daily target
 - Every goal shown in Actions must be configurable in Settings, with a link from Actions to change it there.
   **Why:** the user requested consistent configuration for all goals, not just homework.
   **How to apply:** include active Khatmah and in-scope overrides, not merely their shared default, alongside homework, daily minimum, tafseer and Tadabbor goals.
-- Show Tafseer and Tadabbor in the same Actions card as the three reading goals, not separate cards.
-  **Why:** the user requested a single grouped goal card.
-- Homework daily goals must offer one overall goal or independent Hifz and Revision goals (or Off), with configuration in Settings. Only the selected, configured goals belong on Actions and Dashboard; organize daily-goal settings by activity.
+- Show Tafseer and Tadabbor as detail rows in the same Actions card as the reading/homework goals. There must be only one big green next-action button across all goal types; its choice follows the user's saved goal order and skips completed goals.
+  **Why:** the user explicitly requested one button for reading, reciting, Tafseer, Tadabbor and the other goals, with the rest as details.
+  **How to apply:** changing priority must change both the visible detail order and the next action. Keep the priority of disabled goals when switching modes; configuration still belongs in Settings.
+- The ordered Actions goal panel belongs only on Actions. Dashboard must retain its own overview cards, not duplicate Actions.
+  **Why:** the user corrected the earlier duplication, saying it was not meant.
+- Homework daily goals must offer one overall goal or independent Hifz and Revision goals (or Off), with configuration in Settings. Only the selected, configured goals belong on Actions; organize daily-goal settings by activity.
   **Why:** the user requested a choice between overall and split homework goals and asked to hide unset goals.
   **How to apply:** preserve inactive targets when switching modes. Active pages shared by Hifz and Revision qualify for both split goals, but only once for the overall goal, as specified in the approved plan.
 - No day-goal bonus rule is auto-seeded. The toast shows a bonus only if the user created a `dayGoalReached` rule.

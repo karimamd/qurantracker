@@ -1548,6 +1548,8 @@
       "retry": "Could not load your goal. Retry"
     },
     "dayGoal": {
+      "goalsTitle": "Today's goals",
+      "readingTitle": "Daily reading goal",
       "failed": "Could not load today's reading goals.",
       "title": "Today's goal",
       "progress": "{{done}} of {{goal}} pages",
@@ -1574,7 +1576,32 @@
       "pointsToday_one": "{{count}} point earned today",
       "pointsToday_other": "{{count}} points earned today",
       "bonusIncluded": "including a {{count}}-point day-goal bonus",
-      "chartLabel": "Day goal progress: {{done}} of {{goal}} pages"
+      "chartLabel": "Day goal progress: {{done}} of {{goal}} pages",
+      "order": {
+        "heading": "Your goals, in order",
+        "hint": "The green button opens the first unfinished goal in this list.",
+        "moveUp": "Move {{goal}} up",
+        "moveDown": "Move {{goal}} down",
+        "saving": "Saving order…",
+        "saveFailed": "Could not save goal order. Please try again.",
+        "loadFailed": "Could not load your goal order.",
+        "retry": "Retry"
+      },
+      "cta": {
+        "refreshing": "Refreshing your next action…",
+        "waiting": "Set up a reading goal to continue",
+        "continue": "Continue: {{goal}}",
+        "page": "Page {{page}}",
+        "ayah": "Ayah {{ayah}}",
+        "allDone": "All of today's goals are complete",
+        "setScope": "Set up your scope"
+      },
+      "studyFailed": "Could not load {{goal}}. Retry to see your next step.",
+      "readingOnly": "Reading pages only — Tafseer and Tadabbor are tracked separately.",
+      "extraWaiting": "Counts once a track goes past its target",
+      "studyProgress": "{{done}}/{{target}} ayahs",
+      "openStudy": "Open",
+      "noGoals": "No daily goals are set yet."
     },
     "toast": {
       "title": {
