@@ -145,6 +145,12 @@ export const GetSettingsResponse = zod.object({
     .describe(
       "Default font size in pixels used for the single-ayah detail page (\/ayahs\/:n). Default 40.",
     ),
+  tafsirFontSize: zod
+    .number()
+    .describe("Tafseer text size in pixels. Default 16."),
+  tadabborFontSize: zod
+    .number()
+    .describe("Personal Tadabbor notes text size in pixels. Default 16."),
   bottomNavKeys: zod
     .array(
       zod.enum([
@@ -336,6 +342,12 @@ export const updateSettingsBodyReaderFontSizeMax = 64;
 export const updateSettingsBodyAyahViewFontSizeMin = 14;
 export const updateSettingsBodyAyahViewFontSizeMax = 96;
 
+export const updateSettingsBodyTafsirFontSizeMin = 14;
+export const updateSettingsBodyTafsirFontSizeMax = 64;
+
+export const updateSettingsBodyTadabborFontSizeMin = 14;
+export const updateSettingsBodyTadabborFontSizeMax = 64;
+
 export const updateSettingsBodyBottomNavKeysMax = 5;
 
 export const updateSettingsBodyMistakesGoodMaxMin = 0;
@@ -409,6 +421,16 @@ export const UpdateSettingsBody = zod.object({
     .number()
     .min(updateSettingsBodyAyahViewFontSizeMin)
     .max(updateSettingsBodyAyahViewFontSizeMax)
+    .optional(),
+  tafsirFontSize: zod
+    .number()
+    .min(updateSettingsBodyTafsirFontSizeMin)
+    .max(updateSettingsBodyTafsirFontSizeMax)
+    .optional(),
+  tadabborFontSize: zod
+    .number()
+    .min(updateSettingsBodyTadabborFontSizeMin)
+    .max(updateSettingsBodyTadabborFontSizeMax)
     .optional(),
   bottomNavKeys: zod
     .array(
@@ -609,6 +631,12 @@ export const UpdateSettingsResponse = zod.object({
     .describe(
       "Default font size in pixels used for the single-ayah detail page (\/ayahs\/:n). Default 40.",
     ),
+  tafsirFontSize: zod
+    .number()
+    .describe("Tafseer text size in pixels. Default 16."),
+  tadabborFontSize: zod
+    .number()
+    .describe("Personal Tadabbor notes text size in pixels. Default 16."),
   bottomNavKeys: zod
     .array(
       zod.enum([

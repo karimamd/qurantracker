@@ -351,6 +351,15 @@
       "description": "Font size used for the Quran page text in the Reader.",
       "unit": "px"
     },
+    "tafsirFontSize": {
+      "label": "Tafseer text size",
+      "description": "Saved Tafseer text size. Also adjustable directly in the Tafseer panel."
+    },
+    "tadabborFontSize": {
+      "label": "Tadabbor notes text size",
+      "description": "Saved size for reading and editing your notes in Ayah view and the Reader."
+    },
+    "studyFontInvalid": "Tafseer and notes sizes must be whole numbers from 14 to 64 pixels.",
     "ayahViewFontSize": {
       "label": "Ayah view default size",
       "description": "Default font size used when opening a single ayah on the Ayahs page. Adjustments inside the ayah view itself are session-only.",

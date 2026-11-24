@@ -33,6 +33,12 @@ router.patch("/settings", requireAuth, async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
+  for (const key of ["tafsirFontSize", "tadabborFontSize"] as const) {
+    if (parsed.data[key] !== undefined && !Number.isInteger(parsed.data[key])) {
+      res.status(400).json({ error: `${key} must be a whole number` });
+      return;
+    }
+  }
   for (const key of ["rewardPrizeOrder", "rewardRuleOrder"] as const) {
     const order = parsed.data[key];
     if (order && (order.some(id => !Number.isSafeInteger(id)) || new Set(order).size !== order.length)) {

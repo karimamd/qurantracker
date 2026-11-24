@@ -24,6 +24,10 @@ export interface Settings {
   readerFontSize: number;
   /** Default font size in pixels used for the single-ayah detail page (/ayahs/:n). Default 40. */
   ayahViewFontSize: number;
+  /** Tafseer text size in pixels. Default 16. */
+  tafsirFontSize: number;
+  /** Personal Tadabbor notes text size in pixels. Default 16. */
+  tadabborFontSize: number;
   /**
    * Ordered list of nav-item keys shown in the mobile bottom-tab bar. Empty/unknown entries are ignored client-side and the historical default applies.
    * @maxItems 5

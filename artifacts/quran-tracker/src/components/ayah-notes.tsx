@@ -37,6 +37,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Bold, ChevronDown, List, NotebookPen, Pencil, Trash2 } from "lucide-react";
 import { getAyahIndex, type AyahIndexEntry } from "@/lib/ayah-index";
 import { SURAHS } from "@/lib/quran-ref";
+import { useStudyFontSize, StudyFontSizeControl } from "@/components/study-font-size";
 
 export const NOTE_MAX_LENGTH = 10000;
 
@@ -73,7 +74,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
   });
 }
 
-export function NoteContent({ content, className = "" }: { content: string; className?: string }) {
+export function NoteContent({ content, className = "", fontSize }: { content: string; className?: string; fontSize?: number }) {
   const blocks = useMemo(() => {
     const out: ({ kind: "p"; text: string } | { kind: "ul"; items: string[] })[] = [];
     for (const line of content.split("\n")) {
@@ -90,7 +91,7 @@ export function NoteContent({ content, className = "" }: { content: string; clas
   }, [content]);
 
   return (
-    <div className={`space-y-1 text-sm leading-relaxed text-foreground break-words ${className}`} data-testid="note-content">
+    <div className={`space-y-1 text-sm leading-relaxed text-foreground break-words ${className}`} style={{ fontSize }} data-testid="note-content">
       {blocks.map((b, i) =>
         b.kind === "ul" ? (
           <ul key={i} dir={textDir(b.items.join(" "))} className="list-disc ps-5 space-y-0.5">
@@ -119,11 +120,13 @@ function NoteEditor({
   saving,
   onSave,
   onCancel,
+  fontSize,
 }: {
   initial: string;
   saving: boolean;
   onSave: (content: string) => void;
   onCancel?: () => void;
+  fontSize: number;
 }) {
   const { t } = useTranslation();
   const [value, setValue] = useState(initial);
@@ -254,6 +257,7 @@ function NoteEditor({
         placeholder={t("notes.placeholder")}
         rows={5}
         className="text-base leading-relaxed min-h-[120px]"
+        style={{ fontSize }}
         data-testid="note-textarea"
       />
       <p className="text-[11px] text-muted-foreground">{t("notes.formatHint")}</p>
@@ -284,6 +288,7 @@ function NoteEditor({
 
 export function AyahNoteSection({ globalAyahNumber, pageNumber, focusEditor = false }: { globalAyahNumber: number; pageNumber: number; focusEditor?: boolean }) {
   const { t, i18n } = useTranslation();
+  const noteFont = useStudyFontSize("tadabborFontSize");
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const params = { pageNumber };
@@ -404,6 +409,7 @@ export function AyahNoteSection({ globalAyahNumber, pageNumber, focusEditor = fa
         <ChevronDown className="w-4 h-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180 shrink-0" />
       </CollapsibleTrigger>
       <CollapsibleContent className="rounded-md border border-t-0 px-4 py-3 -mt-px bg-background" data-testid="ayah-note-content">
+        <StudyFontSizeControl field="tadabborFontSize" {...noteFont} />
         {notesQuery.isLoading ? (
           <Skeleton className="h-16 w-full" />
         ) : notesQuery.isError && !notesQuery.data ? (
@@ -412,13 +418,14 @@ export function AyahNoteSection({ globalAyahNumber, pageNumber, focusEditor = fa
           <NoteEditor
             key={`${globalAyahNumber}-${note?.updatedAt ?? "new"}`}
             initial={note?.content ?? ""}
+            fontSize={noteFont.size}
             saving={saveNote.isPending}
             onSave={handleSave}
             onCancel={note ? () => setEditing(false) : undefined}
           />
         ) : note ? (
           <div className="space-y-3">
-            <NoteContent content={note.content} />
+            <NoteContent content={note.content} fontSize={noteFont.size} />
             <div className="flex items-center justify-between gap-2 flex-wrap border-t pt-2">
               <span className="text-[11px] text-muted-foreground">
                 {t("notes.updatedAt", { date: new Date(note.updatedAt).toLocaleDateString(i18n.language) })}
@@ -457,6 +464,7 @@ export function AyahNoteSection({ globalAyahNumber, pageNumber, focusEditor = fa
 
 export function PageNotesSection({ pageNumber }: { pageNumber: number }) {
   const { t, i18n } = useTranslation();
+  const noteFont = useStudyFontSize("tadabborFontSize");
   const isAr = i18n.language.startsWith("ar");
   const params = { pageNumber };
   const notesQuery = useListAyahNotes(params, {
@@ -498,6 +506,7 @@ export function PageNotesSection({ pageNumber }: { pageNumber: number }) {
         <ChevronDown className="w-4 h-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180 shrink-0" />
       </CollapsibleTrigger>
       <CollapsibleContent className="rounded-md border border-t-0 -mt-px bg-background" data-testid="reader-notes-content">
+        <div className="px-3"><StudyFontSizeControl field="tadabborFontSize" {...noteFont} /></div>
         {notesQuery.isLoading ? (
           <div className="p-3">
             <Skeleton className="h-16 w-full" />
@@ -532,7 +541,7 @@ export function PageNotesSection({ pageNumber }: { pageNumber: number }) {
                       {t("notes.openAyah")}
                     </Link>
                   </div>
-                  <NoteContent content={n.content} />
+                  <NoteContent content={n.content} fontSize={noteFont.size} />
                 </li>
               );
             })}

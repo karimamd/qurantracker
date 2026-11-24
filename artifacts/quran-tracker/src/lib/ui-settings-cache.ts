@@ -42,6 +42,8 @@ import { isGuestMode } from "@/lib/guest-mode";
 export interface CachedUiSettings {
   readerFontSize?: number;
   ayahViewFontSize?: number;
+  tafsirFontSize?: number;
+  tadabborFontSize?: number;
   bottomNavKeys?: string[];
 }
 
@@ -65,6 +67,10 @@ function parseSettings(value: unknown): CachedUiSettings {
   if (!value || typeof value !== "object") return {};
   const { readerFontSize, ayahViewFontSize, bottomNavKeys } = value as Record<string, unknown>;
   const out: CachedUiSettings = {};
+  for (const key of ["tafsirFontSize", "tadabborFontSize"] as const) {
+    const size = (value as Record<string, unknown>)[key];
+    if (typeof size === "number" && Number.isFinite(size) && size >= 14 && size <= 64) out[key] = size;
+  }
   if (typeof readerFontSize === "number" && Number.isFinite(readerFontSize)) {
     out.readerFontSize = readerFontSize;
   }

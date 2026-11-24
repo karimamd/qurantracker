@@ -1439,6 +1439,12 @@ components:
         ayahViewFontSize:
           type: integer
           description: Default font size in pixels used for the single-ayah detail page (/ayahs/:n). Default 40.
+        tafsirFontSize:
+          type: integer
+          description: Tafseer text size in pixels. Default 16.
+        tadabborFontSize:
+          type: integer
+          description: Personal Tadabbor notes text size in pixels. Default 16.
         bottomNavKeys:
           type: array
           description: Ordered list of nav-item keys shown in the mobile bottom-tab bar. Empty/unknown entries are ignored client-side and the historical default applies.
@@ -1556,6 +1562,8 @@ components:
         - telawaPagesPerDay
         - readerFontSize
         - ayahViewFontSize
+        - tafsirFontSize
+        - tadabborFontSize
         - bottomNavKeys
         - autoAssignPageFromAyahs
         - mistakesGoodMax
@@ -1607,6 +1615,14 @@ components:
           type: integer
           minimum: 14
           maximum: 96
+        tafsirFontSize:
+          type: integer
+          minimum: 14
+          maximum: 64
+        tadabborFontSize:
+          type: integer
+          minimum: 14
+          maximum: 64
         bottomNavKeys:
           type: array
           maxItems: 5

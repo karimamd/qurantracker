@@ -32,6 +32,16 @@ export interface UpdateSettingsBody {
    * @maximum 96
    */
   ayahViewFontSize?: number;
+  /**
+   * @minimum 14
+   * @maximum 64
+   */
+  tafsirFontSize?: number;
+  /**
+   * @minimum 14
+   * @maximum 64
+   */
+  tadabborFontSize?: number;
   /** @maxItems 5 */
   bottomNavKeys?: UpdateSettingsBodyBottomNavKeysItem[];
   autoAssignPageFromAyahs?: boolean;

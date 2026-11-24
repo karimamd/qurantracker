@@ -94,6 +94,8 @@ const SettingsImport = z.object({
   telawaPagesPerDay: z.number().int().min(1).max(604),
   readerFontSize: z.number().int().min(14).max(64),
   ayahViewFontSize: z.number().int().min(14).max(96),
+  tafsirFontSize: z.number().int().min(14).max(64).optional(),
+  tadabborFontSize: z.number().int().min(14).max(64).optional(),
   // Optional for backward-compat: backups taken before the bottom-nav
   // customization feature shipped won't carry this field.
   bottomNavKeys: z
@@ -378,6 +380,8 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       telawaPagesPerDay: settings.telawaPagesPerDay,
       readerFontSize: settings.readerFontSize,
       ayahViewFontSize: settings.ayahViewFontSize,
+      tafsirFontSize: settings.tafsirFontSize,
+      tadabborFontSize: settings.tadabborFontSize,
       bottomNavKeys: settings.bottomNavKeys,
       autoAssignPageFromAyahs: settings.autoAssignPageFromAyahs,
       mistakesGoodMax: settings.mistakesGoodMax,

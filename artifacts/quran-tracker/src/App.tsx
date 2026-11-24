@@ -228,6 +228,8 @@ function SettingsSync() {
     writeCachedUiSettings(resolveIdentity(userId), {
       readerFontSize: settings.readerFontSize,
       ayahViewFontSize: settings.ayahViewFontSize,
+      tafsirFontSize: settings.tafsirFontSize,
+      tadabborFontSize: settings.tadabborFontSize,
       bottomNavKeys: settings.bottomNavKeys ? [...settings.bottomNavKeys] : undefined,
     });
   }, [settings, isLoaded, userId]);

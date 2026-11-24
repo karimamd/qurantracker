@@ -36,6 +36,8 @@ export const settingsTable = pgTable("settings", {
   // browse the full Mushaf page at one size and study a single ayah at a
   // larger one without thrashing the other view's preference.
   ayahViewFontSize: integer("ayah_view_font_size").notNull().default(40),
+  tafsirFontSize: integer("tafsir_font_size").notNull().default(16),
+  tadabborFontSize: integer("tadabbor_font_size").notNull().default(16),
   // Ordered list of nav-item keys to show in the mobile bottom-tab bar.
   // The Layout component reads this and falls back to the historical
   // five (homework, dashboard, telawa, reader, mistakes) when the array

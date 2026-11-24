@@ -82,6 +82,7 @@ import { getAyahTafsir } from "@/lib/tafsir";
 import { getAyahWbw, type WbwWord } from "@/lib/wbw";
 import { useAuth } from "@clerk/react";
 import { readCachedUiSettings, clampFontSize, resolveIdentity } from "@/lib/ui-settings-cache";
+import { useStudyFontSize, StudyFontSizeControl } from "@/components/study-font-size";
 
 // Bounds mirror the OpenAPI schema for settings.ayahViewFontSize so a
 // user's saved default is always honoured (e.g. 14 stays 14, never falls
@@ -133,6 +134,7 @@ export default function AyahDetail() {
   }, [index, target]);
 
   const { data: settings } = useGetSettings();
+  const tafsirFont = useStudyFontSize("tafsirFontSize");
 
   // Seeded from the synchronous, identity-scoped settings mirror (see
   // reader.tsx) so a reloaded tab shows the saved ayah font size on first
@@ -814,6 +816,7 @@ export default function AyahDetail() {
                 className="rounded-md border border-t-0 px-4 py-3 -mt-px bg-background"
                 data-testid="ayah-detail-tafsir-content"
               >
+                <StudyFontSizeControl field="tafsirFontSize" {...tafsirFont} />
                 {tafsir === undefined ? (
                   <Skeleton className="h-16 w-full" />
                 ) : tafsir === null || tafsir.length === 0 ? (
@@ -824,7 +827,7 @@ export default function AyahDetail() {
                   <p
                     dir="rtl"
                     className="text-base leading-loose text-right text-foreground"
-                    style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif" }}
+                    style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: `${tafsirFont.size}px` }}
                     data-testid="ayah-detail-tafsir-text"
                   >
                     {tafsir}

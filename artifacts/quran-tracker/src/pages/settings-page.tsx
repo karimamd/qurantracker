@@ -68,6 +68,8 @@ export default function SettingsPage() {
   const [tadabborDailyGoal, setTadabborDailyGoal] = useState("");
   const [readerFontSize, setReaderFontSize] = useState("");
   const [ayahViewFontSize, setAyahViewFontSize] = useState("");
+  const [tafsirFontSize, setTafsirFontSize] = useState("");
+  const [tadabborFontSize, setTadabborFontSize] = useState("");
   const [language, setLanguageState] = useState<SupportedLanguage>("en");
   // Mobile bottom-tab order. Hydrated from settings via the same shared
   // normaliser the Layout uses so the picker and the live bar always agree
@@ -110,6 +112,8 @@ export default function SettingsPage() {
       setTadabborDailyGoal(String(settings.tadabborDailyGoal));
       setReaderFontSize(String(settings.readerFontSize));
       setAyahViewFontSize(String(settings.ayahViewFontSize));
+      setTafsirFontSize(String(settings.tafsirFontSize));
+      setTadabborFontSize(String(settings.tadabborFontSize));
       setBottomNavKeys([...resolveBottomNavKeys(settings.bottomNavKeys)]);
       setAutoAssign(settings.autoAssignPageFromAyahs);
       setMistakesGoodMax(String(settings.mistakesGoodMax));
@@ -259,6 +263,9 @@ export default function SettingsPage() {
     }
     const rfs = parseInt(readerFontSize, 10);
     const avfs = parseInt(ayahViewFontSize, 10);
+    const tfs = whole(tafsirFontSize, 14, 64);
+    const nfs = whole(tadabborFontSize, 14, 64);
+    if (tfs === "invalid" || nfs === "invalid") return fail("settings.studyFontInvalid");
     const mgm = parseInt(mistakesGoodMax, 10);
     const mhm = parseInt(mistakesHardMax, 10);
     // Both thresholds are required to be in 0..100 AND hard > good
@@ -297,6 +304,8 @@ export default function SettingsPage() {
           // Same out-of-range fallback strategy as readerFontSize. Bounds
           // mirror the OpenAPI schema for ayahViewFontSize (14-96).
           ayahViewFontSize: Number.isFinite(avfs) && avfs >= 14 && avfs <= 96 ? avfs : undefined,
+          tafsirFontSize: tfs,
+          tadabborFontSize: nfs,
           bottomNavKeys: bottomNavKeys.slice(0, MAX_BOTTOM_NAV_ITEMS),
           mistakesGoodMax: goodValid ? mgm : undefined,
           mistakesHardMax: hardValid ? mhm : undefined,
@@ -609,6 +618,23 @@ export default function SettingsPage() {
               <span className="text-sm text-muted-foreground">{t("settings.ayahViewFontSize.unit")}</span>
             </div>
           </div>
+
+          {([
+            ["tafsirFontSize", tafsirFontSize, setTafsirFontSize],
+            ["tadabborFontSize", tadabborFontSize, setTadabborFontSize],
+          ] as const).map(([key, value, setValue]) => (
+            <div key={key} className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg border-s-4 border-primary bg-muted/30" data-testid={`setting-${key}`}>
+              <div className="flex-1 min-w-40">
+                <label htmlFor={`input-${key}`} className="font-medium text-sm">{t(`settings.${key}.label`)}</label>
+                <div className="text-xs text-muted-foreground">{t(`settings.${key}.description`)}</div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Input id={`input-${key}`} type="number" min={14} max={64} step={1} className="w-20 text-center"
+                  value={value} onChange={e => setValue(e.target.value)} data-testid={`input-${key}`} />
+                <span className="text-sm text-muted-foreground">{t("settings.ayahViewFontSize.unit")}</span>
+              </div>
+            </div>
+          ))}
 
           <Button onClick={handleSave} disabled={updateSettings.isPending} className="w-full" data-testid="btn-save-settings">
             <Save className="w-4 h-4 me-2" />
