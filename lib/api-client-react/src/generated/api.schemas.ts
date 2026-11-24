@@ -1092,6 +1092,26 @@ export interface ScopeBody {
   pageNumbers: number[];
 }
 
+export type HomeworkNextActionReason = typeof HomeworkNextActionReason[keyof typeof HomeworkNextActionReason];
+
+
+export const HomeworkNextActionReason = {
+  'daily-read': 'daily-read',
+  incomplete: 'incomplete',
+  review: 'review',
+  none: 'none',
+} as const;
+
+export interface HomeworkNextAction {
+  /** @nullable */
+  pageNumber: number | null;
+  /** @nullable */
+  homeworkId: number | null;
+  homeworkTitle: string;
+  reason: HomeworkNextActionReason;
+  hideReaderOnJump: boolean;
+}
+
 export type HomeworkSessionStatus = typeof HomeworkSessionStatus[keyof typeof HomeworkSessionStatus];
 
 
@@ -1579,6 +1599,13 @@ export const ListPageProgressStatus = {
   on_track: 'on_track',
   not_started: 'not_started',
 } as const;
+
+export type GetHomeworkNextActionParams = {
+/**
+ * @minimum 1
+ */
+homeworkId?: number;
+};
 
 export type GetDailyChartParams = {
 days?: number;

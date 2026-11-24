@@ -8,6 +8,7 @@ import {
   getGetHomeworkQueryKey,
   getGetHomeworkAyahsQueryKey,
   getListHomeworkQueryKey,
+  getGetHomeworkNextActionQueryKey,
   getGetProgressOverviewQueryKey,
   getListPageProgressQueryKey,
   getListActivePageMistakesQueryKey,
@@ -35,6 +36,7 @@ import { parsePageRange, appendPageRange, compressPages } from "@/lib/homework-p
 import { getAyahIndex, type AyahIndexEntry } from "@/lib/ayah-index";
 import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
+import { HomeworkNextAction } from "@/components/homework-next-action";
 
 /**
  * Per-page ayah coverage summary derived from two server-cached sources:
@@ -456,6 +458,7 @@ export default function HomeworkDetail() {
       {
         onSuccess: () => {
           toast({ title: t("homework.updated") });
+          queryClient.invalidateQueries({ queryKey: getGetHomeworkNextActionQueryKey() });
           setEditOpen(false);
           // Refetch detail + list so the new pages and progress show up.
           queryClient.invalidateQueries({ queryKey: getGetHomeworkQueryKey(homeworkId) });
@@ -474,6 +477,7 @@ export default function HomeworkDetail() {
   };
 
   const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: getGetHomeworkNextActionQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetHomeworkQueryKey(homeworkId) });
     queryClient.invalidateQueries({ queryKey: getListHomeworkQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetRewardsSummaryQueryKey() });
@@ -759,6 +763,8 @@ export default function HomeworkDetail() {
           </DialogContent>
         </Dialog>
       </div>
+
+      <HomeworkNextAction homeworkId={homeworkId} />
 
       {renderItems(memorizeItems, t("homework.pagesToMemorize"))}
       {renderItems(reviseItems, t("homework.pagesToRevise"))}

@@ -728,6 +728,16 @@
     }
   },
   "homework": {
+    "nextAction": {
+      "loading": "Finding your next homework action…",
+      "failed": "Could not load the next homework action.",
+      "daily-read": "Next homework read · Page {{page}}",
+      "daily-readHint": "Continue your daily reading goal: fewest weekly reads first, then lowest page number.",
+      "incomplete": "Practise next incomplete page · {{page}}",
+      "incompleteHint": "Daily reading is done or unavailable here. Continue the first incomplete page in homework order.",
+      "review": "Review page {{page}}",
+      "reviewHint": "All pages are complete. Revisit the page that has gone longest without a read or recitation."
+    },
     "title": "Homework",
     "subtitle": "Track your bi-weekly assignments",
     "newSession": "New Session",

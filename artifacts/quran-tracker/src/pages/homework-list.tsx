@@ -1,4 +1,4 @@
-import { useListHomework, useCreateHomework, useDeleteHomework, getListHomeworkQueryKey } from "@workspace/api-client-react";
+import { useListHomework, useCreateHomework, useDeleteHomework, getListHomeworkQueryKey, getGetHomeworkNextActionQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,6 +15,7 @@ import { Plus, Trash2, ChevronRight } from "lucide-react";
 import { HomeworkScopePicker } from "@/components/homework-range-pickers";
 import { parsePageRange, appendPageRange } from "@/lib/homework-pages";
 import { useTranslation } from "react-i18next";
+import { HomeworkNextAction } from "@/components/homework-next-action";
 
 export default function HomeworkList() {
   const { t } = useTranslation();
@@ -70,6 +71,7 @@ export default function HomeworkList() {
           setFirstGlobalAyah(null);
           setLastGlobalAyah(null);
           queryClient.invalidateQueries({ queryKey: getListHomeworkQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetHomeworkNextActionQueryKey() });
         },
       }
     );
@@ -82,6 +84,7 @@ export default function HomeworkList() {
         onSuccess: () => {
           toast({ title: t("homework.deleted") });
           queryClient.invalidateQueries({ queryKey: getListHomeworkQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetHomeworkNextActionQueryKey() });
         },
       }
     );
@@ -157,6 +160,8 @@ export default function HomeworkList() {
           </DialogContent>
         </Dialog>
       </div>
+
+      <HomeworkNextAction />
 
       {isLoading ? (
         <div className="space-y-3">

@@ -28,3 +28,6 @@ Day goal = max(minimum, Khatmah target + in-scope target + homework daily target
 - No day-goal bonus rule is auto-seeded. The toast shows a bonus only if the user created a `dayGoalReached` rule.
 - The Reader toast covers the Khatmah, in-scope and day goals (user asked for all three). It fires only on a false→true flip after an action on that screen, never on load; several flips in one action merge into one toast. The baseline must come from a fresh fetch because the persisted cache can hold an older day's state.
 - The day-goal query isn't invalidated by every screen, so consumers use staleTime 0 / refetchOnMount "always".
+- Homework next-action buttons prioritize the configured **daily** homework goals, not weekly per-page completion. After reading goals are met, choose the first incomplete page in homework order; when none remain, revisit the page longest since its last actual read or recitation.
+  **Why:** the user explicitly chose daily goals and clarified that “furthest read page” means longest time since last read, not highest page number.
+  **How to apply:** a detail-page button stays within that homework; the main homework button can choose across sessions. Preserve the existing least-weekly-reads/lowest-page tie rule for unfinished daily reading goals.

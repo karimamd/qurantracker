@@ -1571,6 +1571,22 @@ export const RemoveFromScopeResponseItem = zod.object({
 export const RemoveFromScopeResponse = zod.array(RemoveFromScopeResponseItem);
 
 /**
+ * @summary Next daily reading, incomplete, or least recently read homework page
+ */
+
+export const GetHomeworkNextActionQueryParams = zod.object({
+  homeworkId: zod.coerce.number().min(1).optional(),
+});
+
+export const GetHomeworkNextActionResponse = zod.object({
+  pageNumber: zod.number().nullable(),
+  homeworkId: zod.number().nullable(),
+  homeworkTitle: zod.string(),
+  reason: zod.enum(["daily-read", "incomplete", "review", "none"]),
+  hideReaderOnJump: zod.boolean(),
+});
+
+/**
  * @summary List homework sessions
  */
 export const ListHomeworkResponseItem = zod.object({

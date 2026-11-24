@@ -28,6 +28,7 @@ import type {
   DailyChartEntry,
   DayGoal,
   GetDailyChartParams,
+  GetHomeworkNextActionParams,
   GetMistakesParams,
   GetProgressChartParams,
   GetRecentActivityParams,
@@ -35,6 +36,7 @@ import type {
   HealthStatus,
   HomeworkAyahList,
   HomeworkItem,
+  HomeworkNextAction,
   HomeworkSession,
   HomeworkSessionDetail,
   JuzDetail,
@@ -1728,6 +1730,106 @@ export const useRemoveFromScope = <
 > => {
   return useMutation(getRemoveFromScopeMutationOptions(options));
 };
+
+/**
+ * @summary Next daily reading, incomplete, or least recently read homework page
+ */
+export const getGetHomeworkNextActionUrl = (
+  params?: GetHomeworkNextActionParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/homework-next-action?${stringifiedParams}`
+    : `/api/homework-next-action`;
+};
+
+export const getHomeworkNextAction = async (
+  params?: GetHomeworkNextActionParams,
+  options?: RequestInit,
+): Promise<HomeworkNextAction> => {
+  return customFetch<HomeworkNextAction>(getGetHomeworkNextActionUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetHomeworkNextActionQueryKey = (
+  params?: GetHomeworkNextActionParams,
+) => {
+  return [`/api/homework-next-action`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetHomeworkNextActionQueryOptions = <
+  TData = Awaited<ReturnType<typeof getHomeworkNextAction>>,
+  TError = ErrorType<void>,
+>(
+  params?: GetHomeworkNextActionParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getHomeworkNextAction>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetHomeworkNextActionQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getHomeworkNextAction>>
+  > = ({ signal }) =>
+    getHomeworkNextAction(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getHomeworkNextAction>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetHomeworkNextActionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getHomeworkNextAction>>
+>;
+export type GetHomeworkNextActionQueryError = ErrorType<void>;
+
+/**
+ * @summary Next daily reading, incomplete, or least recently read homework page
+ */
+
+export function useGetHomeworkNextAction<
+  TData = Awaited<ReturnType<typeof getHomeworkNextAction>>,
+  TError = ErrorType<void>,
+>(
+  params?: GetHomeworkNextActionParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getHomeworkNextAction>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetHomeworkNextActionQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary List homework sessions

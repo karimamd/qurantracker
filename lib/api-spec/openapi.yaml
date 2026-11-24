@@ -395,6 +395,30 @@ paths:
                 items:
                   $ref: "#/components/schemas/PageProgress"
 
+  /homework-next-action:
+    get:
+      operationId: getHomeworkNextAction
+      tags: [homework]
+      summary: Next daily reading, incomplete, or least recently read homework page
+      parameters:
+        - name: homeworkId
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Next action across homework or within the selected session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomeworkNextAction"
+        "400":
+          description: Invalid homework identifier
+        "404":
+          description: Homework session not found
+
   /homework:
     get:
       operationId: listHomework
@@ -2688,6 +2712,22 @@ components:
             type: integer
       required:
         - pageNumbers
+
+    HomeworkNextAction:
+      type: object
+      required: [pageNumber, homeworkId, homeworkTitle, reason, hideReaderOnJump]
+      properties:
+        pageNumber:
+          type: ["integer", "null"]
+        homeworkId:
+          type: ["integer", "null"]
+        homeworkTitle:
+          type: string
+        reason:
+          type: string
+          enum: [daily-read, incomplete, review, none]
+        hideReaderOnJump:
+          type: boolean
 
     HomeworkSession:
       type: object
