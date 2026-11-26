@@ -1,8 +1,8 @@
-import type { ActionGoalKey, DayGoal, TafsirToday } from "@workspace/api-client-react";
+import type { ActionGoalKey, DayGoal, TafsirToday, HomeworkPacing } from "@workspace/api-client-react";
 import { readerUrl } from "./reader-url";
 
 export const DEFAULT_ACTION_GOAL_ORDER: readonly ActionGoalKey[] = [
-  "telawa", "scope", "homework", "homeworkHifz", "homeworkRevision", "extra", "tafsir", "tadabbor",
+  "telawa", "scope", "homework", "homeworkHifz", "homeworkRevision", "homeworkPacing", "extra", "tafsir", "tadabbor",
 ];
 
 /** Retain inactive goals so changing homework mode never discards a priority. */
@@ -42,11 +42,12 @@ export function moveActionGoal(saved: readonly string[], visible: readonly Actio
 }
 
 export function buildActionGoals({
-  day, tafsir, tadabbor, hideOnJump = true, order = [],
+  day, tafsir, tadabbor, pacing, hideOnJump = true, order = [],
 }: {
   day?: DayGoal;
   tafsir?: TafsirToday;
   tadabbor?: TafsirToday;
+  pacing?: HomeworkPacing;
   hideOnJump?: boolean;
   order?: readonly string[];
 }): ActionGoalDetail[] {
@@ -75,6 +76,13 @@ export function buildActionGoals({
       href: study.nextAyahNumber != null
         ? `/ayahs/${study.nextAyahNumber}?${key === "tafsir" ? "tafsir" : "notes"}=1`
         : "/scope/setup",
+    });
+  }
+  if (pacing?.enabled) {
+    goals.push({
+      key: "homeworkPacing", target: pacing.target, done: pacing.done,
+      reached: pacing.done >= pacing.target, nextPage: pacing.nextPage,
+      href: pacing.nextPage != null ? readerUrl(pacing.nextPage, hideOnJump) : null,
     });
   }
   return orderActionGoals(goals, order);

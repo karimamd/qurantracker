@@ -23,9 +23,19 @@ function study(overrides: Partial<TafsirToday> = {}): TafsirToday {
   };
 }
 
+test("pacing goal is optional and uses the same ordering and primary action", () => {
+  const pacing = { enabled: true, target: 2, done: 0, remaining: 6, nextPage: 10 };
+  const goals = buildActionGoals({ day: day(), pacing, order: ["homeworkPacing"] });
+  assert.equal(nextActionGoal(goals)?.key, "homeworkPacing");
+  assert.match(nextActionGoal(goals)!.href!, /reader\/10/);
+  assert.equal(buildActionGoals({ pacing: { ...pacing, enabled: false } }).length, 0);
+  assert.equal(buildActionGoals({ pacing: { ...pacing, target: 0 } })[0]?.reached, true);
+  assert.equal(nextActionGoal(buildActionGoals({ pacing: { ...pacing, done: 2, nextPage: null } })), undefined);
+});
+
 test("every saved priority is normalized without losing or duplicating inactive goals", () => {
   assert.deepEqual(normaliseActionGoalOrder(["tafsir", "bad", "tafsir", "telawa"]).slice(0, 2), ["tafsir", "telawa"]);
-  assert.equal(normaliseActionGoalOrder(["tafsir"]).length, 8);
+  assert.equal(normaliseActionGoalOrder(["tafsir"]).length, 9);
   assert.deepEqual(new Set(normaliseActionGoalOrder()), new Set(DEFAULT_ACTION_GOAL_ORDER));
 });
 
@@ -55,7 +65,7 @@ test("completed, disabled and unconfigured goals cannot become the next action",
 
 test("reordering visible rows preserves disabled and inactive homework goal positions", () => {
   const moved = moveActionGoal([], ["telawa", "scope", "tafsir"], "tafsir", -1);
-  assert.deepEqual(moved, ["telawa", "tafsir", "homework", "homeworkHifz", "homeworkRevision", "extra", "scope", "tadabbor"]);
+  assert.deepEqual(moved, ["telawa", "tafsir", "homework", "homeworkHifz", "homeworkRevision", "homeworkPacing", "extra", "scope", "tadabbor"]);
   assert.deepEqual(moveActionGoal(moved, ["telawa", "scope", "tafsir"], "telawa", -1), moved);
   assert.deepEqual(moveActionGoal(moved, ["telawa", "scope", "tafsir"], "scope", 1), moved);
 });

@@ -395,6 +395,17 @@ paths:
                 items:
                   $ref: "#/components/schemas/PageProgress"
 
+  /homework-pacing:
+    get:
+      operationId: getHomeworkPacing
+      tags: [homework]
+      responses:
+        "200":
+          description: Today's homework quality pacing goal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomeworkPacing"
   /homework-next-action:
     get:
       operationId: getHomeworkNextAction
@@ -1506,6 +1517,9 @@ components:
           type: string
           enum: [overall, separate, off]
           description: Only the selected homework daily goals contribute to progress and rewards. Defaults to overall.
+        homeworkPacingEnabled:
+          type: boolean
+          description: Enable a daily deadline-based goal to make homework pages recently Good or Excellent. Default false.
         homeworkHifzDailyReadGoal:
           type: [integer, "null"]
           minimum: 0
@@ -1533,7 +1547,7 @@ components:
           description: Ayah notes written or changed daily, once per ayah per day. Default 5; 0 disables.
         actionGoalOrder:
           type: array
-          maxItems: 8
+          maxItems: 9
           items:
             $ref: "#/components/schemas/ActionGoalKey"
           description: User-selected Actions goal priority. Missing keys retain their default order; inactive goals are hidden without losing their saved position.
@@ -1596,6 +1610,7 @@ components:
         - homeworkWeeklyReadGoal
         - homeworkDailyReadGoal
         - homeworkGoalMode
+        - homeworkPacingEnabled
         - homeworkHifzDailyReadGoal
         - homeworkRevisionDailyReadGoal
         - dailyGoalMinimum
@@ -1676,6 +1691,8 @@ components:
         homeworkGoalMode:
           type: string
           enum: [overall, separate, off]
+        homeworkPacingEnabled:
+          type: boolean
         homeworkHifzDailyReadGoal:
           type: [integer, "null"]
           minimum: 0
@@ -1698,7 +1715,7 @@ components:
           maximum: 6236
         actionGoalOrder:
           type: array
-          maxItems: 8
+          maxItems: 9
           items:
             $ref: "#/components/schemas/ActionGoalKey"
         rewardPrizeOrder:
@@ -2713,6 +2730,20 @@ components:
       required:
         - pageNumbers
 
+    HomeworkPacing:
+      type: object
+      required: [enabled, target, done, remaining, nextPage]
+      properties:
+        enabled:
+          type: boolean
+        target:
+          type: integer
+        done:
+          type: integer
+        remaining:
+          type: integer
+        nextPage:
+          type: [integer, "null"]
     HomeworkNextAction:
       type: object
       required: [pageNumber, homeworkId, homeworkTitle, reason, hideReaderOnJump]
@@ -3321,7 +3352,7 @@ components:
 
     ActionGoalKey:
       type: string
-      enum: [telawa, scope, homework, homeworkHifz, homeworkRevision, extra, tafsir, tadabbor]
+      enum: [telawa, scope, homework, homeworkHifz, homeworkRevision, homeworkPacing, extra, tafsir, tadabbor]
 
     DayGoalTrack:
       type: object

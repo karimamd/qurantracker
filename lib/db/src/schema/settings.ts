@@ -82,6 +82,7 @@ export const settingsTable = pgTable("settings", {
   homeworkDailyReadGoal: integer("homework_daily_read_goal"),
   // Keep inactive targets so switching mode never discards configuration.
   homeworkGoalMode: text("homework_goal_mode").notNull().default("overall"),
+  homeworkPacingEnabled: boolean("homework_pacing_enabled").notNull().default(false),
   homeworkHifzDailyReadGoal: integer("homework_hifz_daily_read_goal"),
   homeworkRevisionDailyReadGoal: integer("homework_revision_daily_read_goal"),
   // Minimum size of the combined day goal (Telawa + in-scope reading +

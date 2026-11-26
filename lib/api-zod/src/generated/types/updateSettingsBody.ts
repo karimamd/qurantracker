@@ -68,6 +68,7 @@ export interface UpdateSettingsBody {
    */
   homeworkDailyReadGoal?: number | null;
   homeworkGoalMode?: UpdateSettingsBodyHomeworkGoalMode;
+  homeworkPacingEnabled?: boolean;
   /**
    * @minimum 0
    * @maximum 200
@@ -95,7 +96,7 @@ export interface UpdateSettingsBody {
    * @maximum 6236
    */
   tadabborDailyGoal?: number;
-  /** @maxItems 8 */
+  /** @maxItems 9 */
   actionGoalOrder?: ActionGoalKey[];
   /** @maxItems 5000 */
   rewardPrizeOrder?: number[];

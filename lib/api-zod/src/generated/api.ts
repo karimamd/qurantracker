@@ -110,7 +110,7 @@ export const getSettingsResponseTafsirDailyGoalMax = 6236;
 export const getSettingsResponseTadabborDailyGoalMin = 0;
 export const getSettingsResponseTadabborDailyGoalMax = 6236;
 
-export const getSettingsResponseActionGoalOrderMax = 8;
+export const getSettingsResponseActionGoalOrderMax = 9;
 
 export const getSettingsResponseRewardPrizeOrderMax = 5000;
 
@@ -219,6 +219,11 @@ export const GetSettingsResponse = zod.object({
     .describe(
       "Only the selected homework daily goals contribute to progress and rewards. Defaults to overall.",
     ),
+  homeworkPacingEnabled: zod
+    .boolean()
+    .describe(
+      "Enable a daily deadline-based goal to make homework pages recently Good or Excellent. Default false.",
+    ),
   homeworkHifzDailyReadGoal: zod
     .number()
     .min(getSettingsResponseHomeworkHifzDailyReadGoalMin)
@@ -264,6 +269,7 @@ export const GetSettingsResponse = zod.object({
         "homework",
         "homeworkHifz",
         "homeworkRevision",
+        "homeworkPacing",
         "extra",
         "tafsir",
         "tadabbor",
@@ -376,7 +382,7 @@ export const updateSettingsBodyTafsirDailyGoalMax = 6236;
 export const updateSettingsBodyTadabborDailyGoalMin = 0;
 export const updateSettingsBodyTadabborDailyGoalMax = 6236;
 
-export const updateSettingsBodyActionGoalOrderMax = 8;
+export const updateSettingsBodyActionGoalOrderMax = 9;
 
 export const updateSettingsBodyRewardPrizeOrderMax = 5000;
 
@@ -477,6 +483,7 @@ export const UpdateSettingsBody = zod.object({
     .max(updateSettingsBodyHomeworkDailyReadGoalMax)
     .nullish(),
   homeworkGoalMode: zod.enum(["overall", "separate", "off"]).optional(),
+  homeworkPacingEnabled: zod.boolean().optional(),
   homeworkHifzDailyReadGoal: zod
     .number()
     .min(updateSettingsBodyHomeworkHifzDailyReadGoalMin)
@@ -510,6 +517,7 @@ export const UpdateSettingsBody = zod.object({
         "homework",
         "homeworkHifz",
         "homeworkRevision",
+        "homeworkPacing",
         "extra",
         "tafsir",
         "tadabbor",
@@ -596,7 +604,7 @@ export const updateSettingsResponseTafsirDailyGoalMax = 6236;
 export const updateSettingsResponseTadabborDailyGoalMin = 0;
 export const updateSettingsResponseTadabborDailyGoalMax = 6236;
 
-export const updateSettingsResponseActionGoalOrderMax = 8;
+export const updateSettingsResponseActionGoalOrderMax = 9;
 
 export const updateSettingsResponseRewardPrizeOrderMax = 5000;
 
@@ -705,6 +713,11 @@ export const UpdateSettingsResponse = zod.object({
     .describe(
       "Only the selected homework daily goals contribute to progress and rewards. Defaults to overall.",
     ),
+  homeworkPacingEnabled: zod
+    .boolean()
+    .describe(
+      "Enable a daily deadline-based goal to make homework pages recently Good or Excellent. Default false.",
+    ),
   homeworkHifzDailyReadGoal: zod
     .number()
     .min(updateSettingsResponseHomeworkHifzDailyReadGoalMin)
@@ -750,6 +763,7 @@ export const UpdateSettingsResponse = zod.object({
         "homework",
         "homeworkHifz",
         "homeworkRevision",
+        "homeworkPacing",
         "extra",
         "tafsir",
         "tadabbor",
@@ -1569,6 +1583,14 @@ export const RemoveFromScopeResponseItem = zod.object({
     ),
 });
 export const RemoveFromScopeResponse = zod.array(RemoveFromScopeResponseItem);
+
+export const GetHomeworkPacingResponse = zod.object({
+  enabled: zod.boolean(),
+  target: zod.number(),
+  done: zod.number(),
+  remaining: zod.number(),
+  nextPage: zod.number().nullable(),
+});
 
 /**
  * @summary Next daily reading, incomplete, or least recently read homework page

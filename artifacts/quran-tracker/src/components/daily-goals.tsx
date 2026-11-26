@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   useGetDayGoal, getGetDayGoalQueryKey, useGetTafsirToday, getGetTafsirTodayQueryKey,
   useGetTadabborToday, getGetTadabborTodayQueryKey, type ActionGoalKey,
+  useGetHomeworkPacing, getGetHomeworkPacingQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ const COLOR: Record<ActionGoalKey, string> = {
   telawa: "bg-primary", scope: "bg-teal-500", homework: "bg-violet-500",
   homeworkHifz: "bg-violet-500", homeworkRevision: "bg-sky-500", extra: "bg-amber-500",
   tafsir: "bg-emerald-600", tadabbor: "bg-rose-400",
+  homeworkPacing: "bg-lime-600",
 };
 const isStudy = (k: ActionGoalKey) => k === "tafsir" || k === "tadabbor";
 const READING: readonly ActionGoalKey[] = ["telawa", "scope", "homework", "homeworkHifz", "homeworkRevision"];
@@ -34,7 +36,7 @@ function GoalRow({ goal, index, count, label, onMove, disabled }: {
   const { t } = useTranslation();
   const { data: streaks } = useGoalStreaks();
   const k = goal.key;
-  const showReward = k !== "extra";
+  const showReward = k !== "extra" && k !== "homeworkPacing";
   const study = goal.study;
   return <li className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/20 p-3 text-sm" data-testid={`day-goal-part-${k}`}>
     <div className="flex flex-col gap-0.5" role="group" aria-label={label}>
@@ -51,6 +53,9 @@ function GoalRow({ goal, index, count, label, onMove, disabled }: {
     <span className={cn("w-2.5 h-2.5 rounded-full shrink-0", COLOR[k])} />
     <div className="flex-1 min-w-24">
       <span className="block text-base font-semibold leading-snug text-foreground">{label}</span>
+      {k === "homeworkPacing" && <span className="block text-xs text-muted-foreground">
+        {t(goal.target > 0 ? "actions.homeworkPacing.hint" : "actions.homeworkPacing.onTrack")}
+      </span>}
       {study && study.nextAyahNumber != null && <span className="block text-xs text-muted-foreground" data-testid={`${k}-scope-coverage`}>
         {t(`actions.${k}.coverage`, { done: study.scopeAyahs - study.unreadAyahs, total: study.scopeAyahs })}
       </span>}
@@ -84,13 +89,15 @@ export function DailyGoals() {
   const day = useGetDayGoal({ query: { queryKey: getGetDayGoalQueryKey(), ...opts } });
   const tafsir = useGetTafsirToday({ query: { queryKey: getGetTafsirTodayQueryKey(), ...opts } });
   const tadabbor = useGetTadabborToday({ query: { queryKey: getGetTadabborTodayQueryKey(), ...opts } });
+  const pacing = useGetHomeworkPacing({ query: { queryKey: getGetHomeworkPacingQueryKey(), ...opts, refetchOnWindowFocus: true } });
   const ord = useActionGoalOrder();
   const { data: streaks } = useGoalStreaks();
 
-  const loading = day.isLoading || tafsir.isLoading || tadabbor.isLoading || ord.settingsLoading;
+  const loading = day.isLoading || tafsir.isLoading || tadabbor.isLoading || pacing.isLoading || ord.settingsLoading;
   if (loading) return <Skeleton className="h-72 rounded-xl" data-testid="day-goal-loading" />;
 
   const failures = [
+    pacing.isError && { msg: t("actions.dayGoal.studyFailed", { goal: label("homeworkPacing") }), retry: pacing.refetch, id: "pacing" },
     day.isError && { msg: t("actions.dayGoal.failed"), retry: day.refetch, id: "day" },
     tafsir.isError && { msg: t("actions.dayGoal.studyFailed", { goal: t("actions.tafsir.title") }), retry: tafsir.refetch, id: "tafsir" },
     tadabbor.isError && { msg: t("actions.dayGoal.studyFailed", { goal: t("actions.tadabbor.title") }), retry: tadabbor.refetch, id: "tadabbor" },
@@ -98,10 +105,10 @@ export function DailyGoals() {
   ].filter(Boolean) as { msg: string; retry: () => unknown; id: string }[];
 
   const goals = buildActionGoals({
-    day: day.data, tafsir: tafsir.data, tadabbor: tadabbor.data,
+    day: day.data, tafsir: tafsir.data, tadabbor: tadabbor.data, pacing: pacing.data,
     hideOnJump: ord.settings?.hideReaderOnJump !== false, order: ord.order,
   });
-  const refreshing = day.isFetching || tafsir.isFetching || tadabbor.isFetching || ord.settingsFetching;
+  const refreshing = day.isFetching || tafsir.isFetching || tadabbor.isFetching || pacing.isFetching || ord.settingsFetching;
   const blocked = failures.length > 0 || refreshing;
   const next = blocked ? undefined : nextActionGoal(goals);
   const visible = goals.map(g => g.key);

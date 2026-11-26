@@ -44,7 +44,7 @@ export default function SettingsPage() {
   useEffect(() => {
     if (isLoading) return;
     const goal = new URLSearchParams(search).get("goal");
-    if (!goal || !["minimum", "telawa", "scope", "homework", "homeworkHifz", "homeworkRevision", "tafsir", "tadabbor"].includes(goal)) return;
+    if (!goal || !["minimum", "telawa", "scope", "homework", "homeworkHifz", "homeworkRevision", "homeworkPacing", "tafsir", "tadabbor"].includes(goal)) return;
     const frame = requestAnimationFrame(() => {
       const section = document.getElementById(`goal-${goal}`);
       section?.scrollIntoView({ block: "center" });
@@ -61,6 +61,7 @@ export default function SettingsPage() {
   const [homeworkWeeklyReadGoal, setHomeworkWeeklyReadGoal] = useState("");
   const [homeworkDailyReadGoal, setHomeworkDailyReadGoal] = useState("");
   const [homeworkGoalMode, setHomeworkGoalMode] = useState<HomeworkGoalMode>("overall");
+  const [homeworkPacingEnabled, setHomeworkPacingEnabled] = useState(false);
   const [homeworkHifzDailyReadGoal, setHomeworkHifzDailyReadGoal] = useState("");
   const [homeworkRevisionDailyReadGoal, setHomeworkRevisionDailyReadGoal] = useState("");
   const [dailyGoalMinimum, setDailyGoalMinimum] = useState("");
@@ -105,6 +106,7 @@ export default function SettingsPage() {
       setHomeworkWeeklyReadGoal(String(settings.homeworkWeeklyReadGoal));
       setHomeworkDailyReadGoal(settings.homeworkDailyReadGoal == null ? "" : String(settings.homeworkDailyReadGoal));
       setHomeworkGoalMode(settings.homeworkGoalMode === "separate" || settings.homeworkGoalMode === "off" ? settings.homeworkGoalMode : "overall");
+      setHomeworkPacingEnabled(settings.homeworkPacingEnabled);
       setHomeworkHifzDailyReadGoal(settings.homeworkHifzDailyReadGoal == null ? "" : String(settings.homeworkHifzDailyReadGoal));
       setHomeworkRevisionDailyReadGoal(settings.homeworkRevisionDailyReadGoal == null ? "" : String(settings.homeworkRevisionDailyReadGoal));
       setDailyGoalMinimum(String(settings.dailyGoalMinimum));
@@ -292,6 +294,7 @@ export default function SettingsPage() {
           // Mode and every target are always sent together so switching
           // modes never clears a stored value.
           homeworkGoalMode,
+          homeworkPacingEnabled,
           homeworkHifzDailyReadGoal: hhdg,
           homeworkRevisionDailyReadGoal: hrdg,
           dailyGoalMinimum: dgm,
@@ -487,6 +490,14 @@ export default function SettingsPage() {
             revision={homeworkRevisionDailyReadGoal}
             onRevisionChange={setHomeworkRevisionDailyReadGoal}
           />
+          <div id="goal-homeworkPacing" className="scroll-mt-6 flex items-center justify-between gap-3 rounded-lg border p-3">
+            <div>
+              <label htmlFor="homework-pacing-enabled" className="text-sm font-medium">{t("settings.homeworkPacing.label")}</label>
+              <p id="homework-pacing-description" className="text-xs text-muted-foreground mt-1">{t("settings.homeworkPacing.description")}</p>
+            </div>
+            <Switch id="homework-pacing-enabled" checked={homeworkPacingEnabled} onCheckedChange={setHomeworkPacingEnabled}
+              aria-describedby="homework-pacing-description" data-testid="switch-homework-pacing" />
+          </div>
           </section>
           <section className="space-y-3" aria-labelledby="goal-group-tafsir" data-testid="goal-group-tafsir">
             <div className="flex items-baseline gap-2">

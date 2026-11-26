@@ -44,6 +44,7 @@ export * from "./homeworkItemQuality";
 export * from "./homeworkItemType";
 export * from "./homeworkNextAction";
 export * from "./homeworkNextActionReason";
+export * from "./homeworkPacing";
 export * from "./homeworkSession";
 export * from "./homeworkSessionDetail";
 export * from "./homeworkSessionStatus";

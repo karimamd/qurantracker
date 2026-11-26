@@ -37,6 +37,7 @@ import type {
   HomeworkAyahList,
   HomeworkItem,
   HomeworkNextAction,
+  HomeworkPacing,
   HomeworkSession,
   HomeworkSessionDetail,
   JuzDetail,
@@ -1730,6 +1731,74 @@ export const useRemoveFromScope = <
 > => {
   return useMutation(getRemoveFromScopeMutationOptions(options));
 };
+
+export const getGetHomeworkPacingUrl = () => {
+  return `/api/homework-pacing`;
+};
+
+export const getHomeworkPacing = async (
+  options?: RequestInit,
+): Promise<HomeworkPacing> => {
+  return customFetch<HomeworkPacing>(getGetHomeworkPacingUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetHomeworkPacingQueryKey = () => {
+  return [`/api/homework-pacing`] as const;
+};
+
+export const getGetHomeworkPacingQueryOptions = <
+  TData = Awaited<ReturnType<typeof getHomeworkPacing>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getHomeworkPacing>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetHomeworkPacingQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getHomeworkPacing>>
+  > = ({ signal }) => getHomeworkPacing({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getHomeworkPacing>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetHomeworkPacingQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getHomeworkPacing>>
+>;
+export type GetHomeworkPacingQueryError = ErrorType<unknown>;
+
+export function useGetHomeworkPacing<
+  TData = Awaited<ReturnType<typeof getHomeworkPacing>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getHomeworkPacing>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetHomeworkPacingQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Next daily reading, incomplete, or least recently read homework page

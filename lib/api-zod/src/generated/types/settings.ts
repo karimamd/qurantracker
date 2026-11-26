@@ -64,6 +64,8 @@ export interface Settings {
   homeworkDailyReadGoal: number | null;
   /** Only the selected homework daily goals contribute to progress and rewards. Defaults to overall. */
   homeworkGoalMode: SettingsHomeworkGoalMode;
+  /** Enable a daily deadline-based goal to make homework pages recently Good or Excellent. Default false. */
+  homeworkPacingEnabled: boolean;
   /**
    * Daily reads of active memorize homework pages in separate mode. Null or zero disables.
    * @minimum 0
@@ -98,7 +100,7 @@ export interface Settings {
   tadabborDailyGoal: number;
   /**
    * User-selected Actions goal priority. Missing keys retain their default order; inactive goals are hidden without losing their saved position.
-   * @maxItems 8
+   * @maxItems 9
    */
   actionGoalOrder: ActionGoalKey[];
   /** @maxItems 5000 */

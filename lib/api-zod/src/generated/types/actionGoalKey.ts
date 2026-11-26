@@ -14,6 +14,7 @@ export const ActionGoalKey = {
   homework: "homework",
   homeworkHifz: "homeworkHifz",
   homeworkRevision: "homeworkRevision",
+  homeworkPacing: "homeworkPacing",
   extra: "extra",
   tafsir: "tafsir",
   tadabbor: "tadabbor",

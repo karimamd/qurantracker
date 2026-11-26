@@ -4,6 +4,12 @@ description: How the combined day goal (Actions tab) is computed and why; read b
 ---
 Day goal = max(minimum, Khatmah target + in-scope target + homework daily target). Each track counts only up to its own target; surplus pages fill only the gap the minimum adds, so a heavy Khatmah day can never stand in for skipped homework.
 
+Homework pacing is a separate optional daily quality goal. Every page without a Good or Excellent status set within the last seven days needs work, including ungraded pages and old green statuses.
+
+**Why:** the user requested deadline-based pacing and explicitly selected “all without recent green status,” not only recent Hard/Relearn pages.
+
+**How to apply:** round unfinished pages divided by inclusive days remaining up; keep the daily target from shrinking as pages become green, and recalculate for the following day. Keep it configurable in Settings and within Actions' ordered single-button goals, separate from homework read quotas. Overlapping assignments share a page at its earliest deadline; overdue assignments no longer pace future practice.
+
 **Why:** the user wanted one goal that covers all three reading tracks, with an adjustable minimum (default 5). The "surplus only fills the minimum gap" rule was my interpretation, chosen so each track stays required.
 
 **How to apply:**

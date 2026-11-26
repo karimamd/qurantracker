@@ -122,6 +122,7 @@ const SettingsImport = z.object({
   homeworkWeeklyReadGoal: z.number().int().min(1).max(50).optional(),
   homeworkDailyReadGoal: z.number().int().min(0).max(200).nullable().optional(),
   homeworkGoalMode: z.enum(["overall", "separate", "off"]).optional(),
+  homeworkPacingEnabled: z.boolean().optional(),
   homeworkHifzDailyReadGoal: z.number().int().min(0).max(200).nullable().optional(),
   homeworkRevisionDailyReadGoal: z.number().int().min(0).max(200).nullable().optional(),
   // Optional for backward compatibility — older backups restore with the
@@ -130,7 +131,7 @@ const SettingsImport = z.object({
   tafsirDailyGoal: z.number().int().min(0).max(6236).optional(),
   tadabborDailyGoal: z.number().int().min(0).max(6236).optional(),
   tadabborRewardsSeeded: z.boolean().optional(),
-  actionGoalOrder: z.array(z.enum(["telawa", "scope", "homework", "homeworkHifz", "homeworkRevision", "extra", "tafsir", "tadabbor"])).max(8)
+  actionGoalOrder: z.array(z.enum(["telawa", "scope", "homework", "homeworkHifz", "homeworkRevision", "homeworkPacing", "extra", "tafsir", "tadabbor"])).max(9)
     .refine(keys => new Set(keys).size === keys.length, "Goal order must contain distinct keys").optional(),
   rewardPrizeOrder: z.array(z.number().int().positive()).max(5000).optional(),
   rewardRuleOrder: z.array(z.number().int().positive()).max(5000).optional(),
@@ -390,6 +391,7 @@ router.get("/backup/export", requireAuth, async (req, res): Promise<void> => {
       homeworkWeeklyReadGoal: settings.homeworkWeeklyReadGoal,
       homeworkDailyReadGoal: settings.homeworkDailyReadGoal,
       homeworkGoalMode: settings.homeworkGoalMode,
+      homeworkPacingEnabled: settings.homeworkPacingEnabled,
       homeworkHifzDailyReadGoal: settings.homeworkHifzDailyReadGoal,
       homeworkRevisionDailyReadGoal: settings.homeworkRevisionDailyReadGoal,
       dailyGoalMinimum: settings.dailyGoalMinimum,

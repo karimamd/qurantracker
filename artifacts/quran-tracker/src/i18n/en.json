@@ -494,6 +494,10 @@
         "description": "A floor for the total day goal across reading tracks."
       }
     },
+    "homeworkPacing": {
+      "label": "Keep homework on track",
+      "description": "Set a daily target to make homework pages Good or Excellent by their due date. Ungraded pages and statuses older than 7 days need work. Remaining pages ÷ days left (including today and the due date), rounded up. Today's target stays steady as you finish pages. Save to apply."
+    },
     "homeworkGoals": {
       "modeLabel": "Daily homework goal",
       "mode": {
@@ -1503,6 +1507,10 @@
     "remove_other": "Remove {{count}}"
   },
   "actions": {
+    "homeworkPacing": {
+      "hint": "Make these pages Good or Excellent today. Only statuses set within the last 7 days count.",
+      "onTrack": "No pages need improving today. Homework is on track."
+    },
     "goalReward": {
       "loadFailed": "Could not load goal rewards.",
       "label": "Goal reward at your current streak: {{base}} × {{multiplier}} = {{total}} points",
@@ -1582,6 +1590,7 @@
       "trackDone": "Done",
       "open": "Page {{page}}",
       "tracks": {
+        "homeworkPacing": "Keep homework on track",
         "telawa": "Khatmah reading",
         "scope": "In-scope reading",
         "homework": "Homework reading",

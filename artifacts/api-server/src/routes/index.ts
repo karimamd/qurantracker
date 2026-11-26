@@ -9,6 +9,7 @@ import settingsRouter from "./settings";
 import progressRouter from "./progress";
 import homeworkRouter from "./homework";
 import homeworkNextActionRouter from "./homework-next-action";
+import homeworkPacingRouter from "./homework-pacing";
 import telawaRouter from "./telawa";
 import telawaScopeRouter from "./telawa-scope";
 import backupRouter from "./backup";
@@ -20,6 +21,7 @@ import tafsirRouter from "./tafsir";
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(homeworkPacingRouter);
 router.use(settingsRouter);
 router.use(progressRouter);
 router.use(homeworkRouter);
