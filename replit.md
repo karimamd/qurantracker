@@ -11,6 +11,10 @@ The primary purpose is to provide a comprehensive tool for individuals to monito
 I want iterative development.
 Ask before making major changes.
 
+## Verification
+
+- When verifying app UI or flows that do not require an account, use the guest trial without signing in. Do not treat the unauthenticated landing page as the end of verification; enter the guest experience and check the relevant screen there.
+
 ## System Architecture
 
 The project is structured as a monorepo utilizing `pnpm workspaces`.
